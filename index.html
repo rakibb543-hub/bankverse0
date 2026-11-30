@@ -203,6 +203,14 @@
         <h2 class="text-lg font-bold text-amber-400">অ্যাডমিন কন্ট্রোল প্যানেল</h2>
         <p class="text-xs text-slate-300">মোবাইল থেকেই নতুন পরীক্ষা ও PDF লেকচার শিট পাবলিশ করুন</p>
       </div>
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-xs font-bold text-slate-500">মোট নিবন্ধিত / লগইনকৃত শিক্ষার্থী</p>
+          <strong id="admin-total-users" class="text-2xl font-extrabold text-emerald-700">0</strong>
+        </div>
+        <button type="button" onclick="loadTotalUsers()" class="card-action">রিফ্রেশ ও তালিকা দেখুন</button>
+      </div>
+      <div id="admin-users-list" class="hidden bg-white p-4 rounded-2xl border space-y-2 max-h-60 overflow-y-auto text-xs"></div>
 
       <form onsubmit="saveNotice(event)" class="bg-white p-5 rounded-2xl border space-y-3">
         <label for="admin-notice" class="block text-sm font-bold">হোম স্ক্রিনের নোটিশ</label>
@@ -411,7 +419,9 @@
     window.verifyAdminEmail=async()=>{try{if(currentUser?.email===ADMIN_EMAIL){await sendEmailVerification(currentUser);alert('ইমেইলে যাচাই লিংক পাঠানো হয়েছে।');}}catch(e){alert(e.message);}};
     window.refreshIdentity=async()=>{try{if(!currentUser)return;await reload(currentUser);await currentUser.getIdToken(true);$('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',isAdmin());if(isAdmin()){renderCatalog();loadLegacyExams();}}catch(e){alert(e.message);}};
     onAuthStateChanged(auth,user=>{
-      currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
+            if(user){setDoc(doc(db,'users',user.uid),{uid:user.uid,name:user.displayName||user.email.split('@')[0],email:user.email,lastLogin:new Date().toISOString()},{merge:true}).catch(()=>{});}
+
+currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('exam-room').classList.add('hidden');$('result-modal').classList.add('hidden');
       $('profile-history').innerHTML='';$('profile-total').textContent='—';$('profile-average').textContent='—';
       $('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',!(user?.email===ADMIN_EMAIL&&!user.emailVerified));
@@ -419,7 +429,8 @@
       $('user-greeting').textContent=user?(user.displayName||user.email):'আপনার প্রস্তুতি, আপনার গতিতে';
             loadCatalog();loadNotice();loadLegacySheets();
 
-      if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];} else loadLegacyExams();
+      if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}       else { loadLegacyExams(); loadTotalUsers(); }
+
       if(!user){switchTab('exams');renderCatalog();applySheetFilters();}
       else{
         $('auth-screen').classList.add('hidden');renderCatalog();applySheetFilters();
@@ -619,7 +630,8 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
           return {...q,chosen};
         });
         const score=Number((correct-(wrong*(sitting.negative||0))).toFixed(2));
-        const attemptData={uid:owner.uid,examId:sitting.id,examTitle:sitting.title,score,total:sitting.questions.length,correct,wrong,skip,solutions,submitted:true,createdAt:new Date().toISOString()};
+                const attemptData={uid:owner.uid,userName:owner.displayName||owner.email.split('@')[0],userEmail:owner.email,examId:sitting.id,examTitle:sitting.title,score,total:sitting.questions.length,correct,wrong,skip,solutions,submitted:true,createdAt:new Date().toISOString()};
+
         const ref=await addDoc(collection(db,'attempts'),attemptData);
         if(owner!==currentUser)return;
         $('exam-room').classList.add('hidden');renderResult({id:ref.id,...attemptData},sitting);currentExam=null;
@@ -652,25 +664,47 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
         }
       }catch{}
     }
+        window.loadTotalUsers=async()=>{
+      if(!isAdmin())return;
+      try{
+        const snap=await getDocs(collection(db,'users'));
+        $('admin-total-users').textContent=snap.size+' জন';
+        const box=$('admin-users-list');
+        box.classList.remove('hidden');
+        const users=snap.docs.map(d=>d.data()).sort((a,b)=>new Date(b.lastLogin||0)-new Date(a.lastLogin||0));
+        box.innerHTML=users.map((u,i)=>`<div class="flex justify-between py-2 border-b last:border-0"><span><strong>${i+1}. ${escapeHTML(u.name||'নাম নেই')}</strong> (${escapeHTML(u.email||'')})</span><span class="text-slate-400">${u.lastLogin?date(u.lastLogin):''}</span></div>`).join('')||'<p class="text-slate-400">কোনো তথ্য নেই।</p>';
+      }catch(e){alert('ইউজার লোড হয়নি: '+e.message);}
+    };
     window.openAdminMeritList=async(examId,title)=>{
       if(!isAdmin())return;
       $('merit-modal-title').textContent=title+' — মেধাতালিকা';
       const list=$('admin-merit-list');list.innerHTML='<p class="text-center py-6 text-slate-400">মেধাতালিকা লোড হচ্ছে...</p>';
       $('admin-merit-modal').classList.remove('hidden');
       try{
-        const snap=await getDocs(query(collection(db,'attempts'),where('examId','==',examId)));
-        const rows=snap.docs.map(d=>d.data()).sort((a,b)=>b.score-a.score||new Date(a.createdAt)-new Date(b.createdAt));
+        const [attSnap,userSnap]=await Promise.all([
+          getDocs(query(collection(db,'attempts'),where('examId','==',examId))),
+          getDocs(collection(db,'users'))
+        ]);
+        const userMap={};
+        userSnap.docs.forEach(d=>{userMap[d.id]=d.data();});
+        const rows=attSnap.docs.map(d=>d.data()).sort((a,b)=>b.score-a.score||new Date(a.createdAt)-new Date(b.createdAt));
         if(!rows.length){list.innerHTML='<p class="text-center py-6 text-slate-400">এখনো কেউ এই পরীক্ষায় অংশ নেয়নি।</p>';return;}
-        list.innerHTML=`<p class="font-bold text-slate-600 mb-2">মোট অংশগ্রহণকারী: ${rows.length} জন</p>`+rows.map((r,i)=>`
-          <div class="flex justify-between items-center p-3 rounded-xl border bg-slate-50">
+        list.innerHTML=`<p class="font-bold text-slate-600 mb-2">মোট অংশগ্রহণকারী: ${rows.length} জন</p>`+rows.map((r,i)=>{
+          const u=userMap[r.uid]||{};
+          const displayName=u.name||r.userName||r.userEmail||u.email||'অজানা শিক্ষার্থী';
+          const displayEmail=u.email||r.userEmail||'';
+          return `<div class="flex justify-between items-center p-3 rounded-xl border bg-slate-50">
             <div>
-              <span class="font-bold text-slate-900">#${i+1} ${escapeHTML(r.userName||'শিক্ষার্থী')}</span>
+              <span class="font-bold text-slate-900">#${i+1} ${escapeHTML(displayName)}</span>
+              ${displayEmail?`<p class="text-[10px] text-slate-400">${escapeHTML(displayEmail)}</p>`:''}
               <p class="text-[11px] text-slate-500">সঠিক: ${r.correct} · ভুল: ${r.wrong} · স্কিপ: ${r.skip}</p>
             </div>
             <strong class="text-sm text-emerald-700">${r.score} / ${r.total}</strong>
-          </div>`).join('');
+          </div>`;
+        }).join('');
       }catch(err){list.innerHTML='<p class="text-red-600">এরর: '+err.message+'</p>';}
     };
+
 
     window.filterSolutions=(type)=>{document.querySelectorAll('#res-solutions > div').forEach(c=>{const ok=c.classList.contains('bg-emerald-50'),skip=c.textContent.includes('উত্তর দেননি');c.classList.toggle('hidden',type==='correct'?!ok:type==='wrong'?(ok||skip):false);});};
     async function viewExamResult(examId){
