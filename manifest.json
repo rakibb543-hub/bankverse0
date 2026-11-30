@@ -1,0 +1,16 @@
+{
+  "name": "BankVerse — ব্যাংক ও চাকরির প্রস্তুতি",
+  "short_name": "BankVerse",
+  "start_url": "/bankverse0/",
+  "scope": "/bankverse0/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
