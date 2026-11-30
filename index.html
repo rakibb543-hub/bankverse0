@@ -302,7 +302,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, query, orderBy, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, query, orderBy, doc, deleteDoc, addDoc, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBP9jJii-I1t2b1Mi2shU18C5f-4OJ6oZE",
@@ -483,10 +483,14 @@
       $('stat-exams').textContent=catalog.length;
     };
     window.filterExams=()=>renderCatalog();
-    async function loadCatalog(){
-      try{const data=await api('catalog');catalog=data.exams;allSheets=data.sheets;renderCatalog();applySheetFilters();}
-      catch(e){for(const id of ['exams-list','subject-list','faculty-list','sheets-list'])$(id).innerHTML='<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';}
+        async function loadCatalog(){
+      try{
+        const snap=await getDocs(query(collection(db,'exams'),orderBy('createdAt','desc')));
+        catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x.questions?.length||0,kind:x.kind||'live',category:x.category||'Live',publishAt:x.publishAt||x.createdAt};});
+        renderCatalog();applySheetFilters();
+      }catch(e){for(const id of ['exams-list','subject-list','faculty-list','sheets-list'])$(id).innerHTML='<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';}
     }
+
     window.reloadCatalog=loadCatalog;
     function safeSheetURL(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?escapeHTML(url.href):'#';}catch{return '#';}}
     window.applySheetFilters=()=>{
@@ -547,7 +551,8 @@
         const kind=$('exam-kind').value;
         const body={title:$('exam-title').value.trim(),duration:Number($('exam-duration').value),negative:Number($('exam-negative').value),kind,category:kind==='subject'?$('exam-subject').value:kind==='faculty'?$('exam-faculty').value.trim():'Live',questions};
         if(kind==='live')body.publishAt=new Date($('exam-publish').value).toISOString();
-        await post('admin/exams',body);status.textContent='পরীক্ষা পাবলিশ হয়েছে।';$('exam-title').value='';$('question-upload').value='';$('questions-builder').innerHTML='';qCount=0;addQuestionField();await loadCatalog();
+                await addDoc(collection(db,'exams'),{...body,total:questions.length,published:kind!=='live',createdAt:new Date().toISOString()});
+status.textContent='পরীক্ষা পাবলিশ হয়েছে।';$('exam-title').value='';$('question-upload').value='';$('questions-builder').innerHTML='';qCount=0;addQuestionField();await loadCatalog();
       }catch(e){status.textContent=e.message;}
     };
     async function startExam(id){
