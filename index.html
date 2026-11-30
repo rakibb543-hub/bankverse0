@@ -519,11 +519,20 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       loadPackagesAndPurchases();
 
 
-      if(!user){switchTab(sessionStorage.getItem('bv_active_tab') || 'exams', true);renderCatalog();applySheetFilters();}
-      else{
-        $('auth-screen').classList.add('hidden');renderCatalog();applySheetFilters();
+          const savedTab = location.hash.replace('#', '') || sessionStorage.getItem('bv_active_tab') || 'exams';
+
+      if(!user){
+        switchTab(savedTab === 'admin' || savedTab === 'profile' ? 'exams' : savedTab, true);
+        renderCatalog();
+        applySheetFilters();
+      } else {
+        $('auth-screen').classList.add('hidden');
+        switchTab(savedTab, true);
+        renderCatalog();
+        applySheetFilters();
         if(pendingExam){const id=pendingExam;pendingExam=null;startExam(id);}
       }
+
     });
         window.switchTab = (tab, skipHistory = false) => {
       const tabs = ['exams', 'subject', 'faculty', 'sheets', 'profile', 'admin'];
