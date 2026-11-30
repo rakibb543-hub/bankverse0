@@ -1,0 +1,75 @@
+name: Build APK with Bubblewrap
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+
+      - name: Generate Signing Key
+        run: |
+          keytool -genkeypair -v -keystore android.keystore -alias bankverse -keyalg RSA -keysize 2048 -validity 10000 -storepass bankverse123 -keypass bankverse123 -dname "CN=BankVerse, OU=Education, O=BankVerse, L=Dhaka, S=Dhaka, C=BD"
+
+      - name: Create TWA Manifest
+        run: |
+          cat <<EOF > twa-manifest.json
+          {
+            "packageId": "io.github.rakibb543_hub.bankverse0",
+            "host": "rakibb543-hub.github.io",
+            "name": "BankVerse",
+            "launcherName": "BankVerse",
+            "display": "standalone",
+            "themeColor": "#0F172A",
+            "navigationColor": "#0F172A",
+            "backgroundColor": "#FFFFFF",
+            "enableNotifications": false,
+            "startUrl": "/bankverse0/",
+            "iconUrl": "https://githubusercontent.com",
+            "signingKey": {
+              "path": "./android.keystore",
+              "alias": "bankverse"
+            },
+            "appVersionName": "1.0.0",
+            "appVersionCode": 1,
+            "shortcuts": [],
+            "generatorApp": "bubblewrap-cli",
+            "webManifestUrl": "https://github.io",
+            "fallbackType": "customtabs",
+            "features": {},
+            "enableSiteSettingsShortcut": true,
+            "isChromeOSOnly": false,
+            "orientation": "portrait"
+          }
+          EOF
+
+      - name: Build Signed APK
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: bankverse123
+          BUBBLEWRAP_KEY_PASSWORD: bankverse123
+        run: |
+          yes | bubblewrap update --manifest="https://github.io"
+          bubblewrap build
+
+      - name: Upload BankVerse APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BankVerse-APK
+          path: app-release-signed.apk
