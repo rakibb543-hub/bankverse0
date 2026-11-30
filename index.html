@@ -197,11 +197,18 @@
       <div id="profile-history" class="space-y-3" aria-live="polite"></div>
     </main>
 
-<main id="view-subject" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">বিষয়ভিত্তিক প্রশ্নব্যাংক</h2><p class="text-sm text-slate-500">বিগত চাকরির প্রশ্ন • জমা দিলেই ব্যাখ্যাসহ ফলাফল</p><label class="search-wrap"><input id="subject-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="subject-filters" class="flex flex-wrap gap-2"></div>
-<div id="topic-filters" class="hidden flex flex-wrap gap-1.5 pt-1 border-t border-slate-200"></div>
-<div id="subtopic-filters" class="hidden flex flex-wrap gap-1.5 pt-1"></div>
-
-<div id="subject-list" class="space-y-3"></div></main><main id="view-faculty" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">ফ্যাকাল্টিভিত্তিক সমাধান</h2><p class="text-sm text-slate-500">বিগত নিয়োগ পরীক্ষার প্রশ্ন • তাৎক্ষণিক ফলাফল</p><label class="search-wrap"><input id="faculty-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="faculty-filters" class="flex flex-wrap gap-2"></div><div id="faculty-list" class="space-y-3"></div></main>    <!-- View 4: Admin Panel -->
+<main id="view-subject" class="hidden p-4 space-y-4">
+  <div class="flex items-center justify-between">
+    <div>
+      <p class="eyebrow text-emerald-700">TOPIC-WISE QUESTION BANK</p>
+      <h2 id="qb-heading" class="text-2xl font-bold mt-0.5">বিষয়ভিত্তিক প্রশ্নব্যাংক</h2>
+    </div>
+    <button id="qb-back-btn" onclick="qbGoBack()" class="hidden px-3.5 py-2 bg-[#123e36] text-white rounded-xl text-xs font-bold shadow">← পেছনে যান</button>
+  </div>
+  <p id="qb-breadcrumb" class="text-xs font-bold text-slate-500">৭টি বিষয় থেকে আপনার পছন্দের বিষয়টি বেছে নিন</p>
+  <div id="qb-container" class="space-y-2.5"></div>
+</main>
+<main id="view-faculty" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">ফ্যাকাল্টিভিত্তিক সমাধান</h2><p class="text-sm text-slate-500">বিগত নিয়োগ পরীক্ষার প্রশ্ন • তাৎক্ষণিক ফলাফল</p><label class="search-wrap"><input id="faculty-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="faculty-filters" class="flex flex-wrap gap-2"></div><div id="faculty-list" class="space-y-3"></div></main>    <!-- View 4: Admin Panel -->
     <main id="view-admin" class="hidden p-4 space-y-6">
       <div class="bg-slate-900 text-white p-4 rounded-2xl border-l-4 border-amber-400">
         <h2 class="text-lg font-bold text-amber-400">অ্যাডমিন কন্ট্রোল প্যানেল</h2>
@@ -745,6 +752,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         if (!list.length) container.innerHTML = '<div class="empty-state">এই তালিকায় কোনো পরীক্ষা পাওয়া যায়নি।</div>';
       }
       $('stat-exams').textContent = catalog.filter(e => e.kind === 'live').length;
+      renderQuestionBankNav();
+
     };
 
     window.filterExams=()=>renderCatalog();
@@ -874,9 +883,24 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           category: kind === 'subject' ? $('exam-subject').value : kind === 'faculty' ? $('exam-faculty').value.trim() : 'Live',
           questions
         };
-        if (kind === 'live') body.publishAt = new Date($('exam-publish').value).toISOString();
-        await addDoc(collection(db, 'exams'), { ...body, total: questions.length, published: kind !== 'live', createdAt: new Date().toISOString() });
-        status.textContent = 'পরীক্ষা পাবলিশ হয়েছে।';
+                if (kind === 'subject') {
+          if (!topic || !subtopic) throw new Error('বিষয়ভিত্তিক প্রশ্নব্যাংকের জন্য টপিক ও সাবটপিক লিখুন।');
+          const taggedQs = questions.map(q => ({ ...q, subject: body.category }));
+          const existing = catalog.find(e => e.kind === 'subject' && e.category === body.category && (e.topic || '').toLowerCase() === topic.toLowerCase() && (e.subtopic || '').toLowerCase() === subtopic.toLowerCase());
+          if (existing) {
+            const merged = [...(existing.questions || []), ...taggedQs];
+            await updateDoc(doc(db, 'exams', existing.id), { questions: merged, total: merged.length });
+            status.textContent = `আগের প্রশ্নগুলোর সাথে নতুন ${taggedQs.length}টি প্রশ্ন যুক্ত হয়েছে (মোট: ${merged.length}টি)!`;
+          } else {
+            await addDoc(collection(db, 'exams'), { ...body, title: `${topic} — ${subtopic}`, questions: taggedQs, total: taggedQs.length, published: true, createdAt: new Date().toISOString() });
+            status.textContent = `নতুন সাবটপিকে ${taggedQs.length}টি প্রশ্ন যুক্ত হয়েছে!`;
+          }
+        } else {
+          if (kind === 'live') body.publishAt = new Date($('exam-publish').value).toISOString();
+          await addDoc(collection(db, 'exams'), { ...body, total: questions.length, published: kind !== 'live', createdAt: new Date().toISOString() });
+          status.textContent = 'পরীক্ষা পাবলিশ হয়েছে।';
+        }
+      status.textContent = 'পরীক্ষা পাবলিশ হয়েছে।';
         $('exam-title').value = '';
         if ($('exam-topic')) $('exam-topic').value = '';
         if ($('exam-subtopic')) $('exam-subtopic').value = '';
@@ -1505,6 +1529,178 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           </article>`;
       }).join('');
     };
+    // === ৭টি বিষয় ➔ টপিক ➔ সাবটপিক প্রশ্নব্যাংক নেভিগেশন ও কাস্টম এক্সাম ===
+    let qbState = { level: 'subjects', subject: '', topic: '', subtopicObj: null, mode: 'serial_all' };
+
+    window.renderQuestionBankNav = () => {
+      const box = $('qb-container');
+      const backBtn = $('qb-back-btn');
+      const crumb = $('qb-breadcrumb');
+      const heading = $('qb-heading');
+      if (!box) return;
+
+      const subExams = catalog.filter(e => e.kind === 'subject');
+
+      // লেভেল ১: সরাসরি ৭টি বিষয় দেখাবে
+      if (qbState.level === 'subjects') {
+        backBtn.classList.add('hidden');
+        heading.textContent = 'বিষয়ভিত্তিক প্রশ্নব্যাংক';
+        crumb.textContent = '৭টি বিষয় থেকে আপনার পছন্দের বিষয়টি বেছে নিন';
+        const icons = { Bangla: 'অ', English: 'En', Math: '∑', GK: '🌐', Finance: '৳', ICT: '💻', 'Analytical Ability': '🧩' };
+
+        box.innerHTML = subjects.map(sub => {
+          const items = subExams.filter(e => e.category === sub);
+          const totalQ = items.reduce((sum, x) => sum + (x.questions?.length || x.total || 0), 0);
+          return `
+            <div onclick="qbOpenSubject('${escapeHTML(sub)}')" class="content-card cursor-pointer justify-between">
+              <div class="flex items-center gap-3.5">
+                <div class="card-icon font-extrabold text-base">${icons[sub] || '📚'}</div>
+                <div>
+                  <h4 class="font-bold text-base text-[#193c35]">${escapeHTML(sub)}</h4>
+                  <p class="text-xs text-slate-500 mt-0.5">${items.length}টি সাবটপিক · মোট ${totalQ}টি প্রশ্ন</p>
+                </div>
+              </div>
+              <span class="card-action">প্রবেশ করুন →</span>
+            </div>`;
+        }).join('');
+        return;
+      }
+
+      // লেভেল ২: নির্বাচিত বিষয়ের ভেতরের টপিকগুলো দেখাবে
+      if (qbState.level === 'topics') {
+        backBtn.classList.remove('hidden');
+        heading.textContent = qbState.subject;
+        crumb.textContent = `বিষয়বস্তু › ${qbState.subject} › টপিক নির্বাচন করুন`;
+        const items = subExams.filter(e => e.category === qbState.subject);
+        const topics = [...new Set(items.map(e => e.topic || 'General Topic'))];
+
+        if (!topics.length) {
+          box.innerHTML = '<div class="empty-state">এই বিষয়ে এখনো কোনো টপিক যুক্ত করা হয়নি।</div>';
+          return;
+        }
+        box.innerHTML = topics.map(tp => {
+          const tpItems = items.filter(e => (e.topic || 'General Topic') === tp);
+          const totalQ = tpItems.reduce((sum, x) => sum + (x.questions?.length || x.total || 0), 0);
+          return `
+            <div onclick="qbOpenTopic('${escapeHTML(tp)}')" class="content-card cursor-pointer justify-between">
+              <div class="card-copy">
+                <p class="card-kicker">TOPIC · ${tpItems.length} SUBTOPICS</p>
+                <h4 class="font-bold text-sm mt-1">📂 ${escapeHTML(tp)}</h4>
+                <p class="text-xs text-slate-500 mt-1">মোট প্রশ্ন: ${totalQ}টি</p>
+              </div>
+              <span class="card-action">সাবটপিক দেখুন →</span>
+            </div>`;
+        }).join('');
+        return;
+      }
+
+      // লেভেল ৩: টপিকের ভেতরের সাবটপিকগুলো দেখাবে
+      if (qbState.level === 'subtopics') {
+        backBtn.classList.remove('hidden');
+        heading.textContent = qbState.topic;
+        crumb.textContent = `${qbState.subject} › ${qbState.topic} › সাবটপিক নির্বাচন করুন`;
+        const subItems = subExams.filter(e => e.category === qbState.subject && (e.topic || 'General Topic') === qbState.topic);
+
+        box.innerHTML = subItems.map(item => {
+          const qCount = item.questions?.length || item.total || 0;
+          return `
+            <div class="content-card justify-between flex-wrap">
+              <div class="card-copy cursor-pointer" onclick="qbOpenSetup('${item.id}')">
+                <p class="card-kicker">SUBTOPIC QUESTION BANK</p>
+                <h4 class="font-bold text-sm mt-1">📝 ${escapeHTML(item.subtopic || item.title)}</h4>
+                <p class="text-xs text-emerald-700 font-bold mt-1">মোট প্রশ্ন: ${qCount}টি (Serial / Random)</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="qbOpenSetup('${item.id}')" class="card-action" style="background:#123e36;color:#fff;">শুরু করুন</button>
+                ${isAdmin() ? `<button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+      }
+    };
+
+    window.qbOpenSubject = (sub) => { qbState = { ...qbState, level: 'topics', subject: sub }; renderQuestionBankNav(); };
+    window.qbOpenTopic = (tp) => { qbState = { ...qbState, level: 'subtopics', topic: tp }; renderQuestionBankNav(); };
+    window.qbGoBack = () => {
+      if (qbState.level === 'subtopics') qbState.level = 'topics';
+      else if (qbState.level === 'topics') qbState.level = 'subjects';
+      renderQuestionBankNav();
+    };
+    window.deleteQbSubtopic = async (id) => {
+      if (!confirm('এই সাবটপিকের সব প্রশ্ন ডিলিট করতে চান?')) return;
+      await deleteDoc(doc(db, 'exams', id));
+      await loadCatalog();
+    };
+
+    window.qbOpenSetup = (id) => {
+      const item = catalog.find(e => e.id === id);
+      if (!item || !item.questions?.length) { alert('এই সাবটপিকে এখনো প্রশ্ন যোগ করা হয়নি।'); return; }
+      qbState.subtopicObj = item;
+      $('qb-modal-path').textContent = `${item.category} › ${item.topic || ''}`;
+      $('qb-modal-subtopic').textContent = item.subtopic || item.title;
+      $('qb-modal-total').textContent = `${item.questions.length} টি`;
+      selectQbMode('serial_all');
+      $('qb-setup-modal').classList.remove('hidden');
+    };
+
+    window.selectQbMode = (mode) => {
+      qbState.mode = mode;
+      document.querySelectorAll('.qb-mode-btn').forEach(b => {
+        b.className = 'qb-mode-btn p-3 rounded-xl border bg-white text-slate-700 text-left';
+      });
+      const active = $('qbm-' + mode);
+      if (active) active.className = 'qb-mode-btn p-3 rounded-xl border-2 border-[#167460] bg-[#edf4e9] text-[#123e36] text-left';
+    };
+
+    window.launchQbSession = (actionType) => {
+      const item = qbState.subtopicObj;
+      if (!item) return;
+      $('qb-setup-modal').classList.add('hidden');
+
+      let qs = [...item.questions];
+      if (qbState.mode.startsWith('random_')) {
+        const limit = Number(qbState.mode.split('_')[1]);
+        for (let i = qs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [qs[i], qs[j]] = [qs[j], qs[i]];
+        }
+        qs = qs.slice(0, limit);
+      }
+
+      const customPack = {
+        ...item,
+        title: `${item.subtopic || item.title} (${qs.length} প্রশ্ন)`,
+        questions: qs,
+        duration: Math.max(5, Math.ceil(qs.length * 0.6))
+      };
+
+      if (actionType === 'read') {
+        if (typeof openJobSolution === 'function') openJobSolution(customPack);
+      } else {
+        // কাস্টম প্র্যাকটিস পরীক্ষা শুরু (আগের অ্যাটাম্পট ব্লক ছাড়াই যতবার খুশি দেওয়া যাবে)
+        if (!currentUser) { openAuth(); return; }
+        currentExam = customPack; userAnswers = {}; submitting = false;
+        $('active-exam-title').textContent = customPack.title;
+        $('active-exam-meta').textContent = `প্রশ্ন ${qs.length}টি · নেগেটিভ ${customPack.negative || 0.25}`;
+        const container = $('exam-questions-container'); container.innerHTML = '';
+        const palette = $('question-palette'); if (palette) palette.innerHTML = '';
+        const updateTracker = () => { const a = Object.keys(userAnswers).length; if ($('ans-count')) $('ans-count').textContent = a; if ($('rem-count')) $('rem-count').textContent = qs.length - a; };
+        updateTracker();
+        qs.forEach((q, i) => {
+          let pBtn;
+          if (palette) { pBtn = document.createElement('button'); pBtn.className = 'w-7 h-7 rounded-lg border text-xs font-bold flex-shrink-0 bg-slate-50 text-slate-600'; pBtn.textContent = i + 1; pBtn.onclick = () => document.getElementById('q-card-' + i)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); palette.append(pBtn); }
+          const card = document.createElement('article'); card.id = 'q-card-' + i; card.className = 'bg-white p-4 rounded-2xl border space-y-3';
+          const title = document.createElement('p'); title.className = 'font-bold text-sm'; title.textContent = `${i + 1}. ${q.text}`; card.append(title);
+          q.options.forEach((o, j) => { const b = document.createElement('button'); b.className = 'w-full text-left p-3 rounded-xl border text-sm'; b.textContent = `${['ক', 'খ', 'গ', 'ঘ'][j]}) ${o}`; b.onclick = () => { if (submitting) return; userAnswers[i] = j; card.querySelectorAll('button').forEach(x => x.style.background = ''); b.style.background = '#d8edb8'; if (pBtn) { pBtn.style.background = '#167460'; pBtn.style.color = '#fff'; } updateTracker(); }; card.append(b); });
+          container.append(card);
+        });
+        $('exam-room').classList.remove('hidden');
+        clearInterval(timerInterval);
+        const deadline = Date.now() + customPack.duration * 60000;
+        const tick = () => { const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); $('exam-timer').textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0'); if (!seconds) submitExam(); };
+        timerInterval = setInterval(tick, 1000); tick();
+      }
+    };
 
 
   </script>
@@ -1608,6 +1804,46 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     </div>
 
     <div id="js-questions-list" class="space-y-3"></div>
+  </div>
+</div>
+<!-- সাবটপিক থেকে Serial / Random (10, 20, 50) বাছাই করার পপ-আপ -->
+<div id="qb-setup-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/80 z-[65] flex items-center justify-center p-4 backdrop-blur-sm">
+  <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+    <div class="flex justify-between items-center border-b pb-3">
+      <div>
+        <p id="qb-modal-path" class="text-[10px] font-bold text-emerald-700 uppercase"></p>
+        <h3 id="qb-modal-subtopic" class="text-lg font-bold text-slate-900"></h3>
+      </div>
+      <button onclick="$('qb-setup-modal').classList.add('hidden')" class="px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-bold">বন্ধ ×</button>
+    </div>
+
+    <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-2xl text-center">
+      <span class="text-xs text-emerald-800 font-bold">এই সাবটপিকে মোট প্রশ্ন আছে: </span>
+      <strong id="qb-modal-total" class="text-base font-extrabold text-emerald-950">0 টি</strong>
+    </div>
+
+    <div class="space-y-2">
+      <label class="block text-xs font-bold text-slate-700">কয়টি প্রশ্ন ও কীভাবে অনুশীলন করবেন?</label>
+      <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+        <button type="button" onclick="selectQbMode('serial_all')" id="qbm-serial_all" class="qb-mode-btn p-3 rounded-xl border-2 border-[#167460] bg-[#edf4e9] text-[#123e36] text-left">
+          📋 সবগুলো (Serial)<span class="block text-[10px] font-normal text-slate-600 mt-0.5">১ থেকে শেষ পর্যন্ত সিরিয়াল</span>
+        </button>
+        <button type="button" onclick="selectQbMode('random_10')" id="qbm-random_10" class="qb-mode-btn p-3 rounded-xl border bg-white text-slate-700 text-left">
+          🎲 ১০টি (Random)<span class="block text-[10px] font-normal text-slate-500 mt-0.5">এলোমেলো ১০টি প্রশ্ন</span>
+        </button>
+        <button type="button" onclick="selectQbMode('random_20')" id="qbm-random_20" class="qb-mode-btn p-3 rounded-xl border bg-white text-slate-700 text-left">
+          🎲 ২০টি (Random)<span class="block text-[10px] font-normal text-slate-500 mt-0.5">এলোমেলো ২০টি প্রশ্ন</span>
+        </button>
+        <button type="button" onclick="selectQbMode('random_50')" id="qbm-random_50" class="qb-mode-btn p-3 rounded-xl border bg-white text-slate-700 text-left">
+          🎲 ৫০টি (Random)<span class="block text-[10px] font-normal text-slate-500 mt-0.5">এলোমেলো ৫০টি প্রশ্ন</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 pt-2">
+      <button type="button" onclick="launchQbSession('read')" class="py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl text-xs">📖 প্রশ্ন ও ব্যাখ্যা পড়ুন</button>
+      <button type="button" onclick="launchQbSession('exam')" class="py-3 bg-[#123e36] hover:opacity-95 text-white font-bold rounded-xl text-xs shadow-lg">⏱️ পরীক্ষা শুরু করুন</button>
+    </div>
   </div>
 </div>
 
