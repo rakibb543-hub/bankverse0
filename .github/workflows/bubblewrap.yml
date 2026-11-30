@@ -27,7 +27,7 @@ jobs:
       - name: Configure JDK, Android SDK and Licenses
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          node -e 'const fs = require("fs"); fs.mkdirSync(process.env.HOME + "/.bubblewrap", {recursive: true}); fs.writeFileSync(process.env.HOME + "/.bubblewrap/config.json", JSON.stringify({jdkPath: process.env.JAVA_HOME, androidSdkPath: process.env.ANDROID_HOME}));'
+          node -e 'const fs = require("fs"); fs.mkdirSync(process.env.HOME + "/.bubblewrap", {recursive: true}); fs.writeFileSync(process.env.HOME + "/.bubblewrap/config.json", JSON.stringify({jdkPath: process.env.JAVA_HOME, androidSdk: process.env.ANDROID_HOME}));'
 
       - name: Generate Signing Key
         run: |
