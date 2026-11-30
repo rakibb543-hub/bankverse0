@@ -27,7 +27,7 @@ jobs:
       - name: Configure JDK, Android SDK and Licenses
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          printf "n\n%s\nn\n%s\n" "$JAVA_HOME" "$ANDROID_HOME" | bubblewrap updateConfig
+          node -e 'const fs = require("fs"); fs.mkdirSync(process.env.HOME + "/.bubblewrap", {recursive: true}); fs.writeFileSync(process.env.HOME + "/.bubblewrap/config.json", JSON.stringify({jdkPath: process.env.JAVA_HOME, androidSdkPath: process.env.ANDROID_HOME}));'
 
       - name: Generate Signing Key
         run: |
@@ -35,43 +35,15 @@ jobs:
 
       - name: Create TWA Manifest
         run: |
-          cat << 'EOF' > twa-manifest.json
-          {
-            "packageId": "io.github.rakibb543_hub.bankverse0",
-            "host": "rakibb543-hub.github.io",
-            "name": "BankVerse",
-            "launcherName": "BankVerse",
-            "display": "standalone",
-            "themeColor": "#0F172A",
-            "navigationColor": "#0F172A",
-            "backgroundColor": "#FFFFFF",
-            "enableNotifications": false,
-            "startUrl": "/bankverse0/",
-            "iconUrl": "https://githubusercontent.com",
-            "signingKey": {
-              "path": "./android.keystore",
-              "alias": "bankverse"
-            },
-            "appVersionName": "1.0.0",
-            "appVersionCode": 1,
-            "shortcuts": [],
-            "generatorApp": "bubblewrap-cli",
-            "webManifestUrl": "https://github.io",
-            "fallbackType": "customtabs",
-            "features": {},
-            "enableSiteSettingsShortcut": true,
-            "isChromeOSOnly": false,
-            "orientation": "portrait"
-          }
-          EOF
+          node -e 'const fs = require("fs"); fs.writeFileSync("twa-manifest.json", JSON.stringify({packageId: "io.github.rakibb543_hub.bankverse0", host: "rakibb543-hub.github.io", name: "BankVerse", launcherName: "BankVerse", display: "standalone", themeColor: "#0F172A", navigationColor: "#0F172A", backgroundColor: "#FFFFFF", enableNotifications: false, startUrl: "/bankverse0/", iconUrl: "https://githubusercontent.com", signingKey: {path: "./android.keystore", alias: "bankverse"}, appVersionName: "1.0.0", appVersionCode: 1, shortcuts: [], generatorApp: "bubblewrap-cli", webManifestUrl: "https://github.io", fallbackType: "customtabs", features: {}, enableSiteSettingsShortcut: true, isChromeOSOnly: false, orientation: "portrait"}, null, 2));'
 
       - name: Build Signed APK
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: bankverse123
           BUBBLEWRAP_KEY_PASSWORD: bankverse123
         run: |
-          yes | bubblewrap update --skipVersionUpgrade
-          yes | bubblewrap build --skipPwaValidation
+          yes "" | bubblewrap update --skipVersionUpgrade
+          yes "" | bubblewrap build --skipPwaValidation
 
       - name: Upload BankVerse APK
         uses: actions/upload-artifact@v4
