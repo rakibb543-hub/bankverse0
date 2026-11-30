@@ -76,6 +76,9 @@
     @media(max-width:380px) { #main-app>main { padding:18px 14px; } .content-card{padding:14px;gap:9px}.card-icon{display:none}.study-hero{padding:21px} }
     @media(prefers-reduced-motion:reduce) { *,*:before,*:after { animation:none!important;transition:none!important;scroll-behavior:auto!important; } }
   </style>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+
 </head>
 <body class="text-slate-800">
 
@@ -581,5 +584,11 @@
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
   </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+
 </body>
 </html>
