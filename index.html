@@ -197,7 +197,11 @@
       <div id="profile-history" class="space-y-3" aria-live="polite"></div>
     </main>
 
-<main id="view-subject" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">বিষয়ভিত্তিক প্রশ্নব্যাংক</h2><p class="text-sm text-slate-500">বিগত চাকরির প্রশ্ন • জমা দিলেই ব্যাখ্যাসহ ফলাফল</p><label class="search-wrap"><input id="subject-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="subject-filters" class="flex flex-wrap gap-2"></div><div id="subject-list" class="space-y-3"></div></main><main id="view-faculty" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">ফ্যাকাল্টিভিত্তিক সমাধান</h2><p class="text-sm text-slate-500">বিগত নিয়োগ পরীক্ষার প্রশ্ন • তাৎক্ষণিক ফলাফল</p><label class="search-wrap"><input id="faculty-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="faculty-filters" class="flex flex-wrap gap-2"></div><div id="faculty-list" class="space-y-3"></div></main>    <!-- View 4: Admin Panel -->
+<main id="view-subject" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">বিষয়ভিত্তিক প্রশ্নব্যাংক</h2><p class="text-sm text-slate-500">বিগত চাকরির প্রশ্ন • জমা দিলেই ব্যাখ্যাসহ ফলাফল</p><label class="search-wrap"><input id="subject-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="subject-filters" class="flex flex-wrap gap-2"></div>
+<div id="topic-filters" class="hidden flex flex-wrap gap-1.5 pt-1 border-t border-slate-200"></div>
+<div id="subtopic-filters" class="hidden flex flex-wrap gap-1.5 pt-1"></div>
+
+<div id="subject-list" class="space-y-3"></div></main><main id="view-faculty" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">ফ্যাকাল্টিভিত্তিক সমাধান</h2><p class="text-sm text-slate-500">বিগত নিয়োগ পরীক্ষার প্রশ্ন • তাৎক্ষণিক ফলাফল</p><label class="search-wrap"><input id="faculty-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="faculty-filters" class="flex flex-wrap gap-2"></div><div id="faculty-list" class="space-y-3"></div></main>    <!-- View 4: Admin Panel -->
     <main id="view-admin" class="hidden p-4 space-y-6">
       <div class="bg-slate-900 text-white p-4 rounded-2xl border-l-4 border-amber-400">
         <h2 class="text-lg font-bold text-amber-400">অ্যাডমিন কন্ট্রোল প্যানেল</h2>
@@ -260,7 +264,24 @@
         <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন MCQ পরীক্ষা তৈরি করুন</h3>
         <details class="border rounded-xl p-3"><summary class="text-sm font-bold cursor-pointer">পুরোনো Firebase পরীক্ষা পুনঃপ্রকাশ</summary><p class="text-xs text-slate-500 my-3">পরীক্ষা ফর্মে এনে ধরন ও বিভাগ বেছে নিন। নতুন সময়সীমা দিয়ে নিরাপদ পরীক্ষার তালিকায় প্রকাশ করুন।</p><div id="legacy-exams" class="space-y-2 text-xs"></div></details>
         <label class="block text-xs font-bold">পরীক্ষার ধরন<select id="exam-kind" onchange="examKindChanged()" class="block w-full p-3 border rounded-xl"><option value="live">লাইভ পরীক্ষা</option><option value="subject">বিষয়ভিত্তিক MCQ</option><option value="faculty">ফ্যাকাল্টিভিত্তিক MCQ</option></select></label>
-        <label id="subject-field" class="hidden block text-xs font-bold">বিষয়<select id="exam-subject" class="block w-full p-3 border rounded-xl"></select></label>
+               <div id="subject-field" class="hidden space-y-2 p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl">
+          <label class="block text-xs font-bold">বিষয় (Subject)
+            <select id="exam-subject" class="block w-full p-2.5 mt-1 border rounded-xl bg-white"></select>
+          </label>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600">টপিক (Topic)</label>
+              <input type="text" id="exam-topic" list="topic-names" placeholder="যেমন: Grammar / Algebra" class="w-full p-2.5 mt-1 border rounded-xl bg-white text-xs">
+              <datalist id="topic-names"></datalist>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600">সাবটপিক (Subtopic)</label>
+              <input type="text" id="exam-subtopic" list="subtopic-names" placeholder="যেমন: Tense / Percentage" class="w-full p-2.5 mt-1 border rounded-xl bg-white text-xs">
+              <datalist id="subtopic-names"></datalist>
+            </div>
+          </div>
+        </div>
+
         <label id="faculty-field" class="hidden block text-xs font-bold">ফ্যাকাল্টি নির্বাচন করুন বা নতুন নাম লিখুন<input id="exam-faculty" list="faculty-names" placeholder="যেমন: IBA" class="block w-full p-3 border rounded-xl"><datalist id="faculty-names"></datalist></label>
         <label id="publish-field" class="block text-xs font-bold">ফল প্রকাশের তারিখ ও সময় (আপনার স্থানীয় সময়)<input type="datetime-local" id="exam-publish" class="block w-full p-3 border rounded-xl"><span class="block text-slate-500 mt-2">লাইভ পরীক্ষা এখন থেকে এই সময় পর্যন্ত খোলা থাকবে। ডিফল্ট সময় ২৪ ঘণ্টা পরে।</span></label>
         <label class="block text-xs font-bold">প্রশ্নের JSON ফাইল আপলোড (ঐচ্ছিক)<input type="file" accept=".json,application/json" id="question-upload" class="block mt-2 w-full"></label><p class="text-xs text-slate-500">ফরম্যাট: [{"text":"প্রশ্ন", "options":["A","B","C","D"], "answer":0, "explanation":"ব্যাখ্যা"}] — answer হবে 0–3। অথবা নিচে প্রশ্ন লিখুন।</p>
@@ -443,7 +464,8 @@
 
     const subjects=['Bangla','English','Math','GK','Finance','ICT','Analytical Ability'];
     const facultyDefaults=['IBA','FBS','BIBM','Arts Faculty','Social Science'];
-    const selected={subject:'All',faculty:'All'};
+        const selected = { subject: 'All', topic: 'All', subtopic: 'All', faculty: 'All' };
+
     const $=id=>document.getElementById(id);
     const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const isAdmin=()=>currentUser?.email===ADMIN_EMAIL && currentUser.emailVerified===true;
@@ -577,27 +599,92 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       if (tab === 'profile') loadProfile();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-
-    window.renderCatalog=()=>{
-      for(const kind of ['subject','faculty']){
-        const names=kind==='subject'?subjects:[...new Set([...facultyDefaults,...catalog.filter(e=>e.kind==='faculty').map(e=>e.category)])];
-        const filter=$(kind+'-filters');filter.innerHTML='';
-        for(const name of ['All',...names]){
-          const b=document.createElement('button');b.className='card-action';b.textContent=name==='All'?'সবগুলো':name;b.setAttribute('aria-pressed',String(selected[kind]===name));
-          if(selected[kind]===name)b.style.background='#d8edb8';
-          b.onclick=()=>{selected[kind]=name;renderCatalog();};filter.append(b);
-        }
+    window.renderCatalog = () => {
+      // ১. Subject, Topic, Subtopic এবং Faculty ফিল্টার বাটন তৈরি
+      const subjFilter = $('subject-filters'); subjFilter.innerHTML = '';
+      for (const name of ['All', ...subjects]) {
+        const b = document.createElement('button');
+        b.className = 'card-action';
+        b.textContent = name === 'All' ? 'সব বিষয়' : name;
+        if (selected.subject === name) b.style.background = '#d8edb8';
+        b.onclick = () => { selected.subject = name; selected.topic = 'All'; selected.subtopic = 'All'; renderCatalog(); };
+        subjFilter.append(b);
       }
-      $('faculty-names').innerHTML=[...new Set([...facultyDefaults,...catalog.filter(e=>e.kind==='faculty').map(e=>e.category)])].map(n=>`<option value="${escapeHTML(n)}"></option>`).join('');
-      for(const kind of ['live','subject','faculty']){
-        const target=kind==='live'?'exams':kind;
-        const term=$(kind==='live'?'exam-search':kind+'-search').value.toLocaleLowerCase().trim();
-        const list=catalog.filter(e=>e.kind===kind&&e.title.toLocaleLowerCase().includes(term)&&(kind==='live'||selected[kind]==='All'||e.category===selected[kind]));
-        const container=$(target==='exams'?'exams-list':target+'-list');container.innerHTML='';
-        for(const e of list){
-          const ended=e.kind==='live'&&(e.published||+new Date(e.publishAt)<=Date.now());
-          const card=document.createElement('article');card.className='content-card flex-wrap';
-                    const pkg = (e.packageId && e.packageId !== 'free') ? allPackages.find(p => p.id === e.packageId) : null;
+
+      // বিষয় সিলেক্ট করলে টপিক ফিল্টার দেখাবে
+      const topicWrap = $('topic-filters');
+      const subtopicWrap = $('subtopic-filters');
+      const subjectExams = catalog.filter(e => e.kind === 'subject');
+      const topics = [...new Set(subjectExams.filter(e => (selected.subject === 'All' || e.category === selected.subject) && e.topic).map(e => e.topic))];
+
+      if (selected.subject !== 'All' && topics.length) {
+        topicWrap.classList.remove('hidden'); topicWrap.innerHTML = '';
+        for (const t of ['All', ...topics]) {
+          const b = document.createElement('button');
+          b.className = 'px-3 py-1.5 rounded-lg text-[11px] font-bold border bg-white';
+          b.textContent = t === 'All' ? 'সব টপিক' : '📂 ' + t;
+          if (selected.topic === t) { b.style.background = '#123e36'; b.style.color = '#fff'; }
+          b.onclick = () => { selected.topic = t; selected.subtopic = 'All'; renderCatalog(); };
+          topicWrap.append(b);
+        }
+      } else {
+        topicWrap.classList.add('hidden');
+      }
+
+      // টপিক সিলেক্ট করলে সাবটপিক ফিল্টার দেখাবে
+      const subtopics = [...new Set(subjectExams.filter(e => (selected.subject === 'All' || e.category === selected.subject) && (selected.topic === 'All' || e.topic === selected.topic) && e.subtopic).map(e => e.subtopic))];
+      if (selected.topic !== 'All' && subtopics.length) {
+        subtopicWrap.classList.remove('hidden'); subtopicWrap.innerHTML = '';
+        for (const st of ['All', ...subtopics]) {
+          const b = document.createElement('button');
+          b.className = 'px-2.5 py-1 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-900';
+          b.textContent = st === 'All' ? 'সব সাবটপিক' : '• ' + st;
+          if (selected.subtopic === st) { b.style.background = '#167460'; b.style.color = '#fff'; }
+          b.onclick = () => { selected.subtopic = st; renderCatalog(); };
+          subtopicWrap.append(b);
+        }
+      } else {
+        subtopicWrap.classList.add('hidden');
+      }
+
+      // অ্যাডমিন ফর্মের অটো-সাজেশন লিস্ট আপডেট
+      if ($('topic-names')) $('topic-names').innerHTML = [...new Set(subjectExams.map(e => e.topic).filter(Boolean))].map(t => `<option value="${escapeHTML(t)}"></option>`).join('');
+      if ($('subtopic-names')) $('subtopic-names').innerHTML = [...new Set(subjectExams.map(e => e.subtopic).filter(Boolean))].map(st => `<option value="${escapeHTML(st)}"></option>`).join('');
+
+      // ফ্যাকাল্টি ফিল্টার বাটন
+      const facFilter = $('faculty-filters'); facFilter.innerHTML = '';
+      for (const name of ['All', ...new Set([...facultyDefaults, ...catalog.filter(e => e.kind === 'faculty').map(e => e.category)])]) {
+        const b = document.createElement('button');
+        b.className = 'card-action';
+        b.textContent = name === 'All' ? 'সব ফ্যাকাল্টি' : name;
+        if (selected.faculty === name) b.style.background = '#d8edb8';
+        b.onclick = () => { selected.faculty = name; renderCatalog(); };
+        facFilter.append(b);
+      }
+      $('faculty-names').innerHTML = [...new Set([...facultyDefaults, ...catalog.filter(e => e.kind === 'faculty').map(e => e.category)])].map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
+
+      // ২. প্রতিটি পেজে শুধু সেই ধরনের পরীক্ষাই দেখাবে (বিষয়ভিত্তিক বা ফ্যাকাল্টিভিত্তিক কখনো লাইভে যাবে না)
+      for (const kind of ['live', 'subject', 'faculty']) {
+        const target = kind === 'live' ? 'exams' : kind;
+        const term = $(kind === 'live' ? 'exam-search' : kind + '-search').value.toLocaleLowerCase().trim();
+        const list = catalog.filter(e => {
+          if (e.kind !== kind) return false;
+          const searchStr = `${e.title} ${e.category} ${e.topic || ''} ${e.subtopic || ''}`.toLocaleLowerCase();
+          if (!searchStr.includes(term)) return false;
+          if (kind === 'subject') {
+            if (selected.subject !== 'All' && e.category !== selected.subject) return false;
+            if (selected.topic !== 'All' && e.topic !== selected.topic) return false;
+            if (selected.subtopic !== 'All' && e.subtopic !== selected.subtopic) return false;
+          }
+          if (kind === 'faculty' && selected.faculty !== 'All' && e.category !== selected.faculty) return false;
+          return true;
+        });
+
+        const container = $(target === 'exams' ? 'exams-list' : target + '-list'); container.innerHTML = '';
+        for (const e of list) {
+          const ended = e.kind === 'live' && (e.published || +new Date(e.publishAt) <= Date.now());
+          const card = document.createElement('article'); card.className = 'content-card flex-wrap';
+          const pkg = (e.packageId && e.packageId !== 'free') ? allPackages.find(p => p.id === e.packageId) : null;
           const purchase = pkg ? myPurchases.find(x => x.packageId === pkg.id) : null;
           const isUnlocked = !pkg || isAdmin() || purchase?.status === 'approved';
           const isPending = pkg && purchase?.status === 'pending';
@@ -609,8 +696,12 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             btnStyle = isPending ? 'background:#fef3c7;color:#92400e;' : 'background:#123e36;color:#ffffff;';
           }
 
-          card.innerHTML=`<div class="card-copy"><p class="card-kicker">${escapeHTML(kind==='live'?(ended?'RESULT PUBLISHED':'LIVE EXAM'):e.category)} ${pkg ? `· <span class="text-amber-700">📦 ${escapeHTML(pkg.title)}</span>` : ''}</p><h4 class="font-bold mt-1">${escapeHTML(e.title)}</h4><p class="text-xs text-slate-500 mt-2">${e.total} প্রশ্ন · ${e.duration} মিনিট · নেগেটিভ ${e.negative}</p>${kind==='live'?`<p class="text-xs text-emerald-700 mt-2">ফল প্রকাশ: ${escapeHTML(date(e.publishAt))}</p>`:''}</div><button class="start-btn card-action" style="${btnStyle}">${btnText}</button>`;
-          card.querySelector('.start-btn').onclick=()=>{
+          const topicTag = (kind === 'subject' && (e.topic || e.subtopic))
+            ? ` · ${escapeHTML(e.topic || '')}${e.subtopic ? ' › ' + escapeHTML(e.subtopic) : ''}`
+            : '';
+
+          card.innerHTML = `<div class="card-copy"><p class="card-kicker">${escapeHTML(kind === 'live' ? (ended ? 'RESULT PUBLISHED' : 'LIVE EXAM') : e.category)}${topicTag} ${pkg ? `· <span class="text-amber-700">📦 ${escapeHTML(pkg.title)}</span>` : ''}</p><h4 class="font-bold mt-1">${escapeHTML(e.title)}</h4><p class="text-xs text-slate-500 mt-2">${e.total} প্রশ্ন · ${e.duration} মিনিট · নেগেটিভ ${e.negative}</p>${kind === 'live' ? `<p class="text-xs text-emerald-700 mt-2">ফল প্রকাশ: ${escapeHTML(date(e.publishAt))}</p>` : ''}</div><button class="start-btn card-action" style="${btnStyle}">${btnText}</button>`;
+          card.querySelector('.start-btn').onclick = () => {
             if (!isUnlocked) {
               if (isPending) { alert('আপনার পেমেন্ট রিকোয়েস্টটি অ্যাপ্রুভালের অপেক্ষায় আছে।'); return; }
               openBuyModal(pkg);
@@ -619,46 +710,40 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             ended ? viewExamResult(e.id) : startExam(e.id);
           };
 
-                    if(isAdmin()){
-            const adminBox=document.createElement('div');
-            adminBox.className='flex gap-2 w-full mt-2';
-            if(kind==='live'&&!ended){
-              const b=document.createElement('button');
-              b.className='card-action flex-1';
-              b.textContent='এখনই ফল প্রকাশ করুন';
-              b.onclick=async()=>{b.disabled=true;try{await updateDoc(doc(db,'exams',e.id),{published:true,publishAt:new Date().toISOString()});
-await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
+          if (isAdmin()) {
+            const adminBox = document.createElement('div');
+            adminBox.className = 'flex gap-2 w-full mt-2';
+            if (kind === 'live' && !ended) {
+              const b = document.createElement('button');
+              b.className = 'card-action flex-1';
+              b.textContent = 'এখনই ফল প্রকাশ করুন';
+              b.onclick = async () => { b.disabled = true; try { await updateDoc(doc(db, 'exams', e.id), { published: true, publishAt: new Date().toISOString() }); await loadCatalog(); } catch (err) { alert(err.message); b.disabled = false; } };
               adminBox.append(b);
             }
-            const del=document.createElement('button');
-            del.className='card-action flex-1';
-            del.style.background='#fee2e2';
-            del.style.color='#b91c1c';
-            del.textContent='ডিলিট করুন';
-            del.onclick=async()=>{
-              if(!confirm('আপনি কি নিশ্চিত এই পরীক্ষাটি ডিলিট করতে চান?'))return;
-              del.disabled=true;del.textContent='ডিলিট হচ্ছে...';
-              try{await deleteDoc(doc(db,'exams',e.id));await loadCatalog();}
-              catch(err){alert('ডিলিট হয়নি: '+err.message);del.disabled=false;del.textContent='ডিলিট করুন';}
+            const del = document.createElement('button');
+            del.className = 'card-action flex-1';
+            del.style.background = '#fee2e2'; del.style.color = '#b91c1c'; del.textContent = 'ডিলিট করুন';
+            del.onclick = async () => {
+              if (!confirm('আপনি কি নিশ্চিত এই পরীক্ষাটি ডিলিট করতে চান?')) return;
+              del.disabled = true; del.textContent = 'ডিলিট হচ্ছে...';
+              try { await deleteDoc(doc(db, 'exams', e.id)); await loadCatalog(); }
+              catch (err) { alert('ডিলিট হয়নি: ' + err.message); del.disabled = false; del.textContent = 'ডিলিট করুন'; }
             };
             adminBox.append(del);
-                        const meritBtn=document.createElement('button');
-            meritBtn.className='card-action flex-1';
-            meritBtn.style.background='#fef3c7';
-            meritBtn.style.color='#92400e';
-            meritBtn.textContent='মেধাতালিকা';
-            meritBtn.onclick=()=>openAdminMeritList(e.id,e.title);
+            const meritBtn = document.createElement('button');
+            meritBtn.className = 'card-action flex-1';
+            meritBtn.style.background = '#fef3c7'; meritBtn.style.color = '#92400e'; meritBtn.textContent = 'মেধাতালিকা';
+            meritBtn.onclick = () => openAdminMeritList(e.id, e.title);
             adminBox.append(meritBtn);
-
             card.append(adminBox);
           }
-
           container.append(card);
         }
-        if(!list.length)container.innerHTML='<div class="empty-state">এই তালিকায় কোনো পরীক্ষা পাওয়া যায়নি।</div>';
+        if (!list.length) container.innerHTML = '<div class="empty-state">এই তালিকায় কোনো পরীক্ষা পাওয়া যায়নি।</div>';
       }
-      $('stat-exams').textContent=catalog.length;
+      $('stat-exams').textContent = catalog.filter(e => e.kind === 'live').length;
     };
+
     window.filterExams=()=>renderCatalog();
         async function loadCatalog(){
       try{
@@ -749,7 +834,7 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
     $('exam-subject').innerHTML=subjects.map(s=>`<option>${s}</option>`).join('');
     $('sheet-category').innerHTML=subjects.map(s=>`<option>${s}</option>`).join('');
     const tomorrow=new Date(Date.now()+86400000);$('exam-publish').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16);
-            window.publishExam = async () => {
+                window.publishExam = async () => {
       if (!isAdmin()) return;
       const status = $('admin-status'); status.textContent = 'পাবলিশ হচ্ছে...';
       try {
@@ -768,6 +853,8 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
           }));
         }
         const kind = $('exam-kind').value;
+        const topic = kind === 'subject' ? ($('exam-topic')?.value.trim() || '') : '';
+        const subtopic = kind === 'subject' ? ($('exam-subtopic')?.value.trim() || '') : '';
         const selectedSubjects = [...document.querySelectorAll('.exam-subj-chk:checked')].map(c => c.value);
         const packageId = $('exam-package')?.value || 'free';
         const body = {
@@ -777,13 +864,21 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
           selectedSubjects,
           packageId,
           kind,
+          topic,
+          subtopic,
           category: kind === 'subject' ? $('exam-subject').value : kind === 'faculty' ? $('exam-faculty').value.trim() : 'Live',
           questions
         };
         if (kind === 'live') body.publishAt = new Date($('exam-publish').value).toISOString();
         await addDoc(collection(db, 'exams'), { ...body, total: questions.length, published: kind !== 'live', createdAt: new Date().toISOString() });
         status.textContent = 'পরীক্ষা পাবলিশ হয়েছে।';
-        $('exam-title').value = ''; $('question-upload').value = ''; $('questions-builder').innerHTML = ''; qCount = 0; addQuestionField();
+        $('exam-title').value = '';
+        if ($('exam-topic')) $('exam-topic').value = '';
+        if ($('exam-subtopic')) $('exam-subtopic').value = '';
+        $('question-upload').value = '';
+        $('questions-builder').innerHTML = '';
+        qCount = 0;
+        addQuestionField();
         await loadCatalog();
       } catch (e) { status.textContent = e.message; }
     };
