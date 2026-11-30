@@ -607,16 +607,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     window.renderCatalog = () => {
-      // ১. Subject, Topic, Subtopic এবং Faculty ফিল্টার বাটন তৈরি
-      const subjFilter = $('subject-filters'); subjFilter.innerHTML = '';
-      for (const name of ['All', ...subjects]) {
-        const b = document.createElement('button');
-        b.className = 'card-action';
-        b.textContent = name === 'All' ? 'সব বিষয়' : name;
-        if (selected.subject === name) b.style.background = '#d8edb8';
-        b.onclick = () => { selected.subject = name; selected.topic = 'All'; selected.subtopic = 'All'; renderCatalog(); };
-        subjFilter.append(b);
-      }
+
 
       // বিষয় সিলেক্ট করলে টপিক ফিল্টার দেখাবে
       const topicWrap = $('topic-filters');
@@ -752,7 +743,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         if (!list.length) container.innerHTML = '<div class="empty-state">এই তালিকায় কোনো পরীক্ষা পাওয়া যায়নি।</div>';
       }
       $('stat-exams').textContent = catalog.filter(e => e.kind === 'live').length;
-      renderQuestionBankNav();
+            if (typeof renderQuestionBankNav === 'function') renderQuestionBankNav();
+
 
     };
 
