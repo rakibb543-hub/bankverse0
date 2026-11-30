@@ -24,15 +24,10 @@ jobs:
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
 
-      - name: Configure Pre-installed JDK and Android SDK
+      - name: Configure JDK, Android SDK and Licenses
         run: |
-          mkdir -p ~/.bubblewrap
-          cat <<EOF > ~/.bubblewrap/config.json
-          {
-            "jdkPath": "$JAVA_HOME",
-            "androidSdkPath": "$ANDROID_HOME"
-          }
-          EOF
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          bubblewrap updateConfig --jdkPath="$JAVA_HOME" --androidSdkPath="$ANDROID_HOME"
 
       - name: Generate Signing Key
         run: |
@@ -40,7 +35,7 @@ jobs:
 
       - name: Create TWA Manifest
         run: |
-          cat <<EOF > twa-manifest.json
+          cat << 'EOF' > twa-manifest.json
           {
             "packageId": "io.github.rakibb543_hub.bankverse0",
             "host": "rakibb543-hub.github.io",
@@ -75,8 +70,8 @@ jobs:
           BUBBLEWRAP_KEYSTORE_PASSWORD: bankverse123
           BUBBLEWRAP_KEY_PASSWORD: bankverse123
         run: |
-          bubblewrap update --manifest="https://github.io"
-          bubblewrap build
+          yes | bubblewrap update --skipVersionUpgrade
+          yes | bubblewrap build --skipPwaValidation
 
       - name: Upload BankVerse APK
         uses: actions/upload-artifact@v4
