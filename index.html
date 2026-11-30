@@ -604,6 +604,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         else nav.removeAttribute('aria-current');
       });
       if (tab === 'profile') loadProfile();
+            if (tab === 'subject' && typeof renderQuestionBankNav === 'function') renderQuestionBankNav();
+
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
     window.renderCatalog = () => {
@@ -662,7 +664,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('faculty-names').innerHTML = [...new Set([...facultyDefaults, ...catalog.filter(e => e.kind === 'faculty').map(e => e.category)])].map(n => `<option value="${escapeHTML(n)}"></option>`).join('');
 
       // ২. প্রতিটি পেজে শুধু সেই ধরনের পরীক্ষাই দেখাবে (বিষয়ভিত্তিক বা ফ্যাকাল্টিভিত্তিক কখনো লাইভে যাবে না)
-      for (const kind of ['live', 'subject', 'faculty']) {
+       for (const kind of ['live', 'faculty']) {
+
         const target = kind === 'live' ? 'exams' : kind;
         const term = $(kind === 'live' ? 'exam-search' : kind + '-search').value.toLocaleLowerCase().trim();
         const list = catalog.filter(e => {
