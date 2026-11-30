@@ -261,6 +261,14 @@
       </div>
       <div class="bg-red-600 px-3 py-1.5 rounded-xl font-mono font-bold text-sm shadow" id="exam-timer">00:00</div>
     </div>
+        <div id="exam-palette-bar" class="bg-white border-b px-4 py-2.5 sticky top-[56px] z-10 shadow-sm max-w-2xl mx-auto">
+      <div class="flex justify-between text-xs font-bold text-slate-600 mb-2">
+        <span>উত্তর দিয়েছেন: <strong id="ans-count" class="text-emerald-700">0</strong></span>
+        <span>বাকি আছে: <strong id="rem-count" class="text-amber-600">0</strong></span>
+      </div>
+      <div id="question-palette" class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1"></div>
+    </div>
+
     <div id="exam-questions-container" class="p-4 space-y-4 max-w-2xl mx-auto"></div>
     <div class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 flex gap-3 max-w-2xl mx-auto shadow-lg">
       <button onclick="closeExamRoom()" class="px-4 py-3 bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">বাতিল</button>
@@ -280,6 +288,11 @@
         </div>
       </div>
       <p id="history-save-status" class="text-xs text-slate-500" role="status"></p>
+      <div id="result-filters" class="flex gap-1.5 text-xs font-bold">
+        <button onclick="filterSolutions('all')" class="flex-1 py-2 rounded-xl bg-slate-900 text-white">সব প্রশ্ন</button>
+        <button onclick="filterSolutions('wrong')" class="flex-1 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200">শুধু ভুল</button>
+        <button onclick="filterSolutions('correct')" class="flex-1 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">সঠিক</button>
+      </div>
 
       <div id="res-solutions" class="space-y-3 max-h-[55vh] overflow-y-auto pr-1"></div>
       <button onclick="document.getElementById('result-modal').classList.add('hidden')" class="w-full py-3 bg-slate-900 text-white font-bold rounded-xl text-sm">বন্ধ করুন</button>
@@ -289,7 +302,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, query, orderBy, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBP9jJii-I1t2b1Mi2shU18C5f-4OJ6oZE",
@@ -438,7 +451,31 @@
           const card=document.createElement('article');card.className='content-card flex-wrap';
           card.innerHTML=`<div class="card-copy"><p class="card-kicker">${escapeHTML(kind==='live'?(ended?'RESULT PUBLISHED':'LIVE EXAM'):e.category)}</p><h4 class="font-bold mt-1">${escapeHTML(e.title)}</h4><p class="text-xs text-slate-500 mt-2">${e.total} প্রশ্ন · ${e.duration} মিনিট · নেগেটিভ ${e.negative}</p>${kind==='live'?`<p class="text-xs text-emerald-700 mt-2">ফল প্রকাশ: ${escapeHTML(date(e.publishAt))}</p>`:''}</div><button class="start-btn card-action">${ended?'ফলাফল দেখুন':'পরীক্ষা দিন'}</button>`;
           card.querySelector('.start-btn').onclick=()=>ended?viewExamResult(e.id):startExam(e.id);
-          if(isAdmin()&&kind==='live'&&!ended){const b=document.createElement('button');b.className='card-action w-full';b.textContent='এখনই ফল প্রকাশ করুন';b.onclick=async()=>{b.disabled=true;try{await post('admin/publish/'+e.id);await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};card.append(b);}
+                    if(isAdmin()){
+            const adminBox=document.createElement('div');
+            adminBox.className='flex gap-2 w-full mt-2';
+            if(kind==='live'&&!ended){
+              const b=document.createElement('button');
+              b.className='card-action flex-1';
+              b.textContent='এখনই ফল প্রকাশ করুন';
+              b.onclick=async()=>{b.disabled=true;try{await post('admin/publish/'+e.id);await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
+              adminBox.append(b);
+            }
+            const del=document.createElement('button');
+            del.className='card-action flex-1';
+            del.style.background='#fee2e2';
+            del.style.color='#b91c1c';
+            del.textContent='ডিলিট করুন';
+            del.onclick=async()=>{
+              if(!confirm('আপনি কি নিশ্চিত এই পরীক্ষাটি ডিলিট করতে চান?'))return;
+              del.disabled=true;del.textContent='ডিলিট হচ্ছে...';
+              try{await deleteDoc(doc(db,'exams',e.id));await loadCatalog();}
+              catch(err){alert('ডিলিট হয়নি: '+err.message);del.disabled=false;del.textContent='ডিলিট করুন';}
+            };
+            adminBox.append(del);
+            card.append(adminBox);
+          }
+
           container.append(card);
         }
         if(!list.length)container.innerHTML='<div class="empty-state">এই তালিকায় কোনো পরীক্ষা পাওয়া যায়নি।</div>';
@@ -457,8 +494,11 @@
       const combined=[...allSheets,...legacySheets];
       const list=combined.filter(s=>(activeSheetCategory==='All'||s.category===activeSheetCategory)&&`${s.title} ${s.category}`.toLocaleLowerCase().includes(term));
       $('stat-sheets').textContent=combined.length;
-      $('sheets-list').innerHTML=list.map(s=>`<article class="content-card justify-between"><div class="card-copy"><p class="card-kicker">${escapeHTML(s.category)}</p><h4 class="font-bold mt-1">${escapeHTML(s.title)}</h4></div><a class="card-action" href="${safeSheetURL(s.url)}" target="_blank" rel="noopener noreferrer">PDF দেখুন ↗</a></article>`).join('')||'<div class="empty-state">কোনো শিট পাওয়া যায়নি।</div>';
+       $('sheets-list').innerHTML=list.map(s=>`<article class="content-card justify-between flex-wrap"><div class="card-copy"><p class="card-kicker">${escapeHTML(s.category)}</p><h4 class="font-bold mt-1">${escapeHTML(s.title)}</h4></div><div class="flex items-center gap-2"><a class="card-action" href="${safeSheetURL(s.url)}" target="_blank" rel="noopener noreferrer">PDF দেখুন ↗</a>${isAdmin()&&s.id?`<button onclick="deleteSheet('${s.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>`:''}</div></article>`).join('')||'<div class="empty-state">কোনো শিট পাওয়া যায়নি।</div>';
     };
+    window.deleteSheet=async(id)=>{if(!confirm('এই শিটটি ডিলিট করতে চান?'))return;try{await deleteDoc(doc(db,'sheets',id));await loadLegacySheets();await loadCatalog();}catch(e){alert('ডিলিট হয়নি: '+e.message);}
+
+   
     window.filterSheets=cat=>{activeSheetCategory=cat;document.querySelectorAll('.sheet-filter').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===cat)));applySheetFilters();};
     window.reloadSheets=loadCatalog;
     window.addNewSheet=async()=>{
@@ -546,6 +586,8 @@
       }
       $('result-modal').classList.remove('hidden');
     }
+        window.filterSolutions=(type)=>{document.querySelectorAll('#res-solutions > div').forEach(c=>{const ok=c.classList.contains('bg-emerald-50'),skip=c.textContent.includes('উত্তর দেননি');c.classList.toggle('hidden',type==='correct'?!ok:type==='wrong'?(ok||skip):false);});};
+
     async function showAttempt(id){try{const r=await api('attempts/'+id);renderResult(r,id);}catch(e){alert(e.message);}}
     async function viewExamResult(examId){if(!currentUser){switchTab('profile');return;}try{const {history}=await api('history');const row=history.find(r=>r.examId===examId);if(!row){alert('এই পরীক্ষায় আপনার জমা দেওয়া উত্তরপত্র নেই।');return;}await showAttempt(row.id);}catch(e){alert(e.message);}}
     window.loadProfile=async()=>{
