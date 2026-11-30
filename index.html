@@ -1221,8 +1221,7 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
 
     loadCatalog();loadNotice();loadLegacySheets();
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
-    // === ফোনের Back Button হ্যান্ডলার ===
-    window.addEventListener('popstate', (e) => {
+
        // অ্যাপ লোড হওয়ার সময় একটি বাড়তি হিস্ট্রি স্টেট তৈরি রাখা (যাতে সরাসরি বের না হয়)
     history.replaceState({ tab: 'exams', root: true }, '', location.hash || '#exams');
     history.pushState({ tab: sessionStorage.getItem('bv_active_tab') || 'exams' }, '', location.hash || '#exams');
