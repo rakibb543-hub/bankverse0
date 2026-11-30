@@ -39,7 +39,7 @@ jobs:
         run: |
           python3 -c 'import json, os; owner = os.environ["OWNER"]; host = owner + ".github.io"; data = {"packageId": "io.github.rakibb543_hub.bankverse0", "host": host, "name": "BankVerse", "launcherName": "BankVerse", "display": "standalone", "themeColor": "#0F172A", "navigationColor": "#0F172A", "backgroundColor": "#FFFFFF", "enableNotifications": False, "startUrl": "/bankverse0/", "iconUrl": "https://" + host + "/bankverse0/4969.png", "signingKey": {"path": "./android.keystore", "alias": "bankverse"}, "appVersionName": "1.0.0", "appVersionCode": 1, "shortcuts": [], "generatorApp": "bubblewrap-cli", "webManifestUrl": "https://" + host + "/bankverse0/manifest.json", "fallbackType": "customtabs", "features": {}, "enableSiteSettingsShortcut": True, "isChromeOSOnly": False, "orientation": "portrait", "splashScreenFadeOutDuration": 300}; open("twa-manifest.json", "w").write(json.dumps(data, indent=2))'
 
-      - name: Generate Project and Build APK
+      - name: Generate Project, Build and Sign APK
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: bankverse123
           BUBBLEWRAP_KEY_PASSWORD: bankverse123
@@ -48,9 +48,13 @@ jobs:
           python3 -c 's = open("app/build.gradle").read(); open("app/build.gradle", "w").write(s.replace("minSdkVersion 21", "minSdkVersion 24").replace("minSdk 21", "minSdk 24"))'
           chmod +x gradlew
           ./gradlew assembleRelease
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
+          RAW_APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          $BUILD_TOOLS/zipalign -v -p 4 "$RAW_APK" aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks android.keystore --ks-key-alias bankverse --ks-pass pass:bankverse123 --key-pass pass:bankverse123 --out BankVerse.apk aligned.apk
 
       - name: Upload BankVerse APK
         uses: actions/upload-artifact@v4
         with:
           name: BankVerse-APK
-          path: app/build/outputs/apk/release/*.apk
+          path: BankVerse.apk
