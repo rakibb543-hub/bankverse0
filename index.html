@@ -519,23 +519,33 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       loadPackagesAndPurchases();
 
 
-      if(!user){switchTab('exams');renderCatalog();applySheetFilters();}
+      if(!user){switchTab(sessionStorage.getItem('bv_active_tab') || 'exams', true);renderCatalog();applySheetFilters();}
       else{
         $('auth-screen').classList.add('hidden');renderCatalog();applySheetFilters();
         if(pendingExam){const id=pendingExam;pendingExam=null;startExam(id);}
       }
     });
-    window.switchTab=tab=>{
-      const tabs=['exams','subject','faculty','sheets','profile','admin'];
-      if(!tabs.includes(tab)||(tab==='admin'&&!isAdmin()))tab='exams';
-      tabs.forEach(t=>{
-        $('view-'+t).classList.toggle('hidden',t!==tab);
-        const nav=$('nav-'+t);nav.classList.toggle('hidden',t==='admin'&&!isAdmin());
-        if(t===tab)nav.setAttribute('aria-current','page');else nav.removeAttribute('aria-current');
+        window.switchTab = (tab, skipHistory = false) => {
+      const tabs = ['exams', 'subject', 'faculty', 'sheets', 'profile', 'admin'];
+      if (!tabs.includes(tab) || (tab === 'admin' && !isAdmin())) tab = 'exams';
+      
+      // বর্তমান পেজটি ব্রাউজারে সেভ রাখা (যাতে রিফ্রেশ দিলে এই পেজেই থাকে)
+      sessionStorage.setItem('bv_active_tab', tab);
+      if (!skipHistory && history.state?.tab !== tab) {
+        history.pushState({ tab }, '', '#' + tab);
+      }
+
+      tabs.forEach(t => {
+        $('view-' + t).classList.toggle('hidden', t !== tab);
+        const nav = $('nav-' + t);
+        nav.classList.toggle('hidden', t === 'admin' && !isAdmin());
+        if (t === tab) nav.setAttribute('aria-current', 'page');
+        else nav.removeAttribute('aria-current');
       });
-      if(tab==='profile')loadProfile();
-      window.scrollTo({top:0,behavior:'smooth'});
+      if (tab === 'profile') loadProfile();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     };
+
     window.renderCatalog=()=>{
       for(const kind of ['subject','faculty']){
         const names=kind==='subject'?subjects:[...new Set([...facultyDefaults,...catalog.filter(e=>e.kind==='faculty').map(e=>e.category)])];
@@ -1202,6 +1212,34 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
 
     loadCatalog();loadNotice();loadLegacySheets();
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
+    // === ফোনের Back Button হ্যান্ডলার ===
+    window.addEventListener('popstate', (e) => {
+      // ১. কোনো খোলা মডাল বা রুম থাকলে আগে সেটি বন্ধ করবে
+      const modals = ['result-modal', 'buy-modal', 'admin-merit-modal', 'auth-screen'];
+      for (const id of modals) {
+        const el = $(id);
+        if (el && !el.classList.contains('hidden')) {
+          el.classList.add('hidden');
+          history.pushState({ tab: sessionStorage.getItem('bv_active_tab') || 'exams' }, '');
+          return;
+        }
+      }
+      // ২. লাইভ পরীক্ষা চলাকালীন ব্যাক চাপলে সতর্ক করবে
+      if (!$('exam-room').classList.contains('hidden')) {
+        if (confirm('পরীক্ষা বাতিল করে বের হতে চান?')) closeExamRoom();
+        else history.pushState({ tab: 'exams' }, '');
+        return;
+      }
+      // ৩. আগের ট্যাবে ফিরে যাবে
+      const prevTab = e.state?.tab || location.hash.replace('#', '') || 'exams';
+      switchTab(prevTab, true);
+    });
+
+    // মডাল খোলার সময় ব্যাক বাটনের জন্য হিস্ট্রি পুশ করা
+    const origOpenAuth = openAuth;
+    openAuth = () => { history.pushState({ modal: 'auth' }, ''); origOpenAuth(); };
+    const origOpenBuy = window.openBuyModal;
+    window.openBuyModal = (pkg) => { history.pushState({ modal: 'buy' }, ''); origOpenBuy(pkg); };
 
   </script>
 <!-- সরাসরি APK ডাউনলোড বাটন -->
