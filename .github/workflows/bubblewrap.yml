@@ -29,13 +29,14 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           node -e 'const fs = require("fs"); fs.mkdirSync(process.env.HOME + "/.bubblewrap", {recursive: true}); fs.writeFileSync(process.env.HOME + "/.bubblewrap/config.json", JSON.stringify({jdkPath: process.env.JAVA_HOME, androidSdkPath: process.env.ANDROID_HOME}));'
 
-      - name: Generate Signing Key
+      - name: Generate Signing Key and App Icon
         run: |
           keytool -genkeypair -v -keystore android.keystore -alias bankverse -keyalg RSA -keysize 2048 -validity 10000 -storepass bankverse123 -keypass bankverse123 -dname "CN=BankVerse, OU=Education, O=BankVerse, L=Dhaka, S=Dhaka, C=BD"
+          python3 -c 'import zlib, struct; w=h=512; raw=b"".join(b"\x00"+b"\x0f\x17\x2a\xff"*w for _ in range(h)); chunk=lambda t,d: struct.pack(">I",len(d))+t+d+struct.pack(">I",zlib.crc32(t+d)&0xffffffff); open("icon.png","wb").write(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(raw))+chunk(b"IEND",b""))'
 
       - name: Create TWA Manifest
         run: |
-          node -e 'const fs = require("fs"); fs.writeFileSync("twa-manifest.json", JSON.stringify({packageId: "io.github.rakibb543_hub.bankverse0", host: "rakibb543-hub.github.io", name: "BankVerse", launcherName: "BankVerse", display: "standalone", themeColor: "#0F172A", navigationColor: "#0F172A", backgroundColor: "#FFFFFF", enableNotifications: false, startUrl: "/bankverse0/", iconUrl: "https://githubusercontent.com", signingKey: {path: "./android.keystore", alias: "bankverse"}, appVersionName: "1.0.0", appVersionCode: 1, shortcuts: [], generatorApp: "bubblewrap-cli", webManifestUrl: "https://github.io", fallbackType: "customtabs", features: {}, enableSiteSettingsShortcut: true, isChromeOSOnly: false, orientation: "portrait"}, null, 2));'
+          node -e 'const fs = require("fs"); fs.writeFileSync("twa-manifest.json", JSON.stringify({packageId: "io.github.rakibb543_hub.bankverse0", host: "rakibb543-hub.github.io", name: "BankVerse", launcherName: "BankVerse", display: "standalone", themeColor: "#0F172A", navigationColor: "#0F172A", backgroundColor: "#FFFFFF", enableNotifications: false, startUrl: "/bankverse0/", iconUrl: "file://" + process.cwd() + "/icon.png", signingKey: {path: "./android.keystore", alias: "bankverse"}, appVersionName: "1.0.0", appVersionCode: 1, shortcuts: [], generatorApp": "bubblewrap-cli", webManifestUrl: "https://github.io", fallbackType: "customtabs", features: {}, enableSiteSettingsShortcut: true, isChromeOSOnly: false, orientation: "portrait"}, null, 2));'
 
       - name: Build Signed APK
         env:
