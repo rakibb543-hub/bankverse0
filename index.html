@@ -302,7 +302,8 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, query, orderBy, doc, deleteDoc, addDoc, serverTimestamp, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, getDoc, query, orderBy, where, doc, deleteDoc, addDoc, setDoc, updateDoc } from "https://gstatic.com";
+
 
     const firebaseConfig = {
       apiKey: "AIzaSyBP9jJii-I1t2b1Mi2shU18C5f-4OJ6oZE",
@@ -327,35 +328,24 @@
     const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const isAdmin=()=>currentUser?.email===ADMIN_EMAIL && currentUser.emailVerified===true;
     const date=v=>new Date(v).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'});
-    async function api(path,options={}) {
-      const user=currentUser;
-      const headers={'Content-Type':'application/json'};
-      if(user) headers.Authorization='Bearer '+await user.getIdToken();
-      const res=await fetch('/api/'+path,{...options,headers});
-      const body=await res.json();
-      if(!res.ok) throw new Error(body.error||'তথ্য লোড হয়নি। আবার চেষ্টা করুন।');
-      if(user!==currentUser) throw new Error('অ্যাকাউন্ট পরিবর্তন হয়েছে। আবার চেষ্টা করুন।');
-      return body;
-    }
-    const post=(path,body={})=>api(path,{method:'POST',body:JSON.stringify(body)});
-    function showNotice(message){$('notice-message').textContent=message;$('home-notice').classList.toggle('hidden',!message);}
-            async function loadNotice(){
+        function showNotice(message){$('notice-message').textContent=message;$('home-notice').classList.toggle('hidden',!message);}
+    async function loadNotice(){
       try{
-        const snap=await getDocs(collection(db,'settings'));
-        const n=snap.docs.find(d=>d.id==='notice');
-        const msg=n?n.data().message:'';
+        const snap=await getDoc(doc(db,'settings','notice'));
+        const msg=snap.exists()?(snap.data().message||''):'';
         showNotice(msg);$('admin-notice').value=msg;
-      }catch{}
+      }catch(e){console.log(e);}
     }
     window.saveNotice=async event=>{
       event.preventDefault();if(!isAdmin())return;
-      $('notice-save').disabled=true;
+      $('notice-save').disabled=true;$('notice-status').textContent='সেভ হচ্ছে...';
       try{
         const msg=$('admin-notice').value.trim();
         await setDoc(doc(db,'settings','notice'),{message:msg});
         showNotice(msg);$('notice-status').textContent='নোটিশ আপডেট হয়েছে।';
       }catch(e){$('notice-status').textContent='এরর: '+e.message;}finally{$('notice-save').disabled=false;}
     };
+
 
 
     let authReturnFocus;
@@ -471,7 +461,8 @@
               const b=document.createElement('button');
               b.className='card-action flex-1';
               b.textContent='এখনই ফল প্রকাশ করুন';
-              b.onclick=async()=>{b.disabled=true;try{await post('admin/publish/'+e.id);await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
+              b.onclick=async()=>{b.disabled=true;try{await updateDoc(doc(db,'exams',e.id),{published:true,publishAt:new Date().toISOString()});
+await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
               adminBox.append(b);
             }
             const del=document.createElement('button');
@@ -576,66 +567,96 @@
 status.textContent='পরীক্ষা পাবলিশ হয়েছে।';$('exam-title').value='';$('question-upload').value='';$('questions-builder').innerHTML='';qCount=0;addQuestionField();await loadCatalog();
       }catch(e){status.textContent=e.message;}
     };
-    async function startExam(id){
+        async function startExam(id){
       if(!currentUser){pendingExam=id;openAuth();return;}
       try{
-        const e=await post('exams/'+id+'/start');
-        if(e.submitted){await showAttempt(e.attemptId);return;}
+        const snap=await getDoc(doc(db,'exams',id));
+        if(!snap.exists()){alert('পরীক্ষাটি পাওয়া যায়নি।');return;}
+        const e={id:snap.id,...snap.data()};
+        const qAtt=await getDocs(query(collection(db,'attempts'),where('uid','==',currentUser.uid),where('examId','==',id)));
+        if(!qAtt.empty){const d=qAtt.docs[0];renderResult({id:d.id,...d.data()},e);return;}
         currentExam=e;userAnswers={};submitting=false;
         $('active-exam-title').textContent=e.title;$('active-exam-meta').textContent=`প্রশ্ন ${e.questions.length}টি · নেগেটিভ ${e.negative}`;
-                const container=$('exam-questions-container');container.innerHTML='';
-        const palette=$('question-palette');palette.innerHTML='';
-        const updateTracker=()=>{const a=Object.keys(userAnswers).length;$('ans-count').textContent=a;$('rem-count').textContent=e.questions.length-a;};
+        const container=$('exam-questions-container');container.innerHTML='';
+        const palette=$('question-palette');if(palette)palette.innerHTML='';
+        const updateTracker=()=>{const a=Object.keys(userAnswers).length;if($('ans-count'))$('ans-count').textContent=a;if($('rem-count'))$('rem-count').textContent=e.questions.length-a;};
         updateTracker();
         e.questions.forEach((q,i)=>{
-          const pBtn=document.createElement('button');pBtn.id='pal-'+i;pBtn.className='w-7 h-7 rounded-lg border text-xs font-bold flex-shrink-0 bg-slate-50 text-slate-600';pBtn.textContent=i+1;pBtn.onclick=()=>document.getElementById('q-card-'+i)?.scrollIntoView({behavior:'smooth',block:'center'});palette.append(pBtn);
+          let pBtn;
+          if(palette){pBtn=document.createElement('button');pBtn.className='w-7 h-7 rounded-lg border text-xs font-bold flex-shrink-0 bg-slate-50 text-slate-600';pBtn.textContent=i+1;pBtn.onclick=()=>document.getElementById('q-card-'+i)?.scrollIntoView({behavior:'smooth',block:'center'});palette.append(pBtn);}
           const card=document.createElement('article');card.id='q-card-'+i;card.className='bg-white p-4 rounded-2xl border space-y-3';
           const title=document.createElement('p');title.className='font-bold text-sm';title.textContent=`${i+1}. ${q.text}`;card.append(title);
-          q.options.forEach((o,j)=>{const b=document.createElement('button');b.className='w-full text-left p-3 rounded-xl border text-sm';b.textContent=`${['ক','খ','গ','ঘ'][j]}) ${o}`;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(submitting)return;userAnswers[i]=j;card.querySelectorAll('button').forEach(x=>{x.style.background='';x.setAttribute('aria-pressed','false');});b.style.background='#d8edb8';b.setAttribute('aria-pressed','true');pBtn.style.background='#167460';pBtn.style.color='#fff';updateTracker();};card.append(b);});container.append(card);
+          q.options.forEach((o,j)=>{const b=document.createElement('button');b.className='w-full text-left p-3 rounded-xl border text-sm';b.textContent=`${['ক','খ','গ','ঘ'][j]}) ${o}`;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(submitting)return;userAnswers[i]=j;card.querySelectorAll('button').forEach(x=>{x.style.background='';x.setAttribute('aria-pressed','false');});b.style.background='#d8edb8';b.setAttribute('aria-pressed','true');if(pBtn){pBtn.style.background='#167460';pBtn.style.color='#fff';}updateTracker();};card.append(b);});container.append(card);
         });
-
         $('exam-room').classList.remove('hidden');
         clearInterval(timerInterval);
-        const tick=()=>{const seconds=Math.max(0,Math.ceil((+new Date(e.deadline)-Date.now())/1000));$('exam-timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');if(!seconds)submitExam();};
+        const deadline=Date.now()+(e.duration||10)*60000;
+        const tick=()=>{const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));$('exam-timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');if(!seconds)submitExam();};
         timerInterval=setInterval(tick,1000);tick();
-      }catch(e){alert(e.message);}
+      }catch(err){alert('এরর: '+err.message);}
     }
     window.closeExamRoom=()=>{clearInterval(timerInterval);$('exam-room').classList.add('hidden');};
     window.submitExam=async()=>{
       if(submitting||!currentExam||!currentUser)return;submitting=true;clearInterval(timerInterval);
       const sitting=currentExam,owner=currentUser;
-      try{const r=await post('attempts/'+sitting.attemptId,{answers:sitting.questions.map((_,i)=>userAnswers[i]??null)});if(owner!==currentUser)return;$('exam-room').classList.add('hidden');renderResult(r,sitting.attemptId);currentExam=null;}
-      catch(e){if(owner===currentUser){submitting=false;alert(e.message+' উত্তরপত্র আবার জমা দিন।');}}
+      try{
+        let correct=0,wrong=0,skip=0;
+        const solutions=sitting.questions.map((q,i)=>{
+          const chosen=userAnswers[i]??null;
+          if(chosen===null)skip++;else if(chosen===q.answer)correct++;else wrong++;
+          return {...q,chosen};
+        });
+        const score=Number((correct-(wrong*(sitting.negative||0))).toFixed(2));
+        const attemptData={uid:owner.uid,examId:sitting.id,examTitle:sitting.title,score,total:sitting.questions.length,correct,wrong,skip,solutions,submitted:true,createdAt:new Date().toISOString()};
+        const ref=await addDoc(collection(db,'attempts'),attemptData);
+        if(owner!==currentUser)return;
+        $('exam-room').classList.add('hidden');renderResult({id:ref.id,...attemptData},sitting);currentExam=null;
+      }catch(e){if(owner===currentUser){submitting=false;alert('সাবমিট হয়নি: '+e.message);}}
     };
-    function renderResult(r,id){
-      const heading=$('res-score').closest('.text-center');heading.classList.toggle('hidden',!!r.locked||!!r.pending);
+    function renderResult(r,examObj){
+      const isLocked=examObj && examObj.kind==='live' && !examObj.published && +new Date(examObj.publishAt)>Date.now();
+      const heading=$('res-score').closest('.text-center');heading.classList.toggle('hidden',isLocked);
       $('res-solutions').innerHTML='';$('history-save-status').textContent='';
-      if(r.locked||r.pending){$('history-save-status').textContent=r.message||'এই পরীক্ষার উত্তরপত্র এখনও জমা দেওয়া হয়নি।';if(r.publishAt)$('history-save-status').textContent+=' ফল প্রকাশ: '+date(r.publishAt);}
+      if($('result-filters'))$('result-filters').classList.toggle('hidden',isLocked);
+      if(isLocked){$('history-save-status').textContent='আপনার উত্তরপত্র জমা হয়েছে! নির্ধারিত সময়ে ফলাফল ও সমাধান প্রকাশিত হবে। ফল প্রকাশ: '+date(examObj.publishAt);}
       else{
         $('res-score').textContent=r.score;$('res-correct').textContent=r.correct;$('res-wrong').textContent=r.wrong;$('res-skip').textContent=r.skip;
-        $('res-solutions').innerHTML=r.solutions.map((q,i)=>`<div class="p-4 rounded-xl border text-sm space-y-2 ${q.chosen===q.answer?'bg-emerald-50':'bg-slate-50'}"><p class="font-bold">${i+1}. ${escapeHTML(q.text)}</p><p>আপনার উত্তর: ${q.chosen===null?'উত্তর দেননি':escapeHTML(q.options[q.chosen])}</p><p class="text-emerald-700 font-bold">সঠিক উত্তর: ${escapeHTML(q.options[q.answer])}</p><p class="text-slate-600">ব্যাখ্যা: ${escapeHTML(q.explanation||'ব্যাখ্যা যোগ করা হয়নি।')}</p></div>`).join('');
+        $('res-solutions').innerHTML=(r.solutions||[]).map((q,i)=>`<div class="p-4 rounded-xl border text-sm space-y-2 ${q.chosen===q.answer?'bg-emerald-50':'bg-slate-50'}"><p class="font-bold">${i+1}. ${escapeHTML(q.text)}</p><p>আপনার উত্তর: ${q.chosen===null?'উত্তর দেননি':escapeHTML(q.options[q.chosen])}</p><p class="text-emerald-700 font-bold">সঠিক উত্তর: ${escapeHTML(q.options[q.answer])}</p><p class="text-slate-600">ব্যাখ্যা: ${escapeHTML(q.explanation||'ব্যাখ্যা যোগ করা হয়নি।')}</p></div>`).join('');
       }
       $('result-modal').classList.remove('hidden');
     }
-        window.filterSolutions=(type)=>{document.querySelectorAll('#res-solutions > div').forEach(c=>{const ok=c.classList.contains('bg-emerald-50'),skip=c.textContent.includes('উত্তর দেননি');c.classList.toggle('hidden',type==='correct'?!ok:type==='wrong'?(ok||skip):false);});};
-
-    async function showAttempt(id){try{const r=await api('attempts/'+id);renderResult(r,id);}catch(e){alert(e.message);}}
-    async function viewExamResult(examId){if(!currentUser){switchTab('profile');return;}try{const {history}=await api('history');const row=history.find(r=>r.examId===examId);if(!row){alert('এই পরীক্ষায় আপনার জমা দেওয়া উত্তরপত্র নেই।');return;}await showAttempt(row.id);}catch(e){alert(e.message);}}
+    window.filterSolutions=(type)=>{document.querySelectorAll('#res-solutions > div').forEach(c=>{const ok=c.classList.contains('bg-emerald-50'),skip=c.textContent.includes('উত্তর দেননি');c.classList.toggle('hidden',type==='correct'?!ok:type==='wrong'?(ok||skip):false);});};
+    async function viewExamResult(examId){
+      if(!currentUser){openAuth();return;}
+      try{
+        const qAtt=await getDocs(query(collection(db,'attempts'),where('uid','==',currentUser.uid),where('examId','==',examId)));
+        if(qAtt.empty){alert('এই পরীক্ষায় আপনার জমা দেওয়া উত্তরপত্র নেই।');return;}
+        const examObj=catalog.find(x=>x.id===examId);
+        renderResult({id:qAtt.docs[0].id,...qAtt.docs[0].data()},examObj);
+      }catch(e){alert(e.message);}
+    }
     window.loadProfile=async()=>{
       if(!currentUser){$('profile-name').textContent='আপনার প্রস্তুতির খতিয়ান';$('profile-email').textContent='পরীক্ষা দিতে লগইন করুন।';$('profile-avatar').textContent='BV';$('profile-history').innerHTML='<div class="empty-state">পরীক্ষায় অংশ নিলে আপনার ইতিহাস এখানে দেখা যাবে।</div>';return;}
       const owner=currentUser;$('profile-name').textContent=owner.displayName||owner.email;$('profile-email').textContent=owner.email;$('profile-avatar').textContent=Array.from(owner.displayName||owner.email||'B')[0];
       $('profile-history').innerHTML='<div class="skeleton"></div>';
       try{
-        const {history,legacy}=await api('history');if(owner!==currentUser)return;
-        const scores=[...history.filter(r=>r.score!==undefined),...legacy];
-        $('profile-total').textContent=history.filter(r=>r.submitted).length+legacy.length;
-        $('profile-average').textContent=scores.length?(scores.reduce((n,r)=>n+r.score,0)/scores.length).toFixed(2):'—';
+        const snap=await getDocs(query(collection(db,'attempts'),where('uid','==',owner.uid)));
+        if(owner!==currentUser)return;
+        const history=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+        $('profile-total').textContent=history.length;
+        $('profile-average').textContent=history.length?(history.reduce((n,r)=>n+Number(r.score||0),0)/history.length).toFixed(2):'—';
         const container=$('profile-history');container.innerHTML='';
-        for(const row of history){const card=document.createElement('article');card.className='content-card';card.innerHTML=`<div class="card-copy"><h4 class="font-bold text-sm">${escapeHTML(row.examTitle)}</h4><p class="text-xs text-slate-500 mt-2">${escapeHTML(date(row.createdAt))}</p><p class="text-sm mt-2">${row.score!==undefined?row.score+' / '+row.total:row.submitted?'ফল প্রকাশের অপেক্ষায়':'অসমাপ্ত পরীক্ষা'}</p></div><button class="card-action">${row.submitted?'উত্তরপত্র':'প্রবেশ করুন'}</button>`;card.querySelector('button').onclick=()=>row.submitted?showAttempt(row.id):startExam(row.examId);container.append(card);}
-        for(const row of legacy){const c=document.createElement('article');c.className='content-card';c.textContent=`${row.examTitle} · ${row.score} / ${row.total}`;container.append(c);}
-        if(!history.length&&!legacy.length)container.innerHTML='<div class="empty-state">প্রথম পরীক্ষায় অংশ নিন। আপনার অগ্রগতি এখানে জমা হবে।</div>';
+        for(const row of history){
+          const examObj=catalog.find(x=>x.id===row.examId);
+          const isLocked=examObj && examObj.kind==='live' && !examObj.published && +new Date(examObj.publishAt)>Date.now();
+          const card=document.createElement('article');card.className='content-card';
+          card.innerHTML=`<div class="card-copy"><h4 class="font-bold text-sm">${escapeHTML(row.examTitle)}</h4><p class="text-xs text-slate-500 mt-2">${escapeHTML(date(row.createdAt))}</p><p class="text-sm mt-2">${isLocked?'ফল প্রকাশের অপেক্ষায়':row.score+' / '+row.total}</p></div><button class="card-action">উত্তরপত্র</button>`;
+          card.querySelector('button').onclick=()=>renderResult(row,examObj);container.append(card);
+        }
+        if(!history.length)container.innerHTML='<div class="empty-state">প্রথম পরীক্ষায় অংশ নিন। আপনার অগ্রগতি এখানে জমা হবে।</div>';
       }catch(e){if(owner===currentUser)$('profile-history').textContent=e.message;}
     };
+
     async function loadLegacySheets(){
       try{const snap=await getDocs(query(collection(db,'sheets'),orderBy('createdAt','desc')));legacySheets=snap.docs.map(d=>({id:d.id,...d.data()}));applySheetFilters();}catch{}
     }
