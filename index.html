@@ -339,13 +339,25 @@
     }
     const post=(path,body={})=>api(path,{method:'POST',body:JSON.stringify(body)});
     function showNotice(message){$('notice-message').textContent=message;$('home-notice').classList.toggle('hidden',!message);}
-    async function loadNotice(){try{const b=await api('notice');showNotice(b.message);$('admin-notice').value=b.message;}catch{}}
+        async function loadNotice(){
+      try{
+        const snap=await getDocs(collection(db,'settings'));
+        const n=snap.docs.find(d=>d.id==='notice');
+        const msg=n?n.data().message:'';
+        showNotice(msg);$('admin-notice').value=msg;
+      }catch{}
+    }
     window.saveNotice=async event=>{
       event.preventDefault();if(!isAdmin())return;
       $('notice-save').disabled=true;
-      try{const b=await api('notice',{method:'PUT',body:JSON.stringify({message:$('admin-notice').value})});showNotice(b.message);$('notice-status').textContent='নোটিশ আপডেট হয়েছে।';}
-      catch(e){$('notice-status').textContent=e.message;}finally{$('notice-save').disabled=false;}
+      try{
+        const {setDoc}=await import("https://gstatic.com");
+        const msg=$('admin-notice').value.trim();
+        await setDoc(doc(db,'settings','notice'),{message:msg});
+        showNotice(msg);$('notice-status').textContent='নোটিশ আপডেট হয়েছে।';
+      }catch(e){$('notice-status').textContent=e.message;}finally{$('notice-save').disabled=false;}
     };
+
     let authReturnFocus;
     function openAuth(){authReturnFocus=document.activeElement;$('auth-screen').classList.remove('hidden');$('auth-email').focus();}
     window.closeAuth=()=>{$('auth-screen').classList.add('hidden');pendingExam=null;authReturnFocus?.focus();};
@@ -505,10 +517,18 @@
    
     window.filterSheets=cat=>{activeSheetCategory=cat;document.querySelectorAll('.sheet-filter').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===cat)));applySheetFilters();};
     window.reloadSheets=loadCatalog;
-    window.addNewSheet=async()=>{
+        window.addNewSheet=async()=>{
       if(!isAdmin())return;
-      try{await post('admin/sheets',{title:$('sheet-title').value,category:$('sheet-category').value,url:$('sheet-url').value});$('sheet-title').value='';$('sheet-url').value='';$('admin-status').textContent='শিট যোগ হয়েছে।';await loadCatalog();}catch(e){$('admin-status').textContent=e.message;}
+      const title=$('sheet-title').value.trim(), url=$('sheet-url').value.trim(), category=$('sheet-category').value;
+      if(!title||!url){$('admin-status').textContent='শিটের নাম ও PDF লিংক দিন।';return;}
+      try{
+        await addDoc(collection(db,'sheets'),{title,category,url,createdAt:new Date().toISOString()});
+        $('sheet-title').value='';$('sheet-url').value='';
+        $('admin-status').textContent='শিট যোগ হয়েছে।';
+        await loadLegacySheets();
+      }catch(e){$('admin-status').textContent='এরর: '+e.message;}
     };
+
     let qCount = 0;
     window.addQuestionField = () => {
       qCount++;
