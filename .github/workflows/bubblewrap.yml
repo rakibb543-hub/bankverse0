@@ -29,9 +29,12 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           node -e 'const fs = require("fs"); fs.mkdirSync(process.env.HOME + "/.bubblewrap", {recursive: true}); fs.writeFileSync(process.env.HOME + "/.bubblewrap/config.json", JSON.stringify({jdkPath: process.env.JAVA_HOME, androidSdkPath: process.env.ANDROID_HOME}));'
 
-      - name: Generate Signing Key
+      - name: Generate Signing Key and AssetLinks
         run: |
           keytool -genkeypair -v -keystore android.keystore -alias bankverse -keyalg RSA -keysize 2048 -validity 10000 -storepass bankverse123 -keypass bankverse123 -dname "CN=BankVerse, OU=Education, O=BankVerse, L=Dhaka, S=Dhaka, C=BD"
+          SHA256=$(keytool -list -v -keystore android.keystore -alias bankverse -storepass bankverse123 | grep "SHA256:" | awk '{print $2}')
+          mkdir -p release_files
+          python3 -c 'import json, os; data = [{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "io.github.rakibb543_hub.bankverse0", "sha256_cert_fingerprints": [os.environ["SHA256"]]}}]; open("release_files/assetlinks.json", "w").write(json.dumps(data, indent=2))'
 
       - name: Create TWA Manifest
         env:
@@ -51,10 +54,10 @@ jobs:
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
           RAW_APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
           $BUILD_TOOLS/zipalign -v -p 4 "$RAW_APK" aligned.apk
-          $BUILD_TOOLS/apksigner sign --ks android.keystore --ks-key-alias bankverse --ks-pass pass:bankverse123 --key-pass pass:bankverse123 --out BankVerse.apk aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks android.keystore --ks-key-alias bankverse --ks-pass pass:bankverse123 --key-pass pass:bankverse123 --out release_files/BankVerse.apk aligned.apk
 
-      - name: Upload BankVerse APK
+      - name: Upload BankVerse Package
         uses: actions/upload-artifact@v4
         with:
-          name: BankVerse-APK
-          path: BankVerse.apk
+          name: BankVerse-Package
+          path: release_files/
