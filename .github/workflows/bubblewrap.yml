@@ -27,7 +27,7 @@ jobs:
       - name: Configure JDK, Android SDK and Licenses
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          printf "n\nn\n" | bubblewrap updateConfig --jdkPath="$JAVA_HOME" --androidSdkPath="$ANDROID_HOME"
+          printf "n\n%s\nn\n%s\n" "$JAVA_HOME" "$ANDROID_HOME" | bubblewrap updateConfig
 
       - name: Generate Signing Key
         run: |
