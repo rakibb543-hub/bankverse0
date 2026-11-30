@@ -36,13 +36,15 @@ jobs:
 
       - name: Create TWA Manifest
         run: |
-          python3 -c 'import json, os; data = {"packageId": "io.github.rakibb543_hub.bankverse0", "host": "rakibb543-hub.github.io", "name": "BankVerse", "launcherName": "BankVerse", "display": "standalone", "themeColor": "#0F172A", "navigationColor": "#0F172A", "backgroundColor": "#FFFFFF", "enableNotifications": False, "startUrl": "/bankverse0/", "iconUrl": "file://" + os.getcwd() + "/icon.png", "signingKey": {"path": "./android.keystore", "alias": "bankverse"}, "appVersionName": "1.0.0", "appVersionCode": 1, "shortcuts": [], "generatorApp": "bubblewrap-cli", "webManifestUrl": "https://github.io", "fallbackType": "customtabs", "features": {}, "enableSiteSettingsShortcut": True, "isChromeOSOnly": False, "orientation": "portrait"}; open("twa-manifest.json", "w").write(json.dumps(data, indent=2))'
+          python3 -c 'import json; data = {"packageId": "io.github.rakibb543_hub.bankverse0", "host": "rakibb543-hub.github.io", "name": "BankVerse", "launcherName": "BankVerse", "display": "standalone", "themeColor": "#0F172A", "navigationColor": "#0F172A", "backgroundColor": "#FFFFFF", "enableNotifications": False, "startUrl": "/bankverse0/", "iconUrl": "http://127.0.0", "signingKey": {"path": "./android.keystore", "alias": "bankverse"}, "appVersionName": "1.0.0", "appVersionCode": 1, "shortcuts": [], "generatorApp": "bubblewrap-cli", "webManifestUrl": "https://github.io", "fallbackType": "customtabs", "features": {}, "enableSiteSettingsShortcut": True, "isChromeOSOnly": False, "orientation": "portrait"}; open("twa-manifest.json", "w").write(json.dumps(data, indent=2))'
 
       - name: Build Signed APK
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: bankverse123
           BUBBLEWRAP_KEY_PASSWORD: bankverse123
         run: |
+          python3 -m http.server 8080 &
+          sleep 2
           yes "" | bubblewrap update --skipVersionUpgrade
           yes "" | bubblewrap build --skipPwaValidation
 
