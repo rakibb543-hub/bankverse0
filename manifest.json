@@ -8,9 +8,9 @@
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "https://flaticon.com",
+      "src": "data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 512 512'><rect width='512' height='512' rx='100' fill='%230f172a'/><text x='50%' y='55%' font-family='sans-serif' font-size='220' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'>BV</text></svg>",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/svg+xml"
     }
   ]
 }
