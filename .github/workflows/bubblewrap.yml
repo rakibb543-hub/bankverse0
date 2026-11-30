@@ -45,6 +45,7 @@ jobs:
           BUBBLEWRAP_KEY_PASSWORD: bankverse123
         run: |
           yes "" | bubblewrap update --skipVersionUpgrade
+          python3 -c 's = open("app/build.gradle").read(); open("app/build.gradle", "w").write(s.replace("minSdkVersion 21", "minSdkVersion 24").replace("minSdk 21", "minSdk 24"))'
           chmod +x gradlew
           ./gradlew assembleRelease
 
