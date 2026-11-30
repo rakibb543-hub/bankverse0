@@ -689,7 +689,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           const isUnlocked = !pkg || isAdmin() || purchase?.status === 'approved';
           const isPending = pkg && purchase?.status === 'pending';
 
-          let btnText = ended ? 'ফলাফল দেখুন' : 'পরীক্ষা দিন';
+          let btnText = kind === 'subject' ? 'সমাধান দেখুন' : (ended ? 'ফলাফল দেখুন' : 'পরীক্ষা দিন');
+
           let btnStyle = '';
           if (!isUnlocked) {
             btnText = isPending ? '⏳ যাচাই চলছে' : `🔒 কিনুন (${pkg.price}৳)`;
@@ -707,6 +708,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
               openBuyModal(pkg);
               return;
             }
+            if (kind === 'subject') { openJobSolution(e); return; }
+
             ended ? viewExamResult(e.id) : startExam(e.id);
           };
 
@@ -779,7 +782,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       }catch(e){$('admin-status').textContent='এরর: '+e.message;}
     };
 
-        let qCount = 0;
+            let qCount = 0;
     window.addQuestionField = () => {
       qCount++;
       const activeSubj = $('current-builder-subject')?.value || 'Bangla';
@@ -792,6 +795,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           <span class="q-subj-badge text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">${escapeHTML(activeSubj)}</span>
         </div>
         <input type="text" placeholder="প্রশ্নটি লিখুন" class="w-full p-2 border rounded-lg text-xs q-text">
+        <input type="text" placeholder="পরীক্ষার রেফারেন্স ও সাল (যেমন: BB AD 2023) - ঐচ্ছিক" class="w-full p-2 border rounded-lg text-xs q-ref bg-amber-50/40">
         <div class="grid grid-cols-2 gap-1.5">
           <input type="text" placeholder="অপশন A" class="p-2 border rounded-lg text-xs q-opt0">
           <input type="text" placeholder="অপশন B" class="p-2 border rounded-lg text-xs q-opt1">
@@ -808,6 +812,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       `;
       document.getElementById('questions-builder').appendChild(div);
     };
+
     addQuestionField();
 
     window.updateLastQuestionSubject = () => {
@@ -1398,7 +1403,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         return;
       }
       // ২. অন্য কোনো খোলা মডাল থাকলে আগে সেটি বন্ধ করবে
-      const modals = ['result-modal', 'buy-modal', 'admin-merit-modal', 'auth-screen'];
+      const modals = ['job-solution-modal', 'result-modal', 'buy-modal', 'admin-merit-modal', 'auth-screen'];
+
       for (const id of modals) {
         const el = $(id);
         if (el && !el.classList.contains('hidden')) {
@@ -1423,6 +1429,82 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       // ৫. হোমপেজে থাকা অবস্থায় ব্যাক চাপলে Exit Yes/No পপ-আপ দেখাবে
       $('exit-modal').classList.remove('hidden');
     });
+    // === Live MCQ স্টাইল Job Solution লজিক ===
+    let activeJobSol = null;
+    let jsUserPicks = {};
+
+    window.openJobSolution = (item) => {
+      activeJobSol = item;
+      jsUserPicks = {};
+      if ($('js-read-mode')) $('js-read-mode').checked = false;
+      $('js-breadcrumb').textContent = `${item.category}${item.topic ? ' › ' + item.topic : ''}${item.subtopic ? ' › ' + item.subtopic : ''}`;
+      $('js-title').textContent = item.title;
+      history.pushState({ modal: 'jobsol' }, '');
+      renderJobSolutionQuestions();
+      $('job-solution-modal').classList.remove('hidden');
+    };
+
+    window.closeJobSolution = () => {
+      $('job-solution-modal').classList.add('hidden');
+      activeJobSol = null;
+    };
+
+    window.pickJobSolOption = (qIdx, optIdx) => {
+      if ($('js-read-mode')?.checked) return;
+      jsUserPicks[qIdx] = optIdx;
+      renderJobSolutionQuestions();
+    };
+
+    window.renderJobSolutionQuestions = () => {
+      if (!activeJobSol) return;
+      const readAll = $('js-read-mode')?.checked;
+      const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+      const toBn = n => String(n).replace(/\d/g, d => bnDigits[d]);
+      const optLetters = ['ক', 'খ', 'গ', 'ঘ'];
+
+      $('js-questions-list').innerHTML = (activeJobSol.questions || []).map((q, i) => {
+        const picked = jsUserPicks[i];
+        const revealed = readAll || picked !== undefined;
+
+        const optsHtml = (q.options || []).map((opt, idx) => {
+          let rowStyle = 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50';
+          let circleStyle = 'border-slate-400 text-slate-600';
+          let badge = '';
+
+          if (revealed) {
+            if (idx === q.answer) {
+              rowStyle = 'border-emerald-500 bg-[#edf4e9] text-[#123e36] font-bold';
+              circleStyle = 'border-[#167460] bg-[#167460] text-white';
+              badge = '<span class="ml-auto text-[10px] font-bold text-[#167460]">✓ সঠিক উত্তর</span>';
+            } else if (idx === picked && picked !== q.answer) {
+              rowStyle = 'border-red-400 bg-red-50 text-red-800 font-bold';
+              circleStyle = 'border-red-600 bg-red-600 text-white';
+              badge = '<span class="ml-auto text-[10px] font-bold text-red-600">✗ ভুল উত্তর</span>';
+            }
+          }
+
+          return `
+            <button type="button" onclick="pickJobSolOption(${i}, ${idx})" class="w-full flex items-center gap-2.5 p-3 rounded-xl border text-xs text-left transition ${rowStyle}">
+              <span class="w-6 h-6 rounded-full border flex items-center justify-center text-[11px] font-bold flex-shrink-0 ${circleStyle}">${optLetters[idx]}</span>
+              <span class="flex-1">${escapeHTML(opt)}</span>
+              ${badge}
+            </button>`;
+        }).join('');
+
+        return `
+          <article class="bg-white p-4 rounded-2xl border border-[#e0e7dd] space-y-3 shadow-sm">
+            <div>
+              <p class="font-bold text-sm text-[#193c35] leading-relaxed">${toBn(i + 1)}) ${escapeHTML(q.text)}</p>
+              ${q.ref ? `<span class="inline-block mt-1.5 text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-md">📌 ${escapeHTML(q.ref)}</span>` : ''}
+            </div>
+            <div class="space-y-1.5">${optsHtml}</div>
+            ${revealed ? `
+              <div class="p-3 rounded-xl bg-[#f5f7f3] border border-[#e5ebe3] text-xs text-slate-700 leading-relaxed">
+                <strong class="text-[#123e36]">ব্যাখ্যা:</strong> ${escapeHTML(q.explanation || 'ব্যাখ্যা যুক্ত করা হয়নি।')}
+              </div>` : ''}
+          </article>`;
+      }).join('');
+    };
 
 
   </script>
@@ -1501,6 +1583,31 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto"></div>
     <h4 class="font-bold text-sm text-slate-800 px-2">বিষয় নির্বাচন করুন</h4>
     <div id="subject-sheet-options" class="space-y-1 max-h-60 overflow-y-auto"></div>
+  </div>
+</div>
+<!-- Live MCQ স্টাইল Topic-wise Job Solution ভিউয়ার -->
+<div id="job-solution-modal" class="hidden fixed inset-0 bg-[#f5f7f3] z-[55] overflow-y-auto pb-20">
+  <div class="bg-[#123e36] text-white px-4 py-3.5 sticky top-0 z-10 flex items-center justify-between shadow-md">
+    <div class="min-w-0 pr-2">
+      <p id="js-breadcrumb" class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider truncate"></p>
+      <h2 id="js-title" class="font-bold text-sm truncate">Topic-wise Job Solution</h2>
+    </div>
+    <button onclick="closeJobSolution()" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-xl text-xs font-bold whitespace-nowrap">← ফিরে যান</button>
+  </div>
+
+  <!-- উপরে প্র্যাকটিস নাকি রিডিং মোড সুইচ -->
+  <div class="max-w-2xl mx-auto p-4 space-y-3">
+    <div class="bg-white p-3 rounded-2xl border border-[#e0e7dd] flex items-center justify-between shadow-sm">
+      <div>
+        <p class="text-xs font-bold text-[#193c35]">সব উত্তর ও ব্যাখ্যা একসাথে দেখুন</p>
+        <p class="text-[11px] text-slate-500">অফ রাখলে অপশনে ক্লিক করে নিজেকে যাচাই করতে পারবেন</p>
+      </div>
+      <label class="inline-flex items-center cursor-pointer">
+        <input type="checkbox" id="js-read-mode" onchange="renderJobSolutionQuestions()" class="w-5 h-5 accent-[#167460] cursor-pointer">
+      </label>
+    </div>
+
+    <div id="js-questions-list" class="space-y-3"></div>
   </div>
 </div>
 
