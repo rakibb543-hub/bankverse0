@@ -668,17 +668,45 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
       }catch{}
     }
 
-        window.loadTotalUsers=async()=>{
-      if(!isAdmin())return;
-      try{
-        const snap=await getDocs(collection(db,'users'));
-        $('admin-total-users').textContent=snap.size+' জন';
-        const box=$('admin-users-list');
-        box.classList.remove('hidden');
-        const users=snap.docs.map(d=>d.data()).sort((a,b)=>new Date(b.lastLogin||0)-new Date(a.lastLogin||0));
-        box.innerHTML=users.map((u,i)=>`<div class="flex justify-between py-2 border-b last:border-0"><span><strong>${i+1}. ${escapeHTML(u.name||'নাম নেই')}</strong> (${escapeHTML(u.email||'')})</span><span class="text-slate-400">${u.lastLogin?date(u.lastLogin):''}</span></div>`).join('')||'<p class="text-slate-400">কোনো তথ্য নেই।</p>';
-      }catch(e){alert('ইউজার লোড হয়নি: '+e.message);}
+            let allUsersCache = [];
+    window.renderUsersList = (showAll = false) => {
+      const box = $('admin-users-list');
+      if (!allUsersCache.length) {
+        box.innerHTML = '<p class="text-slate-400">কোনো তথ্য নেই।</p>';
+        return;
+      }
+      const listToShow = showAll ? allUsersCache : allUsersCache.slice(0, 3);
+      let html = listToShow.map((u, i) => `
+        <div class="flex justify-between items-center py-2 border-b last:border-0">
+          <div class="min-w-0 pr-2">
+            <strong class="block truncate text-slate-800">${i + 1}. ${escapeHTML(u.name || 'নাম নেই')}</strong>
+            <span class="text-[11px] text-slate-500 block truncate">${escapeHTML(u.email || '')}</span>
+          </div>
+          <span class="text-[10px] text-slate-400 whitespace-nowrap">${u.lastLogin ? date(u.lastLogin) : ''}</span>
+        </div>`).join('');
+
+      if (!showAll && allUsersCache.length > 3) {
+        html += `<button type="button" onclick="renderUsersList(true)" class="w-full py-2.5 mt-2 bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold rounded-xl text-xs">আরও দেখুন (More) — বাকি ${allUsersCache.length - 3} জন ↓</button>`;
+      } else if (showAll && allUsersCache.length > 3) {
+        html += `<button type="button" onclick="renderUsersList(false)" class="w-full py-2 mt-2 bg-slate-100 text-slate-600 font-bold rounded-xl text-xs">সংক্ষিপ্ত করুন (Show Less) ↑</button>`;
+      }
+      box.innerHTML = html;
     };
+
+    window.loadTotalUsers = async () => {
+      if (!isAdmin()) return;
+      try {
+        const snap = await getDocs(collection(db, 'users'));
+        $('admin-total-users').textContent = snap.size + ' জন';
+        const box = $('admin-users-list');
+        box.classList.remove('hidden');
+        allUsersCache = snap.docs.map(d => d.data()).sort((a, b) => new Date(b.lastLogin || 0) - new Date(a.lastLogin || 0));
+        renderUsersList(false);
+      } catch (e) {
+        alert('ইউজার লোড হয়নি: ' + e.message);
+      }
+    };
+
     window.openAdminMeritList=async(examId,title)=>{
       if(!isAdmin())return;
       $('merit-modal-title').textContent=title+' — মেধাতালিকা';
