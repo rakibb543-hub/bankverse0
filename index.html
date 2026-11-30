@@ -1400,9 +1400,25 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     loadCatalog();loadNotice();loadLegacySheets();
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
-       // অ্যাপ লোড হওয়ার সময় একটি বাড়তি হিস্ট্রি স্টেট তৈরি রাখা (যাতে সরাসরি বের না হয়)
+       // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
     history.replaceState({ tab: 'exams', root: true }, '', location.hash || '#exams');
     history.pushState({ tab: sessionStorage.getItem('bv_active_tab') || 'exams' }, '', location.hash || '#exams');
+
+    // বিষয়ভিত্তিক প্রশ্নব্যাংকের ভেতরে ঢোকার সময় হিস্ট্রি সেভ করা
+    const origQbSubject = window.qbOpenSubject;
+    if (typeof origQbSubject === 'function') {
+      window.qbOpenSubject = (sub) => {
+        history.pushState({ tab: 'subject', qbLevel: 'topics', sub }, '', '#subject');
+        origQbSubject(sub);
+      };
+    }
+    const origQbTopic = window.qbOpenTopic;
+    if (typeof origQbTopic === 'function') {
+      window.qbOpenTopic = (tp) => {
+        history.pushState({ tab: 'subject', qbLevel: 'subtopics', tp }, '', '#subject');
+        origQbTopic(tp);
+      };
+    }
 
     window.stayInApp = () => {
       $('exit-modal').classList.add('hidden');
@@ -1411,19 +1427,26 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
     window.exitAppNow = () => {
       $('exit-modal').classList.add('hidden');
-      history.go(-2); // অ্যাপ থেকে বের করে দেবে
+      history.go(-2);
     };
 
-    // === আপডেট করা Back Button হ্যান্ডলার ===
     window.addEventListener('popstate', (e) => {
-      // ১. এক্সিট মডাল খোলা থাকলে বন্ধ করবে
-      if (!$('exit-modal').classList.contains('hidden')) {
+      // ১. Exit মডাল খোলা থাকলে বন্ধ করবে
+      if ($('exit-modal') && !$('exit-modal').classList.contains('hidden')) {
         stayInApp();
         return;
       }
-      // ২. অন্য কোনো খোলা মডাল থাকলে আগে সেটি বন্ধ করবে
-      const modals = ['job-solution-modal', 'result-modal', 'buy-modal', 'admin-merit-modal', 'auth-screen'];
 
+      // ২. কোনো পপ-আপ বা মডাল খোলা থাকলে আগে সেটি বন্ধ করবে
+      const modals = [
+        'subject-bottom-sheet',
+        'qb-setup-modal',
+        'job-solution-modal',
+        'result-modal',
+        'buy-modal',
+        'admin-merit-modal',
+        'auth-screen'
+      ];
       for (const id of modals) {
         const el = $(id);
         if (el && !el.classList.contains('hidden')) {
@@ -1432,22 +1455,38 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           return;
         }
       }
+
       // ৩. পরীক্ষা চলাকালীন ব্যাক চাপলে সতর্ক করবে
-      if (!$('exam-room').classList.contains('hidden')) {
+      if ($('exam-room') && !$('exam-room').classList.contains('hidden')) {
         if (confirm('পরীক্ষা বাতিল করে বের হতে চান?')) closeExamRoom();
         else history.pushState({ tab: 'exams' }, '');
         return;
       }
-      // ৪. অন্য কোনো ট্যাবে থাকলে আগে হোমপেজে ('exams') ফিরিয়ে আনবে
+
+      // ৪. বিষয়ভিত্তিক ট্যাবের ভেতরে সাবটপিক বা টপিকে থাকলে এক ধাপ পেছনে যাবে
       const currentTab = sessionStorage.getItem('bv_active_tab') || 'exams';
+      if (currentTab === 'subject' && typeof qbState !== 'undefined' && qbState.level !== 'subjects') {
+        qbGoBack();
+        history.pushState({ tab: 'subject' }, '', '#subject');
+        return;
+      }
+
+      // ৫. অন্য যেকোনো ট্যাবে (`লেকচার শিট`, `প্রোফাইল`, `বিষয়ভিত্তিক`, `Admin`) থাকলে আগের পেজ বা হোমপেজে ফিরবে
+      const targetTab = e.state?.tab;
+      if (targetTab && targetTab !== currentTab) {
+        switchTab(targetTab, true);
+        return;
+      }
       if (currentTab !== 'exams') {
         switchTab('exams', true);
         history.pushState({ tab: 'exams' }, '', '#exams');
         return;
       }
-      // ৫. হোমপেজে থাকা অবস্থায় ব্যাক চাপলে Exit Yes/No পপ-আপ দেখাবে
-      $('exit-modal').classList.remove('hidden');
+
+      // ৬. একদম হোমপেজে থাকলে Exit Yes/No পপ-আপ দেখাবে
+      if ($('exit-modal')) $('exit-modal').classList.remove('hidden');
     });
+
     // === Live MCQ স্টাইল Job Solution লজিক ===
     let activeJobSol = null;
     let jsUserPicks = {};
