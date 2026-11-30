@@ -419,7 +419,7 @@
     window.verifyAdminEmail=async()=>{try{if(currentUser?.email===ADMIN_EMAIL){await sendEmailVerification(currentUser);alert('ইমেইলে যাচাই লিংক পাঠানো হয়েছে।');}}catch(e){alert(e.message);}};
     window.refreshIdentity=async()=>{try{if(!currentUser)return;await reload(currentUser);await currentUser.getIdToken(true);$('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',isAdmin());if(isAdmin()){renderCatalog();loadLegacyExams();}}catch(e){alert(e.message);}};
     onAuthStateChanged(auth,user=>{
-            if(user){setDoc(doc(db,'users',user.uid),{uid:user.uid,name:user.displayName||user.email.split('@')[0],email:user.email,lastLogin:new Date().toISOString()},{merge:true}).catch(()=>{});}
+            if(user){setDoc(doc(db,'users',user.uid),{uid:user.uid,name:user.displayName||user.email.split('@').at(0),email:user.email,lastLogin:new Date().toISOString()},{merge:true}).catch(()=>{});}
 
 currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('exam-room').classList.add('hidden');$('result-modal').classList.add('hidden');
@@ -630,7 +630,7 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
           return {...q,chosen};
         });
         const score=Number((correct-(wrong*(sitting.negative||0))).toFixed(2));
-                const attemptData={uid:owner.uid,userName:owner.displayName||owner.email.split('@')[0],userEmail:owner.email,examId:sitting.id,examTitle:sitting.title,score,total:sitting.questions.length,correct,wrong,skip,solutions,submitted:true,createdAt:new Date().toISOString()};
+                const attemptData={uid:owner.uid,userName:owner.displayName||owner.email.split('@').at(0),userEmail:owner.email,examId:sitting.id,examTitle:sitting.title,score,total:sitting.questions.length,correct,wrong,skip,solutions,submitted:true,createdAt:new Date().toISOString()};
 
         const ref=await addDoc(collection(db,'attempts'),attemptData);
         if(owner!==currentUser)return;
@@ -638,6 +638,8 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
       }catch(e){if(owner===currentUser){submitting=false;alert('সাবমিট হয়নি: '+e.message);}}
     };
     function renderResult(r,examObj){
+          if($('student-rank-box'))$('student-rank-box').classList.add('hidden');
+
       const isLocked=examObj && examObj.kind==='live' && !examObj.published && +new Date(examObj.publishAt)>Date.now();
       const heading=$('res-score').closest('.text-center');heading.classList.toggle('hidden',isLocked);
       $('res-solutions').innerHTML='';$('history-save-status').textContent='';
@@ -651,19 +653,21 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
 
       $('result-modal').classList.remove('hidden');
     }
-        async function loadStudentRank(examId){
+            async function loadStudentRank(examId){
       const box=$('student-rank-box'),txt=$('student-rank-text');
+      if(!box||!txt)return;
       box.classList.add('hidden');
       try{
         const snap=await getDocs(query(collection(db,'attempts'),where('examId','==',examId)));
-        const rows=snap.docs.map(d=>d.data()).sort((a,b)=>b.score-a.score||new Date(a.createdAt)-new Date(b.createdAt));
+        const rows=snap.docs.map(d=>d.data()).sort((a,b)=>Number(b.score)-Number(a.score)||new Date(a.createdAt)-new Date(b.createdAt));
         const myIdx=rows.findIndex(r=>r.uid===currentUser?.uid);
         if(myIdx!==-1){
-          txt.textContent=`🏆 মোট ${rows.length} জনের মধ্যে আপনার অবস্থান: ${myIdx+1}তম`;
+          txt.textContent=`🏆 এই পরীক্ষায় মোট ${rows.length} জনের মধ্যে আপনার অবস্থান: ${myIdx+1}তম`;
           box.classList.remove('hidden');
         }
       }catch{}
     }
+
         window.loadTotalUsers=async()=>{
       if(!isAdmin())return;
       try{
