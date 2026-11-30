@@ -1,7 +1,7 @@
 {
-  "name": "BankVerse — ব্যাংক ও চাকরির প্রস্তুতি",
+  "name": "BankVerse",
   "short_name": "BankVerse",
-  "description": "ব্যাংক ও সরকারি চাকরির মডেল টেস্ট, প্রশ্নব্যাংক ও লেকচার শিট প্রস্তুতি অ্যাপ",
+  "description": "ব্যাংক ও সরকারি চাকরির প্রস্তুতি অ্যাপ",
   "start_url": "/bankverse0/",
   "scope": "/bankverse0/",
   "display": "standalone",
@@ -11,8 +11,7 @@
     {
       "src": "https://githubusercontent.com",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     }
   ]
 }
