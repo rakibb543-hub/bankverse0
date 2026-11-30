@@ -24,10 +24,10 @@ jobs:
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
 
-      - name: Configure JDK, Android SDK and Licenses
+      - name: Configure JDK and Android SDK
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
-          node -e 'const fs = require("fs"); fs.mkdirSync(process.env.HOME + "/.bubblewrap", {recursive: true}); fs.writeFileSync(process.env.HOME + "/.bubblewrap/config.json", JSON.stringify({jdkPath: process.env.JAVA_HOME, androidSdk: process.env.ANDROID_HOME}));'
+          node -e 'const fs = require("fs"); fs.mkdirSync(process.env.HOME + "/.bubblewrap", {recursive: true}); fs.writeFileSync(process.env.HOME + "/.bubblewrap/config.json", JSON.stringify({jdkPath: process.env.JAVA_HOME, androidSdkPath: process.env.ANDROID_HOME}));'
 
       - name: Generate Signing Key
         run: |
@@ -39,16 +39,17 @@ jobs:
         run: |
           python3 -c 'import json, os; owner = os.environ["OWNER"]; host = owner + ".github.io"; data = {"packageId": "io.github.rakibb543_hub.bankverse0", "host": host, "name": "BankVerse", "launcherName": "BankVerse", "display": "standalone", "themeColor": "#0F172A", "navigationColor": "#0F172A", "backgroundColor": "#FFFFFF", "enableNotifications": False, "startUrl": "/bankverse0/", "iconUrl": "https://" + host + "/bankverse0/4969.png", "signingKey": {"path": "./android.keystore", "alias": "bankverse"}, "appVersionName": "1.0.0", "appVersionCode": 1, "shortcuts": [], "generatorApp": "bubblewrap-cli", "webManifestUrl": "https://" + host + "/bankverse0/manifest.json", "fallbackType": "customtabs", "features": {}, "enableSiteSettingsShortcut": True, "isChromeOSOnly": False, "orientation": "portrait"}; open("twa-manifest.json", "w").write(json.dumps(data, indent=2))'
 
-      - name: Build Signed APK
+      - name: Generate Project and Build APK
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: bankverse123
           BUBBLEWRAP_KEY_PASSWORD: bankverse123
         run: |
           yes "" | bubblewrap update --skipVersionUpgrade
-          yes "" | bubblewrap build --skipPwaValidation
+          chmod +x gradlew
+          ./gradlew assembleRelease
 
       - name: Upload BankVerse APK
         uses: actions/upload-artifact@v4
         with:
           name: BankVerse-APK
-          path: app-release-signed.apk
+          path: app/build/outputs/apk/release/*.apk
