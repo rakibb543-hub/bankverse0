@@ -957,11 +957,16 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
               <p class="font-bold text-sm text-[#193c35] leading-relaxed">${toBn(i + 1)}) ${escapeHTML(q.text)}</p>
               <input type="checkbox" onchange="this.closest('.ans-card').classList.toggle('opacity-75', this.checked); updateReadBadge();" title="Mark as read" class="q-read-chk w-4 h-4 mt-1 accent-[#167460] cursor-pointer flex-shrink-0">
             </div>
-            <div class="space-y-1.5">${optionsHtml}</div>
+                   <div class="space-y-1.5">${optionsHtml}</div>
             <div class="p-2.5 rounded-xl bg-[#f5f7f3] border border-[#e5ebe3] text-xs text-slate-600 leading-relaxed">
+              <strong>ব্যাখ্যা:</strong> ${escapeHTML(q.explanation || 'ব্যাখ্যা যুক্ত করা হয়নি।')}
+            </div>
+          </div>`;
+      }).join('');
+    }
 
+    let allUsersCache = [];
 
-            let allUsersCache = [];
     window.renderUsersList = (showAll = false) => {
       const box = $('admin-users-list');
       if (!allUsersCache.length) {
@@ -1238,8 +1243,8 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
 
       <div class="bg-slate-50 p-3.5 rounded-2xl border text-xs space-y-1.5 leading-relaxed">
         <p class="font-bold text-slate-800">পেমেন্ট করার নিয়ম (Send Money):</p>
-        <p>• <strong>bKash (Personal):012325</strong> <span class="font-mono font-bold text-pink-600 select-all">017XXXXXXXX</span></p>
-        <p>• <strong>Nagad (Personal):272627</strong> <span class="font-mono font-bold text-orange-600 select-all">017XXXXXXXX</span></p>
+        <p>• <strong>bKash (Personal):</strong> <span class="font-mono font-bold text-pink-600 select-all">017XXXXXXXX</span></p>
+        <p>• <strong>Nagad (Personal):</strong> <span class="font-mono font-bold text-orange-600 select-all">017XXXXXXXX</span></p>
         <p class="text-[11px] text-slate-500 pt-1">উপরের নম্বরে Send Money করে নিচে আপনার নম্বর ও Transaction ID (TrxID) লিখে সাবমিট করুন।</p>
       </div>
 
