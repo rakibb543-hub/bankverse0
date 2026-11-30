@@ -24,6 +24,16 @@ jobs:
       - name: Install Bubblewrap CLI
         run: npm install -g @bubblewrap/cli
 
+      - name: Configure Pre-installed JDK and Android SDK
+        run: |
+          mkdir -p ~/.bubblewrap
+          cat <<EOF > ~/.bubblewrap/config.json
+          {
+            "jdkPath": "$JAVA_HOME",
+            "androidSdkPath": "$ANDROID_HOME"
+          }
+          EOF
+
       - name: Generate Signing Key
         run: |
           keytool -genkeypair -v -keystore android.keystore -alias bankverse -keyalg RSA -keysize 2048 -validity 10000 -storepass bankverse123 -keypass bankverse123 -dname "CN=BankVerse, OU=Education, O=BankVerse, L=Dhaka, S=Dhaka, C=BD"
@@ -65,7 +75,7 @@ jobs:
           BUBBLEWRAP_KEYSTORE_PASSWORD: bankverse123
           BUBBLEWRAP_KEY_PASSWORD: bankverse123
         run: |
-          yes | bubblewrap update --manifest="https://github.io"
+          bubblewrap update --manifest="https://github.io"
           bubblewrap build
 
       - name: Upload BankVerse APK
