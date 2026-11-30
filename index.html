@@ -584,11 +584,41 @@
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
   </script>
-  <script>
+  <!-- ভাসমান অ্যাপ ইনস্টল বাটন -->
+<button id="pwaInstallBtn" style="display: none; position: fixed; bottom: 80px; right: 16px; z-index: 9999; background: #0f172a; color: #ffffff; border: 2px solid #38bdf8; padding: 10px 18px; border-radius: 50px; font-weight: bold; font-size: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; align-items: center; gap: 6px;">
+  📲 অ্যাপ ইনস্টল করুন
+</button>
+
+<script>
+  // Service Worker রেজিস্টার
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js');
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(err => console.log(err));
+    });
   }
+
+  // সরাসরি বাটনে ক্লিক করে ইনস্টল লজিক
+  let deferredPrompt;
+  const installBtn = document.getElementById('pwaInstallBtn');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = 'flex'; // ব্রাউজার রেডি হলেই বাটনটি দেখাবে
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installBtn.style.display = 'none';
+      }
+      deferredPrompt = null;
+    }
+  });
 </script>
+
 
 </body>
 </html>
