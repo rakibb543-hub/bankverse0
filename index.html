@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#123e36" />
+  <title>BankVerse — ব্যাংক ও চাকরির প্রস্তুতির স্মার্ট প্ল্যাটফর্ম</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Hind Siliguri', sans-serif; background-color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    :root { --ink:#193c35; --accent:#167460; --paper:#f5f7f3; }
+    body { background:#e6ece6; color:var(--ink); font-family:'Hind Siliguri','Plus Jakarta Sans',sans-serif; }
+    button,a,input,textarea,select { -webkit-tap-highlight-color:transparent; }
+    button,a { transition:transform .2s,background-color .2s,box-shadow .2s; }
+    button:active,a:active { transform:scale(.97); }
+    button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible { outline:3px solid #69b79d; outline-offset:3px; }
+    input,textarea,select { color:var(--ink); }
+    #main-app { background:var(--paper); box-shadow:0 0 70px #153d3510; }
+    #main-app>header { background:#fff; color:var(--ink); border-bottom:1px solid #e6ece7; box-shadow:none; padding:18px 22px; }
+    #main-app>header .text-blue-300 { color:#739087; }
+    #main-app>header button { background:#f1f5ef; border:0; color:var(--ink); padding:10px 13px; }
+    .brand-mark { background:var(--ink)!important; box-shadow:none!important; font-family:'Plus Jakarta Sans',sans-serif; letter-spacing:-2px; }
+    #main-app>main { padding:24px 22px; }
+    .eyebrow { font-family:'Plus Jakarta Sans',sans-serif; font-size:10px; font-weight:800; letter-spacing:2px; text-transform:uppercase; }
+    .study-hero { background:#123e36; border-radius:26px; padding:25px; color:#fff; position:relative; overflow:hidden; }
+    .study-hero:after { content:''; position:absolute; width:170px;height:170px;border:28px solid #ffffff06;border-radius:50%;right:-65px;top:-50px;pointer-events:none; }
+    .hero-tag { display:inline-flex;gap:7px;align-items:center;background:#ffffff12;border:1px solid #ffffff20;border-radius:20px;padding:6px 10px;color:#d5e8bc;font-size:10px;font-weight:700; }
+    .live-dot { width:6px;height:6px;border-radius:50%;background:#c9e49a;box-shadow:0 0 0 4px #c9e49a14; }
+    .study-hero h2 { font-size:25px;line-height:1.5;font-weight:700;margin-top:12px;max-width:310px; }
+    .hero-bottom { display:flex;justify-content:space-between;align-items:center;margin-top:20px; }
+    .hero-cta { background:#d8edb8;color:#193c35;border-radius:12px;font-weight:700;font-size:12px;padding:11px 14px; }
+    .hero-art { width:88px;height:70px;flex-shrink:0; }
+    .overview { background:white;border:1px solid #e5ebe3;border-radius:20px;display:grid;grid-template-columns:repeat(3,1fr);padding:18px 0;box-shadow:0 5px 18px #163e3505; }
+    .overview>div { text-align:center;border-right:1px solid #e5ebe3; }
+    .overview>div:last-child { border:0; }
+    .overview strong { display:block;font-family:'Plus Jakarta Sans',sans-serif;font-size:22px;font-weight:800;color:var(--ink); }
+    .overview small { font-size:11px;color:#7a8b80; }
+    .notice { display:flex;align-items:center;gap:10px;background:#f0f3e4;border:1px solid #e4e9cd;border-radius:13px;padding:12px 14px;font-size:12px;color:#536240; }
+    .notice svg { flex-shrink:0;color:#7a8849; }
+    #notice-message { overflow-wrap:anywhere;line-height:1.7; }
+    .search-wrap { display:flex;align-items:center;gap:10px;border:1px solid #e0e7dd;background:#fff;border-radius:14px;padding:0 14px;color:#8b9a91; }
+    .search-wrap input { width:100%;padding:14px 0;background:transparent;border:0;outline:none;font-size:13px; }
+    .section-heading { display:flex;justify-content:space-between;align-items:center;margin-top:25px;margin-bottom:12px; }
+    .section-heading h3 { font-size:16px;font-weight:700; }
+    .section-heading span { font-size:10px;color:#738479; }
+    .content-card { background:#fff;border:1px solid #e6ebe3;padding:18px;border-radius:20px;box-shadow:0 6px 24px #1e473706;display:flex;align-items:center;gap:13px;transition:transform .2s,box-shadow .2s; }
+    .content-card.hidden { display:none; }
+    .content-card:hover { transform:translateY(-2px);box-shadow:0 12px 28px #1e473712; }
+    .card-copy { flex:1;min-width:0; }
+    .card-copy h4 { overflow-wrap:anywhere;line-height:1.6; }
+    .card-icon { width:43px;height:46px;border-radius:13px;background:#edf3e9;color:#34705c;display:grid;place-items:center;flex-shrink:0; }
+    .card-kicker { color:#8b9c77;font-size:9px;letter-spacing:1px;font-weight:800; }
+    .card-action { background:#edf4e9;color:#22604b;font-size:11px;font-weight:700;padding:10px 12px;border-radius:11px;white-space:nowrap; }
+    .bottom-nav { padding:10px 9px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #e6ebe3;box-shadow:0 -6px 24px #153d3506;background:#fffffff5; }
+    .bottom-nav button { flex:1;gap:5px;position:relative;min-height:48px;padding:7px 3px!important;font-size:10px; color:#8b9991; }
+    .bottom-nav button[aria-current="page"] { color:#19664f; }
+    .bottom-nav button[aria-current="page"]:before { content:'';position:absolute;top:-10px;width:23px;height:3px;border-radius:0 0 4px 4px;background:#24745e; }
+    .bottom-nav svg { width:21px;height:21px; }
+    .bottom-nav button.hidden { display:none; }
+    .profile-avatar { width:76px;height:76px;border-radius:25px;background:#d8edb8;color:#214e3c;display:grid;place-items:center;font-size:28px;font-weight:800;margin:0 auto 15px; }
+    .profile-heading { text-align:center;background:#fff;border:1px solid #e6ebe3;border-radius:24px;padding:27px 18px; }
+    .empty-state { background:#fff;border:1px dashed #dbe3d6;border-radius:18px;text-align:center;padding:32px 16px;color:#7a8b80;font-size:13px; }
+    #auth-screen { background:#123e36; }
+    .sheet-filter[aria-pressed="true"] { background:#17654f; color:white; }
+    #history-save-status { line-height:1.9; }
+    #auth-screen { background:#123e36ed; backdrop-filter:blur(6px); }
+    #auth-submit-btn { background:#1c7058;box-shadow:0 6px 20px #1c705825; }
+    #main-app main:not(.hidden) { animation:enter .3s ease-out; }
+    @keyframes enter { from { opacity:0;transform:translateY(7px); } to { opacity:1;transform:translateY(0); } }
+    .skeleton { height:90px;border-radius:20px;background:#e7ede4;animation:pulse 1.4s ease-in-out infinite alternate; }
+    @keyframes pulse { to { opacity:.4; } }
+    @media(max-width:380px) { #main-app>main { padding:18px 14px; } .content-card{padding:14px;gap:9px}.card-icon{display:none}.study-hero{padding:21px} }
+    @media(prefers-reduced-motion:reduce) { *,*:before,*:after { animation:none!important;transition:none!important;scroll-behavior:auto!important; } }
+  </style>
+</head>
+<body class="text-slate-800">
+
+  <!-- Login on demand -->
+  <div id="auth-screen" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 flex flex-col px-5 py-8">
+    <div class="max-w-md w-full mx-auto my-auto" role="dialog" aria-modal="true" aria-label="লগইন ও সাইনআপ"><button onclick="closeAuth()" class="block ml-auto text-white p-3">বন্ধ করুন ×</button>
+      <div class="text-center mb-7">
+        <div class="brand-mark w-16 h-16 bg-gradient-to-tr from-blue-600 to-cyan-500 text-white rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto shadow-xl shadow-blue-600/30 mb-3">BV</div>
+        <h1 class="text-3xl font-bold text-white tracking-tight">BankVerse</h1>
+        <p class="text-blue-200 text-xs mt-1">ব্যাংক ও সরকারি চাকরির এক্সক্লুসিভ প্রস্তুতি অ্যাপ</p>
+      </div>
+
+      <div class="bg-white rounded-3xl p-6 shadow-2xl">
+        <div class="flex bg-slate-100 p-1 rounded-xl mb-5">
+          <button id="tab-login" onclick="switchAuthTab('login')" class="flex-1 py-2 text-sm font-bold rounded-lg bg-white text-blue-700 shadow-sm transition">লগইন</button>
+          <button id="tab-signup" onclick="switchAuthTab('signup')" class="flex-1 py-2 text-sm font-bold rounded-lg text-slate-600 transition">নতুন অ্যাকাউন্ট</button>
+        </div>
+
+        <div id="auth-error" class="hidden mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl font-medium"></div>
+
+        <form id="auth-form" onsubmit="handleEmailAuth(event)" class="space-y-3.5">
+          <div id="name-field" class="hidden">
+            <label class="block text-xs font-bold text-slate-600 mb-1">আপনার পুরো নাম</label>
+            <input type="text" id="auth-name" placeholder="যেমন: রাকিব হাসান" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ইমেইল অ্যাড্রেস</label>
+            <input type="email" id="auth-email" required placeholder="example@gmail.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">পাসওয়ার্ড</label>
+            <input type="password" id="auth-password" required minlength="6" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600 text-sm">
+          </div>
+          <button type="submit" id="auth-submit-btn" class="w-full py-3.5 bg-gradient-to-r from-blue-700 to-indigo-700 hover:opacity-95 text-white font-bold rounded-xl shadow-lg shadow-blue-700/30 transition text-sm">লগইন করুন</button>
+        </form>
+
+        <div class="relative my-5 text-center">
+          <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+          <span class="relative bg-white px-3 text-xs text-slate-400">অথবা ১ ক্লিকে প্রবেশ করুন</span>
+        </div>
+
+        <button onclick="handleGoogleLogin()" class="w-full py-3 border border-slate-200 hover:bg-slate-50 rounded-xl flex items-center justify-center gap-2.5 font-bold text-sm text-slate-700 transition shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+          Continue with Google
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Container -->
+  <div id="main-app" class="pb-24 max-w-2xl mx-auto min-h-screen bg-slate-50 shadow-2xl">
+    <header class="bg-slate-900 text-white px-4 py-3.5 sticky top-0 z-30 flex items-center justify-between shadow-lg">
+      <div class="flex items-center gap-2.5">
+        <div class="brand-mark w-9 h-9 bg-gradient-to-tr from-blue-600 to-cyan-500 rounded-xl flex items-center justify-center font-bold text-base shadow">BV</div>
+        <div>
+          <h1 class="font-bold text-lg leading-none tracking-tight">BankVerse</h1>
+          <span class="text-[11px] text-blue-300" id="user-greeting">স্বাগতম!</span>
+        </div>
+      </div>
+      <button id="header-profile" onclick="headerProfile()" class="text-xs rounded-xl font-bold">লগইন / প্রোফাইল</button>
+    </header>
+
+    <!-- View 1: Live Exams -->
+    <main id="view-exams" class="p-4 space-y-4">
+      <div id="home-notice" class="notice hidden" role="status">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 10 15-6v16L3 14zM7 16l2 5h3l-2-6M21 9v6"/></svg>
+        <p id="notice-message"></p>
+      </div>
+      <div class="flex items-end justify-between"><div><p class="eyebrow text-slate-400">YOUR LEARNING SPACE</p><h2 class="text-xl font-bold mt-1">আজকের প্রস্তুতি শুরু হোক</h2></div><span class="text-[10px] text-emerald-700 font-bold">প্রতিদিন একটু এগিয়ে</span></div>
+      <section class="study-hero">
+        <span class="hero-tag"><span class="live-dot"></span> BANK & JOB PREPARATION</span>
+        <h2>স্বপ্নের চাকরির পথে,<br>প্রস্তুতি হোক সেরা।</h2>
+        <p class="text-xs mt-2 text-emerald-100/70 leading-relaxed">মডেল টেস্ট, নির্ভুল সমাধান ও বাছাইকৃত লেকচার শিট—সব এক জায়গায়।</p>
+        <div class="hero-bottom"><button class="hero-cta" onclick="document.getElementById('exam-search').focus();document.getElementById('exam-search').scrollIntoView({block:'center',behavior:'smooth'})">পরীক্ষা খুঁজুন <span aria-hidden="true">↗</span></button><svg class="hero-art" viewBox="0 0 100 80" fill="none" aria-hidden="true"><path d="M15 32 47 17l37 15-37 17z" fill="#d8edb8"/><path d="M27 43v18c13 11 29 11 42 0V43L47 54z" fill="#7ca88c"/><path d="M84 33v26" stroke="#d8edb8" stroke-width="3"/><circle cx="84" cy="63" r="4" fill="#d8edb8"/><path d="m15 69 14 5M75 13l6-7M9 17l7 5" stroke="#b5cd9e" stroke-width="2" stroke-linecap="round"/></svg></div>
+      </section>
+      <div class="overview">
+        <div><strong id="stat-exams">0</strong><small>মোট পরীক্ষা</small></div>
+        <div><strong id="stat-sheets">0</strong><small>লেকচার শিট</small></div>
+        <div><strong>৭</strong><small>বিষয়ে অনুশীলন</small></div>
+      </div>
+      <div class="section-heading"><h3>লাইভ পরীক্ষাসমূহ</h3><span>সময় মেনে অংশ নিন</span></div>
+      <label class="search-wrap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="exam-search" type="search" aria-label="পরীক্ষার নাম লিখে খুঁজুন..." placeholder="পরীক্ষার নাম লিখে খুঁজুন..." oninput="filterExams()"></label>
+      <div id="exams-list" class="space-y-3">
+        <div class="skeleton" role="status" aria-label="পরীক্ষা লোড হচ্ছে"></div><div class="skeleton" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <!-- View 2: Lecture Sheets -->
+    <main id="view-sheets" class="hidden p-4 space-y-4">
+      <div class="study-hero rounded-2xl p-5 text-white shadow-lg">
+        <p class="eyebrow text-emerald-100/70 mb-2">THE STUDY LIBRARY</p><h2 class="text-xl font-bold">এক্সক্লুসিভ লেকচার শিট</h2>
+        <p class="text-xs text-emerald-100 mt-1">BankVerse-এর বাছাইকৃত শর্ট-নোট ও পিডিএফ লাইব্রেরি</p>
+      </div>
+
+      <label class="search-wrap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="sheet-search" type="search" aria-label="শিটের নাম বা বিষয় খুঁজুন..." placeholder="শিটের নাম বা বিষয় খুঁজুন..." oninput="applySheetFilters()"></label>
+      <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+        <button aria-pressed="true" data-category="All" onclick="filterSheets('All')" class="sheet-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-700 text-white whitespace-nowrap">সবগুলো</button>
+        <button data-category="Bangla" onclick="filterSheets('Bangla')" class="sheet-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">বাংলা</button>
+        <button data-category="English" onclick="filterSheets('English')" class="sheet-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">ইংরেজি</button>
+        <button data-category="Math" onclick="filterSheets('Math')" class="sheet-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">গণিত</button>
+        <button data-category="GK" onclick="filterSheets('GK')" class="sheet-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">সাধারণ জ্ঞান</button>
+<button data-category="Finance" onclick="filterSheets('Finance')" class="sheet-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Finance</button><button data-category="ICT" onclick="filterSheets('ICT')" class="sheet-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">ICT</button><button data-category="Analytical Ability" onclick="filterSheets('Analytical Ability')" class="sheet-filter px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Analytical Ability</button>      </div>
+
+      <div id="sheets-list" class="space-y-3">
+        <p class="text-center text-sm text-slate-400 py-8">শিট লোড হচ্ছে...</p>
+      </div>
+    </main>
+
+    <main id="view-profile" class="hidden p-4 space-y-4">
+      <div><p class="eyebrow text-slate-400">MY LEARNING JOURNEY</p><h2 class="text-xl font-bold mt-1">আমার প্রোফাইল</h2></div>
+      <button id="profile-logout" onclick="handleLogout()" class="hidden card-action block ml-auto">লগআউট</button><div class="profile-heading"><div id="profile-avatar" class="profile-avatar"></div><h3 id="profile-name" class="text-xl font-bold"></h3><p id="profile-email" class="text-xs text-slate-500 mt-2 break-all"></p><span class="inline-block text-[10px] bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full mt-4">BankVerse শিক্ষার্থী</span></div>
+      <div class="grid grid-cols-2 gap-3"><div class="bg-white border rounded-2xl p-5"><p class="eyebrow text-slate-400">EXAMS TAKEN</p><strong id="profile-total" class="block text-3xl mt-2">—</strong><p class="text-xs text-slate-500 mt-1">সম্পন্ন পরীক্ষা</p></div><div class="bg-white border rounded-2xl p-5"><p class="eyebrow text-slate-400">AVERAGE SCORE</p><strong id="profile-average" class="block text-3xl mt-2">—</strong><p class="text-xs text-slate-500 mt-1">গড় প্রাপ্ত নম্বর</p></div></div>
+      <div id="verify-admin" class="hidden notice"><p>অ্যাডমিন পরিচয় নিশ্চিত করতে ইমেইল যাচাই করুন।</p><button onclick="verifyAdminEmail()" class="card-action">যাচাই লিংক</button><button onclick="refreshIdentity()" class="card-action">যাচাই করেছি</button></div><div class="section-heading"><h3>পরীক্ষার ইতিহাস</h3><button onclick="loadProfile()" class="text-xs text-emerald-700 px-2 py-2">রিফ্রেশ</button></div>
+      <p class="text-xs text-slate-400 leading-relaxed">লাইভ পরীক্ষার নম্বর ফল প্রকাশের পর গড়ের সঙ্গে যুক্ত হবে। অসমাপ্ত পরীক্ষায় মূল সময়সীমার মধ্যে আবার প্রবেশ করতে পারবেন।</p>
+      <div id="profile-history" class="space-y-3" aria-live="polite"></div>
+    </main>
+
+<main id="view-subject" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">বিষয়ভিত্তিক প্রশ্নব্যাংক</h2><p class="text-sm text-slate-500">বিগত চাকরির প্রশ্ন • জমা দিলেই ব্যাখ্যাসহ ফলাফল</p><label class="search-wrap"><input id="subject-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="subject-filters" class="flex flex-wrap gap-2"></div><div id="subject-list" class="space-y-3"></div></main><main id="view-faculty" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">ফ্যাকাল্টিভিত্তিক সমাধান</h2><p class="text-sm text-slate-500">বিগত নিয়োগ পরীক্ষার প্রশ্ন • তাৎক্ষণিক ফলাফল</p><label class="search-wrap"><input id="faculty-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="faculty-filters" class="flex flex-wrap gap-2"></div><div id="faculty-list" class="space-y-3"></div></main>    <!-- View 4: Admin Panel -->
+    <main id="view-admin" class="hidden p-4 space-y-6">
+      <div class="bg-slate-900 text-white p-4 rounded-2xl border-l-4 border-amber-400">
+        <h2 class="text-lg font-bold text-amber-400">অ্যাডমিন কন্ট্রোল প্যানেল</h2>
+        <p class="text-xs text-slate-300">মোবাইল থেকেই নতুন পরীক্ষা ও PDF লেকচার শিট পাবলিশ করুন</p>
+      </div>
+
+      <form onsubmit="saveNotice(event)" class="bg-white p-5 rounded-2xl border space-y-3">
+        <label for="admin-notice" class="block text-sm font-bold">হোম স্ক্রিনের নোটিশ</label>
+        <p class="text-xs text-slate-500">সব শিক্ষার্থী এই বার্তা দেখবে। খালি করে সেভ করলে ব্যানার লুকানো থাকবে।</p>
+        <textarea id="admin-notice" maxlength="500" rows="3" class="w-full border p-3 rounded-xl text-sm" placeholder="নতুন পরীক্ষা বা গুরুত্বপূর্ণ আপডেট লিখুন..."></textarea>
+        <button id="notice-save" type="submit" class="w-full py-3 bg-emerald-700 text-white font-bold rounded-xl text-sm">নোটিশ আপডেট করুন</button>
+        <p id="notice-status" class="text-xs text-slate-500" role="status"></p>
+      </form>
+
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন PDF শিট যোগ করুন</h3>
+        <input type="text" id="sheet-title" aria-label="লেকচার শিটের নাম" placeholder="শিটের নাম (যেমন: ৯ পেইজে বেসিক ইংলিশ গ্রামার)" class="w-full p-2.5 border rounded-xl text-sm">
+        <select id="sheet-category" class="w-full p-2.5 border rounded-xl text-sm bg-white">
+          <option value="Bangla">Bangla (বাংলা)</option>
+          <option value="English">English (ইংরেজি)</option>
+          <option value="Math">Math (গণিত)</option>
+          <option value="GK">GK & Banking (সাধারণ জ্ঞান)</option>
+        </select>
+        <input type="url" id="sheet-url" aria-label="PDF লিংক" placeholder="Google Drive PDF লিংক পেস্ট করুন" class="w-full p-2.5 border rounded-xl text-sm">
+        <button onclick="addNewSheet()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow">শিট পাবলিশ করুন</button>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন MCQ পরীক্ষা তৈরি করুন</h3>
+        <details class="border rounded-xl p-3"><summary class="text-sm font-bold cursor-pointer">পুরোনো Firebase পরীক্ষা পুনঃপ্রকাশ</summary><p class="text-xs text-slate-500 my-3">পরীক্ষা ফর্মে এনে ধরন ও বিভাগ বেছে নিন। নতুন সময়সীমা দিয়ে নিরাপদ পরীক্ষার তালিকায় প্রকাশ করুন।</p><div id="legacy-exams" class="space-y-2 text-xs"></div></details>
+        <label class="block text-xs font-bold">পরীক্ষার ধরন<select id="exam-kind" onchange="examKindChanged()" class="block w-full p-3 border rounded-xl"><option value="live">লাইভ পরীক্ষা</option><option value="subject">বিষয়ভিত্তিক MCQ</option><option value="faculty">ফ্যাকাল্টিভিত্তিক MCQ</option></select></label>
+        <label id="subject-field" class="hidden block text-xs font-bold">বিষয়<select id="exam-subject" class="block w-full p-3 border rounded-xl"></select></label>
+        <label id="faculty-field" class="hidden block text-xs font-bold">ফ্যাকাল্টি নির্বাচন করুন বা নতুন নাম লিখুন<input id="exam-faculty" list="faculty-names" placeholder="যেমন: IBA" class="block w-full p-3 border rounded-xl"><datalist id="faculty-names"></datalist></label>
+        <label id="publish-field" class="block text-xs font-bold">ফল প্রকাশের তারিখ ও সময় (আপনার স্থানীয় সময়)<input type="datetime-local" id="exam-publish" class="block w-full p-3 border rounded-xl"><span class="block text-slate-500 mt-2">লাইভ পরীক্ষা এখন থেকে এই সময় পর্যন্ত খোলা থাকবে। ডিফল্ট সময় ২৪ ঘণ্টা পরে।</span></label>
+        <label class="block text-xs font-bold">প্রশ্নের JSON ফাইল আপলোড (ঐচ্ছিক)<input type="file" accept=".json,application/json" id="question-upload" class="block mt-2 w-full"></label><p class="text-xs text-slate-500">ফরম্যাট: [{"text":"প্রশ্ন", "options":["A","B","C","D"], "answer":0, "explanation":"ব্যাখ্যা"}] — answer হবে 0–3। অথবা নিচে প্রশ্ন লিখুন।</p>
+        <input type="text" id="exam-title" aria-label="পরীক্ষার নাম" placeholder="পরীক্ষার নাম (যেমন: Combined SO Model Test 01)" class="w-full p-2.5 border rounded-xl text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" min="1" max="300" value="10" aria-label="সময় মিনিট" id="exam-duration" placeholder="সময় (মিনিট) যেমন: 10" class="w-full p-2.5 border rounded-xl text-sm">
+          <input type="number" min="0" max="10" aria-label="নেগেটিভ মার্ক" step="0.05" id="exam-negative" placeholder="নেগেটিভ মার্ক (0.25)" value="0.25" class="w-full p-2.5 border rounded-xl text-sm">
+        </div>
+        <p id="admin-status" role="status" class="text-sm text-emerald-700"></p><div id="questions-builder" class="space-y-3 pt-2"></div>
+        <button type="button" onclick="addQuestionField()" class="w-full py-2.5 border-2 border-dashed border-blue-400 text-blue-700 font-bold rounded-xl text-xs">+ আরও ১টি প্রশ্ন যোগ করুন</button>
+        <button onclick="publishExam()" class="w-full py-3 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-sm shadow-lg">পরীক্ষা পাবলিশ করুন</button>
+      </div>
+    </main>
+
+    <nav aria-label="মূল নেভিগেশন" class="bottom-nav fixed bottom-0 left-0 right-0 max-w-2xl mx-auto bg-white/95 backdrop-blur border-t border-slate-200 flex justify-around py-2 z-30 shadow-lg">
+      <button onclick="switchTab('exams')" id="nav-exams" aria-current="page" class="flex flex-col items-center text-xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h3"/></svg><span>পরীক্ষা</span></button>
+<button onclick="switchTab('subject')" id="nav-subject" class="flex flex-col items-center text-xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h16v16H4zM8 8h8M8 12h8M8 16h4"/></svg><span>বিষয়ভিত্তিক</span></button><button onclick="switchTab('faculty')" id="nav-faculty" class="flex flex-col items-center text-xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 9 9-6 9 6-9 6zM6 12v7h12v-7"/></svg><span>ফ্যাকাল্টি</span></button>      <button onclick="switchTab('sheets')" id="nav-sheets"  class="flex flex-col items-center text-xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5c-3-2-6-2-10-1v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-4-1-7-1-10 1Zm0 0v15"/></svg><span>লেকচার শিট</span></button>
+
+      <button onclick="switchTab('profile')" id="nav-profile"  class="flex flex-col items-center text-xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>প্রোফাইল</span></button>
+      <button onclick="switchTab('admin')" id="nav-admin"  class="hidden flex flex-col items-center text-xs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6z"/><path d="m8 12 3 3 5-6"/></svg><span>Admin</span></button>
+    </nav>
+  </div>
+
+  <div id="exam-room" class="hidden fixed inset-0 bg-slate-100 z-40 overflow-y-auto pb-24">
+    <div class="bg-slate-900 text-white px-4 py-3.5 sticky top-0 z-10 flex justify-between items-center shadow-md">
+      <div>
+        <h2 id="active-exam-title" class="font-bold text-sm truncate max-w-[210px]">Model Test</h2>
+        <p class="text-[11px] text-blue-300" id="active-exam-meta">নেগেটিভ মার্ক: ০.২৫</p>
+      </div>
+      <div class="bg-red-600 px-3 py-1.5 rounded-xl font-mono font-bold text-sm shadow" id="exam-timer">00:00</div>
+    </div>
+    <div id="exam-questions-container" class="p-4 space-y-4 max-w-2xl mx-auto"></div>
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t p-3 flex gap-3 max-w-2xl mx-auto shadow-lg">
+      <button onclick="closeExamRoom()" class="px-4 py-3 bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">বাতিল</button>
+      <button onclick="submitExam()" class="flex-1 py-3 bg-emerald-600 text-white font-bold rounded-xl text-sm shadow-lg">উত্তরপত্র সাবমিট করুন</button>
+    </div>
+  </div>
+
+  <div id="result-modal" role="dialog" aria-modal="true" aria-label="উত্তরপত্র ও ফলাফল" class="hidden fixed inset-0 bg-slate-950/85 z-50 overflow-y-auto p-4">
+    <div class="bg-white rounded-3xl max-w-xl mx-auto p-5 space-y-4 my-4 shadow-2xl">
+      <div class="text-center border-b pb-4">
+        <span class="text-xs font-bold bg-blue-100 text-blue-800 px-3 py-1 rounded-full">ফলাফল ও সমাধান</span>
+        <h2 class="text-2xl font-bold text-slate-900 mt-2">প্রাপ্ত নম্বর: <span id="res-score" class="text-blue-700">0</span></h2>
+        <div class="grid grid-cols-3 gap-2 mt-4 text-xs font-bold">
+          <div class="bg-emerald-50 text-emerald-700 p-2.5 rounded-xl border border-emerald-100">সঠিক: <span id="res-correct">0</span></div>
+          <div class="bg-red-50 text-red-700 p-2.5 rounded-xl border border-red-100">ভুল: <span id="res-wrong">0</span></div>
+          <div class="bg-slate-100 text-slate-700 p-2.5 rounded-xl">উত্তর দেননি: <span id="res-skip">0</span></div>
+        </div>
+      </div>
+      <p id="history-save-status" class="text-xs text-slate-500" role="status"></p>
+
+      <div id="res-solutions" class="space-y-3 max-h-[55vh] overflow-y-auto pr-1"></div>
+      <button onclick="document.getElementById('result-modal').classList.add('hidden')" class="w-full py-3 bg-slate-900 text-white font-bold rounded-xl text-sm">বন্ধ করুন</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, collection, getDocs, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBP9jJii-I1t2b1Mi2shU18C5f-4OJ6oZE",
+      authDomain: "bankverse-d776e.firebaseapp.com",
+      projectId: "bankverse-d776e",
+      storageBucket: "bankverse-d776e.firebasestorage.app",
+      messagingSenderId: "100000000000",
+      appId: "1:100000000000:web:bankverse"
+    };
+
+    const ADMIN_EMAIL = "rakibb543@gmail.com";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let authMode='login', currentUser=null, currentExam=null, userAnswers={}, timerInterval, submitting=false, pendingExam=null;
+    let catalog=[], allSheets=[], legacySheets=[], legacyExams=[], activeSheetCategory='All';
+    const subjects=['Bangla','English','Math','GK','Finance','ICT','Analytical Ability'];
+    const facultyDefaults=['IBA','FBS','BIBM','Arts Faculty','Social Science'];
+    const selected={subject:'All',faculty:'All'};
+    const $=id=>document.getElementById(id);
+    const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const isAdmin=()=>currentUser?.email===ADMIN_EMAIL && currentUser.emailVerified===true;
+    const date=v=>new Date(v).toLocaleString('bn-BD',{dateStyle:'medium',timeStyle:'short'});
+    async function api(path,options={}) {
+      const user=currentUser;
+      const headers={'Content-Type':'application/json'};
+      if(user) headers.Authorization='Bearer '+await user.getIdToken();
+      const res=await fetch('/api/'+path,{...options,headers});
+      const body=await res.json();
+      if(!res.ok) throw new Error(body.error||'তথ্য লোড হয়নি। আবার চেষ্টা করুন।');
+      if(user!==currentUser) throw new Error('অ্যাকাউন্ট পরিবর্তন হয়েছে। আবার চেষ্টা করুন।');
+      return body;
+    }
+    const post=(path,body={})=>api(path,{method:'POST',body:JSON.stringify(body)});
+    function showNotice(message){$('notice-message').textContent=message;$('home-notice').classList.toggle('hidden',!message);}
+    async function loadNotice(){try{const b=await api('notice');showNotice(b.message);$('admin-notice').value=b.message;}catch{}}
+    window.saveNotice=async event=>{
+      event.preventDefault();if(!isAdmin())return;
+      $('notice-save').disabled=true;
+      try{const b=await api('notice',{method:'PUT',body:JSON.stringify({message:$('admin-notice').value})});showNotice(b.message);$('notice-status').textContent='নোটিশ আপডেট হয়েছে।';}
+      catch(e){$('notice-status').textContent=e.message;}finally{$('notice-save').disabled=false;}
+    };
+    let authReturnFocus;
+    function openAuth(){authReturnFocus=document.activeElement;$('auth-screen').classList.remove('hidden');$('auth-email').focus();}
+    window.closeAuth=()=>{$('auth-screen').classList.add('hidden');pendingExam=null;authReturnFocus?.focus();};
+    $('auth-screen').addEventListener('keydown',e=>{
+      if(e.key==='Escape')closeAuth();
+      if(e.key==='Tab'){
+        const fields=[...$('auth-screen').querySelectorAll('button,input')].filter(el=>el.getClientRects().length&&!el.disabled);
+        const first=fields[0],last=fields.at(-1);
+        if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+        else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+      }
+    });
+    window.headerProfile=()=>{if(currentUser)switchTab('profile');else openAuth();};
+    window.switchAuthTab = (mode) => {
+      authMode = mode;
+      document.getElementById('auth-error').classList.add('hidden');
+      document.getElementById('name-field').classList.toggle('hidden', mode === 'login');
+      document.getElementById('auth-submit-btn').innerText = mode === 'login' ? 'লগইন করুন' : 'অ্যাকাউন্ট তৈরি করুন';
+      document.getElementById('tab-login').className = mode === 'login' ? 'flex-1 py-2 text-sm font-bold rounded-lg bg-white text-blue-700 shadow-sm transition' : 'flex-1 py-2 text-sm font-bold rounded-lg text-slate-600 transition';
+      document.getElementById('tab-signup').className = mode === 'signup' ? 'flex-1 py-2 text-sm font-bold rounded-lg bg-white text-blue-700 shadow-sm transition' : 'flex-1 py-2 text-sm font-bold rounded-lg text-slate-600 transition';
+    };
+
+    function showAuthError(msg) {
+      const box = document.getElementById('auth-error');
+      box.innerText = "ত্রুটি: " + msg;
+      box.classList.remove('hidden');
+    }
+
+    window.handleEmailAuth = async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const name = document.getElementById('auth-name').value.trim();
+      try {
+        if (authMode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email, password);
+          if (name) await updateProfile(cred.user, { displayName: name });
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        showAuthError(err.message);
+      }
+    };
+
+    window.handleGoogleLogin = async () => {
+      try {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        showAuthError(err.message);
+      }
+    };
+
+
+    window.handleLogout=()=>signOut(auth);
+    window.verifyAdminEmail=async()=>{try{if(currentUser?.email===ADMIN_EMAIL){await sendEmailVerification(currentUser);alert('ইমেইলে যাচাই লিংক পাঠানো হয়েছে।');}}catch(e){alert(e.message);}};
+    window.refreshIdentity=async()=>{try{if(!currentUser)return;await reload(currentUser);await currentUser.getIdToken(true);$('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',isAdmin());if(isAdmin()){renderCatalog();loadLegacyExams();}}catch(e){alert(e.message);}};
+    onAuthStateChanged(auth,user=>{
+      currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
+      $('exam-room').classList.add('hidden');$('result-modal').classList.add('hidden');
+      $('profile-history').innerHTML='';$('profile-total').textContent='—';$('profile-average').textContent='—';
+      $('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',!(user?.email===ADMIN_EMAIL&&!user.emailVerified));
+      $('header-profile').textContent=user?'প্রোফাইল':'লগইন / প্রোফাইল';$('profile-logout').classList.toggle('hidden',!user);
+      $('user-greeting').textContent=user?(user.displayName||user.email):'আপনার প্রস্তুতি, আপনার গতিতে';
+      loadCatalog();loadNotice();if(user)loadLegacySheets();
+      if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];} else loadLegacyExams();
+      if(!user){switchTab('exams');renderCatalog();applySheetFilters();}
+      else{
+        $('auth-screen').classList.add('hidden');renderCatalog();applySheetFilters();
+        if(pendingExam){const id=pendingExam;pendingExam=null;startExam(id);}
+      }
+    });
+    window.switchTab=tab=>{
+      const tabs=['exams','subject','faculty','sheets','profile','admin'];
+      if(!tabs.includes(tab)||(tab==='admin'&&!isAdmin()))tab='exams';
+      tabs.forEach(t=>{
+        $('view-'+t).classList.toggle('hidden',t!==tab);
+        const nav=$('nav-'+t);nav.classList.toggle('hidden',t==='admin'&&!isAdmin());
+        if(t===tab)nav.setAttribute('aria-current','page');else nav.removeAttribute('aria-current');
+      });
+      if(tab==='profile')loadProfile();
+      window.scrollTo({top:0,behavior:'smooth'});
+    };
+    window.renderCatalog=()=>{
+      for(const kind of ['subject','faculty']){
+        const names=kind==='subject'?subjects:[...new Set([...facultyDefaults,...catalog.filter(e=>e.kind==='faculty').map(e=>e.category)])];
+        const filter=$(kind+'-filters');filter.innerHTML='';
+        for(const name of ['All',...names]){
+          const b=document.createElement('button');b.className='card-action';b.textContent=name==='All'?'সবগুলো':name;b.setAttribute('aria-pressed',String(selected[kind]===name));
+          if(selected[kind]===name)b.style.background='#d8edb8';
+          b.onclick=()=>{selected[kind]=name;renderCatalog();};filter.append(b);
+        }
+      }
+      $('faculty-names').innerHTML=[...new Set([...facultyDefaults,...catalog.filter(e=>e.kind==='faculty').map(e=>e.category)])].map(n=>`<option value="${escapeHTML(n)}"></option>`).join('');
+      for(const kind of ['live','subject','faculty']){
+        const target=kind==='live'?'exams':kind;
+        const term=$(kind==='live'?'exam-search':kind+'-search').value.toLocaleLowerCase().trim();
+        const list=catalog.filter(e=>e.kind===kind&&e.title.toLocaleLowerCase().includes(term)&&(kind==='live'||selected[kind]==='All'||e.category===selected[kind]));
+        const container=$(target==='exams'?'exams-list':target+'-list');container.innerHTML='';
+        for(const e of list){
+          const ended=e.kind==='live'&&(e.published||+new Date(e.publishAt)<=Date.now());
+          const card=document.createElement('article');card.className='content-card flex-wrap';
+          card.innerHTML=`<div class="card-copy"><p class="card-kicker">${escapeHTML(kind==='live'?(ended?'RESULT PUBLISHED':'LIVE EXAM'):e.category)}</p><h4 class="font-bold mt-1">${escapeHTML(e.title)}</h4><p class="text-xs text-slate-500 mt-2">${e.total} প্রশ্ন · ${e.duration} মিনিট · নেগেটিভ ${e.negative}</p>${kind==='live'?`<p class="text-xs text-emerald-700 mt-2">ফল প্রকাশ: ${escapeHTML(date(e.publishAt))}</p>`:''}</div><button class="start-btn card-action">${ended?'ফলাফল দেখুন':'পরীক্ষা দিন'}</button>`;
+          card.querySelector('.start-btn').onclick=()=>ended?viewExamResult(e.id):startExam(e.id);
+          if(isAdmin()&&kind==='live'&&!ended){const b=document.createElement('button');b.className='card-action w-full';b.textContent='এখনই ফল প্রকাশ করুন';b.onclick=async()=>{b.disabled=true;try{await post('admin/publish/'+e.id);await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};card.append(b);}
+          container.append(card);
+        }
+        if(!list.length)container.innerHTML='<div class="empty-state">এই তালিকায় কোনো পরীক্ষা পাওয়া যায়নি।</div>';
+      }
+      $('stat-exams').textContent=catalog.length;
+    };
+    window.filterExams=()=>renderCatalog();
+    async function loadCatalog(){
+      try{const data=await api('catalog');catalog=data.exams;allSheets=data.sheets;renderCatalog();applySheetFilters();}
+      catch(e){for(const id of ['exams-list','subject-list','faculty-list','sheets-list'])$(id).innerHTML='<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';}
+    }
+    window.reloadCatalog=loadCatalog;
+    function safeSheetURL(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?escapeHTML(url.href):'#';}catch{return '#';}}
+    window.applySheetFilters=()=>{
+      const term=$('sheet-search').value.toLocaleLowerCase().trim();
+      const combined=[...allSheets,...legacySheets];
+      const list=combined.filter(s=>(activeSheetCategory==='All'||s.category===activeSheetCategory)&&`${s.title} ${s.category}`.toLocaleLowerCase().includes(term));
+      $('stat-sheets').textContent=combined.length;
+      $('sheets-list').innerHTML=list.map(s=>`<article class="content-card justify-between"><div class="card-copy"><p class="card-kicker">${escapeHTML(s.category)}</p><h4 class="font-bold mt-1">${escapeHTML(s.title)}</h4></div><a class="card-action" href="${safeSheetURL(s.url)}" target="_blank" rel="noopener noreferrer">PDF দেখুন ↗</a></article>`).join('')||'<div class="empty-state">কোনো শিট পাওয়া যায়নি।</div>';
+    };
+    window.filterSheets=cat=>{activeSheetCategory=cat;document.querySelectorAll('.sheet-filter').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===cat)));applySheetFilters();};
+    window.reloadSheets=loadCatalog;
+    window.addNewSheet=async()=>{
+      if(!isAdmin())return;
+      try{await post('admin/sheets',{title:$('sheet-title').value,category:$('sheet-category').value,url:$('sheet-url').value});$('sheet-title').value='';$('sheet-url').value='';$('admin-status').textContent='শিট যোগ হয়েছে।';await loadCatalog();}catch(e){$('admin-status').textContent=e.message;}
+    };
+    let qCount = 0;
+    window.addQuestionField = () => {
+      qCount++;
+      const div = document.createElement('div');
+      div.className = 'p-3 bg-slate-50 rounded-xl border space-y-2 q-block';
+      div.innerHTML = `
+        <p class="text-xs font-bold text-slate-600">প্রশ্ন #${qCount}</p>
+        <input type="text" placeholder="প্রশ্নটি লিখুন" class="w-full p-2 border rounded-lg text-xs q-text">
+        <div class="grid grid-cols-2 gap-1.5">
+          <input type="text" placeholder="অপশন A" class="p-2 border rounded-lg text-xs q-opt0">
+          <input type="text" placeholder="অপশন B" class="p-2 border rounded-lg text-xs q-opt1">
+          <input type="text" placeholder="অপশন C" class="p-2 border rounded-lg text-xs q-opt2">
+          <input type="text" placeholder="অপশন D" class="p-2 border rounded-lg text-xs q-opt3">
+        </div>
+        <select class="w-full p-2 border rounded-lg text-xs q-ans bg-white">
+          <option value="0">সঠিক উত্তর: অপশন A</option>
+          <option value="1">সঠিক উত্তর: অপশন B</option>
+          <option value="2">সঠিক উত্তর: অপশন C</option>
+          <option value="3">সঠিক উত্তর: অপশন D</option>
+        </select>
+        <input type="text" placeholder="ব্যাখ্যা (ঐচ্ছিক)" class="w-full p-2 border rounded-lg text-xs q-exp">
+      `;
+      document.getElementById('questions-builder').appendChild(div);
+    };
+    addQuestionField();
+
+
+    window.examKindChanged=()=>{const kind=$('exam-kind').value;$('subject-field').classList.toggle('hidden',kind!=='subject');$('faculty-field').classList.toggle('hidden',kind!=='faculty');$('publish-field').classList.toggle('hidden',kind!=='live');};
+    $('exam-subject').innerHTML=subjects.map(s=>`<option>${s}</option>`).join('');
+    $('sheet-category').innerHTML=subjects.map(s=>`<option>${s}</option>`).join('');
+    const tomorrow=new Date(Date.now()+86400000);$('exam-publish').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    window.publishExam=async()=>{
+      if(!isAdmin())return;
+      const status=$('admin-status');status.textContent='পাবলিশ হচ্ছে...';
+      try{
+        let questions;
+        const file=$('question-upload').files[0];
+        if(file){if(file.size>2000000)throw new Error('ফাইল ২ MB এর মধ্যে দিন।');questions=JSON.parse(await file.text());}
+        else questions=[...document.querySelectorAll('.q-block')].map(b=>({text:b.querySelector('.q-text').value.trim(),options:[0,1,2,3].map(i=>b.querySelector('.q-opt'+i).value.trim()),answer:Number(b.querySelector('.q-ans').value),explanation:b.querySelector('.q-exp').value.trim()}));
+        const kind=$('exam-kind').value;
+        const body={title:$('exam-title').value.trim(),duration:Number($('exam-duration').value),negative:Number($('exam-negative').value),kind,category:kind==='subject'?$('exam-subject').value:kind==='faculty'?$('exam-faculty').value.trim():'Live',questions};
+        if(kind==='live')body.publishAt=new Date($('exam-publish').value).toISOString();
+        await post('admin/exams',body);status.textContent='পরীক্ষা পাবলিশ হয়েছে।';$('exam-title').value='';$('question-upload').value='';$('questions-builder').innerHTML='';qCount=0;addQuestionField();await loadCatalog();
+      }catch(e){status.textContent=e.message;}
+    };
+    async function startExam(id){
+      if(!currentUser){pendingExam=id;openAuth();return;}
+      try{
+        const e=await post('exams/'+id+'/start');
+        if(e.submitted){await showAttempt(e.attemptId);return;}
+        currentExam=e;userAnswers={};submitting=false;
+        $('active-exam-title').textContent=e.title;$('active-exam-meta').textContent=`প্রশ্ন ${e.questions.length}টি · নেগেটিভ ${e.negative}`;
+        const container=$('exam-questions-container');container.innerHTML='';
+        e.questions.forEach((q,i)=>{
+          const card=document.createElement('article');card.className='bg-white p-4 rounded-2xl border space-y-3';
+          const title=document.createElement('p');title.className='font-bold text-sm';title.textContent=`${i+1}. ${q.text}`;card.append(title);
+          q.options.forEach((o,j)=>{const b=document.createElement('button');b.className='w-full text-left p-3 rounded-xl border text-sm';b.textContent=`${['ক','খ','গ','ঘ'][j]}) ${o}`;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(submitting)return;userAnswers[i]=j;card.querySelectorAll('button').forEach(x=>{x.style.background='';x.setAttribute('aria-pressed','false');});b.style.background='#d8edb8';b.setAttribute('aria-pressed','true');};card.append(b);});container.append(card);
+        });
+        $('exam-room').classList.remove('hidden');
+        clearInterval(timerInterval);
+        const tick=()=>{const seconds=Math.max(0,Math.ceil((+new Date(e.deadline)-Date.now())/1000));$('exam-timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');if(!seconds)submitExam();};
+        timerInterval=setInterval(tick,1000);tick();
+      }catch(e){alert(e.message);}
+    }
+    window.closeExamRoom=()=>{clearInterval(timerInterval);$('exam-room').classList.add('hidden');};
+    window.submitExam=async()=>{
+      if(submitting||!currentExam||!currentUser)return;submitting=true;clearInterval(timerInterval);
+      const sitting=currentExam,owner=currentUser;
+      try{const r=await post('attempts/'+sitting.attemptId,{answers:sitting.questions.map((_,i)=>userAnswers[i]??null)});if(owner!==currentUser)return;$('exam-room').classList.add('hidden');renderResult(r,sitting.attemptId);currentExam=null;}
+      catch(e){if(owner===currentUser){submitting=false;alert(e.message+' উত্তরপত্র আবার জমা দিন।');}}
+    };
+    function renderResult(r,id){
+      const heading=$('res-score').closest('.text-center');heading.classList.toggle('hidden',!!r.locked||!!r.pending);
+      $('res-solutions').innerHTML='';$('history-save-status').textContent='';
+      if(r.locked||r.pending){$('history-save-status').textContent=r.message||'এই পরীক্ষার উত্তরপত্র এখনও জমা দেওয়া হয়নি।';if(r.publishAt)$('history-save-status').textContent+=' ফল প্রকাশ: '+date(r.publishAt);}
+      else{
+        $('res-score').textContent=r.score;$('res-correct').textContent=r.correct;$('res-wrong').textContent=r.wrong;$('res-skip').textContent=r.skip;
+        $('res-solutions').innerHTML=r.solutions.map((q,i)=>`<div class="p-4 rounded-xl border text-sm space-y-2 ${q.chosen===q.answer?'bg-emerald-50':'bg-slate-50'}"><p class="font-bold">${i+1}. ${escapeHTML(q.text)}</p><p>আপনার উত্তর: ${q.chosen===null?'উত্তর দেননি':escapeHTML(q.options[q.chosen])}</p><p class="text-emerald-700 font-bold">সঠিক উত্তর: ${escapeHTML(q.options[q.answer])}</p><p class="text-slate-600">ব্যাখ্যা: ${escapeHTML(q.explanation||'ব্যাখ্যা যোগ করা হয়নি।')}</p></div>`).join('');
+      }
+      $('result-modal').classList.remove('hidden');
+    }
+    async function showAttempt(id){try{const r=await api('attempts/'+id);renderResult(r,id);}catch(e){alert(e.message);}}
+    async function viewExamResult(examId){if(!currentUser){switchTab('profile');return;}try{const {history}=await api('history');const row=history.find(r=>r.examId===examId);if(!row){alert('এই পরীক্ষায় আপনার জমা দেওয়া উত্তরপত্র নেই।');return;}await showAttempt(row.id);}catch(e){alert(e.message);}}
+    window.loadProfile=async()=>{
+      if(!currentUser){$('profile-name').textContent='আপনার প্রস্তুতির খতিয়ান';$('profile-email').textContent='পরীক্ষা দিতে লগইন করুন।';$('profile-avatar').textContent='BV';$('profile-history').innerHTML='<div class="empty-state">পরীক্ষায় অংশ নিলে আপনার ইতিহাস এখানে দেখা যাবে।</div>';return;}
+      const owner=currentUser;$('profile-name').textContent=owner.displayName||owner.email;$('profile-email').textContent=owner.email;$('profile-avatar').textContent=Array.from(owner.displayName||owner.email||'B')[0];
+      $('profile-history').innerHTML='<div class="skeleton"></div>';
+      try{
+        const {history,legacy}=await api('history');if(owner!==currentUser)return;
+        const scores=[...history.filter(r=>r.score!==undefined),...legacy];
+        $('profile-total').textContent=history.filter(r=>r.submitted).length+legacy.length;
+        $('profile-average').textContent=scores.length?(scores.reduce((n,r)=>n+r.score,0)/scores.length).toFixed(2):'—';
+        const container=$('profile-history');container.innerHTML='';
+        for(const row of history){const card=document.createElement('article');card.className='content-card';card.innerHTML=`<div class="card-copy"><h4 class="font-bold text-sm">${escapeHTML(row.examTitle)}</h4><p class="text-xs text-slate-500 mt-2">${escapeHTML(date(row.createdAt))}</p><p class="text-sm mt-2">${row.score!==undefined?row.score+' / '+row.total:row.submitted?'ফল প্রকাশের অপেক্ষায়':'অসমাপ্ত পরীক্ষা'}</p></div><button class="card-action">${row.submitted?'উত্তরপত্র':'প্রবেশ করুন'}</button>`;card.querySelector('button').onclick=()=>row.submitted?showAttempt(row.id):startExam(row.examId);container.append(card);}
+        for(const row of legacy){const c=document.createElement('article');c.className='content-card';c.textContent=`${row.examTitle} · ${row.score} / ${row.total}`;container.append(c);}
+        if(!history.length&&!legacy.length)container.innerHTML='<div class="empty-state">প্রথম পরীক্ষায় অংশ নিন। আপনার অগ্রগতি এখানে জমা হবে।</div>';
+      }catch(e){if(owner===currentUser)$('profile-history').textContent=e.message;}
+    };
+    async function loadLegacySheets(){
+      try{const snap=await getDocs(query(collection(db,'sheets'),orderBy('createdAt','desc')));legacySheets=snap.docs.map(d=>({id:d.id,...d.data()}));applySheetFilters();}catch{}
+    }
+    async function loadLegacyExams(){
+      try{
+        const owner=currentUser;
+        const snap=await getDocs(query(collection(db,'exams'),orderBy('createdAt','desc')));
+        if(owner!==currentUser||!isAdmin())return;
+        legacyExams=snap.docs.map(d=>({id:d.id,...d.data()}));
+        const box=$('legacy-exams');box.innerHTML='';
+        for(const exam of legacyExams){const b=document.createElement('button');b.className='card-action block w-full text-left';b.textContent=exam.title+' — ফর্মে আনুন';b.onclick=()=>{
+          $('exam-title').value=exam.title;$('exam-duration').value=exam.duration;$('exam-negative').value=exam.negative;$('question-upload').value='';$('questions-builder').innerHTML='';qCount=0;
+          exam.questions.forEach(q=>{addQuestionField();const block=$('questions-builder').lastElementChild;block.querySelector('.q-text').value=q.text;q.options.forEach((o,i)=>block.querySelector('.q-opt'+i).value=o);block.querySelector('.q-ans').value=q.answer;block.querySelector('.q-exp').value=q.explanation||'';});
+          $('exam-kind').focus();$('admin-status').textContent='ধরন, বিষয় বা ফ্যাকাল্টি নির্বাচন করে পরীক্ষা পাবলিশ করুন।';
+        };box.append(b);}
+        if(!legacyExams.length)box.textContent='পুরোনো পরীক্ষা পাওয়া যায়নি।';
+      }catch{$('legacy-exams').textContent='পুরোনো পরীক্ষা লোড হয়নি।';}
+    }
+    loadCatalog();loadNotice();loadLegacySheets();
+    setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
+
+  </script>
+</body>
+</html>
