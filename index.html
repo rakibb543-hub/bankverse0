@@ -288,7 +288,11 @@
         </div>
       </div>
       <p id="history-save-status" class="text-xs text-slate-500" role="status"></p>
-      <div id="result-filters" class="flex gap-1.5 text-xs font-bold">
+           <div id="student-rank-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
+        <p class="text-xs font-bold text-emerald-800" id="student-rank-text"></p>
+      </div>
+
+ <div id="result-filters" class="flex gap-1.5 text-xs font-bold">
         <button onclick="filterSolutions('all')" class="flex-1 py-2 rounded-xl bg-slate-900 text-white">সব প্রশ্ন</button>
         <button onclick="filterSolutions('wrong')" class="flex-1 py-2 rounded-xl bg-red-50 text-red-700 border border-red-200">শুধু ভুল</button>
         <button onclick="filterSolutions('correct')" class="flex-1 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">সঠিক</button>
@@ -477,6 +481,14 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
               catch(err){alert('ডিলিট হয়নি: '+err.message);del.disabled=false;del.textContent='ডিলিট করুন';}
             };
             adminBox.append(del);
+                        const meritBtn=document.createElement('button');
+            meritBtn.className='card-action flex-1';
+            meritBtn.style.background='#fef3c7';
+            meritBtn.style.color='#92400e';
+            meritBtn.textContent='মেধাতালিকা';
+            meritBtn.onclick=()=>openAdminMeritList(e.id,e.title);
+            adminBox.append(meritBtn);
+
             card.append(adminBox);
           }
 
@@ -623,8 +635,43 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
         $('res-score').textContent=r.score;$('res-correct').textContent=r.correct;$('res-wrong').textContent=r.wrong;$('res-skip').textContent=r.skip;
         $('res-solutions').innerHTML=(r.solutions||[]).map((q,i)=>`<div class="p-4 rounded-xl border text-sm space-y-2 ${q.chosen===q.answer?'bg-emerald-50':'bg-slate-50'}"><p class="font-bold">${i+1}. ${escapeHTML(q.text)}</p><p>আপনার উত্তর: ${q.chosen===null?'উত্তর দেননি':escapeHTML(q.options[q.chosen])}</p><p class="text-emerald-700 font-bold">সঠিক উত্তর: ${escapeHTML(q.options[q.answer])}</p><p class="text-slate-600">ব্যাখ্যা: ${escapeHTML(q.explanation||'ব্যাখ্যা যোগ করা হয়নি।')}</p></div>`).join('');
       }
+            if(!isLocked && r.examId)loadStudentRank(r.examId);
+
       $('result-modal').classList.remove('hidden');
     }
+        async function loadStudentRank(examId){
+      const box=$('student-rank-box'),txt=$('student-rank-text');
+      box.classList.add('hidden');
+      try{
+        const snap=await getDocs(query(collection(db,'attempts'),where('examId','==',examId)));
+        const rows=snap.docs.map(d=>d.data()).sort((a,b)=>b.score-a.score||new Date(a.createdAt)-new Date(b.createdAt));
+        const myIdx=rows.findIndex(r=>r.uid===currentUser?.uid);
+        if(myIdx!==-1){
+          txt.textContent=`🏆 মোট ${rows.length} জনের মধ্যে আপনার অবস্থান: ${myIdx+1}তম`;
+          box.classList.remove('hidden');
+        }
+      }catch{}
+    }
+    window.openAdminMeritList=async(examId,title)=>{
+      if(!isAdmin())return;
+      $('merit-modal-title').textContent=title+' — মেধাতালিকা';
+      const list=$('admin-merit-list');list.innerHTML='<p class="text-center py-6 text-slate-400">মেধাতালিকা লোড হচ্ছে...</p>';
+      $('admin-merit-modal').classList.remove('hidden');
+      try{
+        const snap=await getDocs(query(collection(db,'attempts'),where('examId','==',examId)));
+        const rows=snap.docs.map(d=>d.data()).sort((a,b)=>b.score-a.score||new Date(a.createdAt)-new Date(b.createdAt));
+        if(!rows.length){list.innerHTML='<p class="text-center py-6 text-slate-400">এখনো কেউ এই পরীক্ষায় অংশ নেয়নি।</p>';return;}
+        list.innerHTML=`<p class="font-bold text-slate-600 mb-2">মোট অংশগ্রহণকারী: ${rows.length} জন</p>`+rows.map((r,i)=>`
+          <div class="flex justify-between items-center p-3 rounded-xl border bg-slate-50">
+            <div>
+              <span class="font-bold text-slate-900">#${i+1} ${escapeHTML(r.userName||'শিক্ষার্থী')}</span>
+              <p class="text-[11px] text-slate-500">সঠিক: ${r.correct} · ভুল: ${r.wrong} · স্কিপ: ${r.skip}</p>
+            </div>
+            <strong class="text-sm text-emerald-700">${r.score} / ${r.total}</strong>
+          </div>`).join('');
+      }catch(err){list.innerHTML='<p class="text-red-600">এরর: '+err.message+'</p>';}
+    };
+
     window.filterSolutions=(type)=>{document.querySelectorAll('#res-solutions > div').forEach(c=>{const ok=c.classList.contains('bg-emerald-50'),skip=c.textContent.includes('উত্তর দেননি');c.classList.toggle('hidden',type==='correct'?!ok:type==='wrong'?(ok||skip):false);});};
     async function viewExamResult(examId){
       if(!currentUser){openAuth();return;}
@@ -688,6 +735,18 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
 </div>
 
 
+  <div id="admin-merit-modal" class="hidden fixed inset-0 bg-slate-950/85 z-50 overflow-y-auto p-4">
+    <div class="bg-white rounded-3xl max-w-xl mx-auto p-5 space-y-4 my-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">ADMIN ONLY</span>
+          <h3 id="merit-modal-title" class="font-bold text-base text-slate-900 mt-1">মেধাতালিকা</h3>
+        </div>
+        <button onclick="document.getElementById('admin-merit-modal').classList.add('hidden')" class="px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-bold">বন্ধ করুন ×</button>
+      </div>
+      <div id="admin-merit-list" class="space-y-2 max-h-[65vh] overflow-y-auto text-xs"></div>
+    </div>
+  </div>
 
 
 </body>
