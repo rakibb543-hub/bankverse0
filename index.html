@@ -275,6 +275,12 @@
           <input type="number" min="1" max="300" value="10" aria-label="সময় মিনিট" id="exam-duration" placeholder="সময় (মিনিট) যেমন: 10" class="w-full p-2.5 border rounded-xl text-sm">
           <input type="number" min="0" max="10" aria-label="নেগেটিভ মার্ক" step="0.05" id="exam-negative" placeholder="নেগেটিভ মার্ক (0.25)" value="0.25" class="w-full p-2.5 border rounded-xl text-sm">
         </div>
+                <input type="number" min="0" step="0.5" id="exam-cutmark" placeholder="কাট মার্ক / পাস নম্বর (ঐচ্ছিক, যেমন: 40)" class="w-full p-2.5 border rounded-xl text-sm">
+        <div class="p-3 bg-slate-50 border rounded-xl space-y-2">
+          <p class="text-xs font-bold text-slate-700">এই পরীক্ষায় যেসব বিষয় থাকবে (টিক দিন):</p>
+          <div id="exam-subjects-picker" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+
         <p id="admin-status" role="status" class="text-sm text-emerald-700"></p><div id="questions-builder" class="space-y-3 pt-2"></div>
         <button type="button" onclick="addQuestionField()" class="w-full py-2.5 border-2 border-dashed border-blue-400 text-blue-700 font-bold rounded-xl text-xs">+ আরও ১টি প্রশ্ন যোগ করুন</button>
         <button onclick="publishExam()" class="w-full py-3 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-sm shadow-lg">পরীক্ষা পাবলিশ করুন</button>
@@ -327,6 +333,54 @@
       <p id="history-save-status" class="text-xs text-slate-500" role="status"></p>
            <div id="student-rank-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
         <p class="text-xs font-bold text-emerald-800" id="student-rank-text"></p>
+      </div>
+      <div id="live-marksheet-wrapper" class="hidden space-y-4">
+        <div class="grid grid-cols-2 gap-2 text-center text-xs">
+          <div class="bg-emerald-50/80 border border-emerald-100 p-2.5 rounded-xl">
+            <p class="text-slate-600 font-medium">মোট পরীক্ষার্থী সংখ্যা</p>
+            <strong id="ms-total-users" class="block text-base font-extrabold text-slate-900 mt-1">...</strong>
+          </div>
+          <div class="bg-emerald-50/80 border border-emerald-100 p-2.5 rounded-xl">
+            <p class="text-slate-600 font-medium">উত্তীর্ণ পরীক্ষার্থীর সংখ্যা *</p>
+            <strong id="ms-passed-users" class="block text-base font-extrabold text-emerald-700 mt-1">n/a</strong>
+          </div>
+          <div class="bg-indigo-50/80 border border-indigo-100 p-2.5 rounded-xl">
+            <p class="text-slate-600 font-medium">কাট মার্ক *</p>
+            <strong id="ms-cut-mark" class="block text-base font-extrabold text-slate-900 mt-1">n/a</strong>
+          </div>
+          <div class="bg-indigo-50/80 border border-indigo-100 p-2.5 rounded-xl">
+            <p class="text-slate-600 font-medium">আপনার মার্কস</p>
+            <strong id="ms-my-score" class="block text-base font-extrabold text-blue-700 mt-1">0</strong>
+          </div>
+          <div class="bg-amber-50/80 border border-amber-100 p-2.5 rounded-xl">
+            <p class="text-slate-600 font-medium">আপনার ফলাফল</p>
+            <strong id="ms-my-status" class="block text-base font-extrabold text-slate-900 mt-1">n/a</strong>
+          </div>
+          <div class="bg-emerald-50/80 border border-emerald-100 p-2.5 rounded-xl">
+            <p class="text-slate-600 font-medium">আপনার অবস্থান</p>
+            <strong id="ms-my-rank" class="block text-base font-extrabold text-emerald-800 mt-1">...</strong>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-center font-bold text-sm text-slate-800 flex items-center justify-center gap-1.5">
+            <span class="w-4 h-4 rounded-full border-2 border-slate-800 inline-flex items-center justify-center text-[10px]">✓</span> Mark Sheet
+          </h3>
+          <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-sm">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-200 text-slate-700 font-bold">
+                  <th class="p-3 border-r border-slate-200">বিষয়</th>
+                  <th class="p-3 border-r border-slate-200 text-center">সঠিক</th>
+                  <th class="p-3 border-r border-slate-200 text-center">ভুল</th>
+                  <th class="p-3 text-center">মার্ক</th>
+                </tr>
+              </thead>
+              <tbody id="ms-table-body" class="divide-y divide-slate-200 text-slate-800"></tbody>
+              <tfoot id="ms-table-foot" class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-slate-900"></tfoot>
+            </table>
+          </div>
+        </div>
       </div>
 
  <div id="result-filters" class="flex gap-1.5 text-xs font-bold">
@@ -606,7 +660,9 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
       div.innerHTML = `
         <p class="text-xs font-bold text-slate-600">প্রশ্ন #${qCount}</p>
         <input type="text" placeholder="প্রশ্নটি লিখুন" class="w-full p-2 border rounded-lg text-xs q-text">
-        <div class="grid grid-cols-2 gap-1.5">
+             <select class="w-full p-2 border rounded-lg text-xs q-subj bg-white"></select>
+
+   <div class="grid grid-cols-2 gap-1.5">
           <input type="text" placeholder="অপশন A" class="p-2 border rounded-lg text-xs q-opt0">
           <input type="text" placeholder="অপশন B" class="p-2 border rounded-lg text-xs q-opt1">
           <input type="text" placeholder="অপশন C" class="p-2 border rounded-lg text-xs q-opt2">
@@ -623,29 +679,47 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
       document.getElementById('questions-builder').appendChild(div);
     };
     addQuestionField();
+    window.syncQuestionSubjects = () => {
+      const checked = [...document.querySelectorAll('.exam-subj-chk:checked')].map(c => c.value);
+      const list = checked.length ? checked : subjects;
+      document.querySelectorAll('.q-subj').forEach(sel => {
+        const prev = sel.value;
+        sel.innerHTML = list.map(s => `<option value="${escapeHTML(s)}">বিষয় (উত্তরের জন্য): ${escapeHTML(s)}</option>`).join('');
+        if (list.includes(prev)) sel.value = prev;
+      });
+    };
+    if ($('exam-subjects-picker')) {
+      $('exam-subjects-picker').innerHTML = subjects.map(s => `
+        <label class="inline-flex items-center gap-1.5 bg-white border px-2.5 py-1.5 rounded-lg cursor-pointer">
+          <input type="checkbox" class="exam-subj-chk" value="${escapeHTML(s)}" checked onchange="syncQuestionSubjects()">
+          <span>${escapeHTML(s)}</span>
+        </label>`).join('');
+      syncQuestionSubjects();
+    }
 
 
     window.examKindChanged=()=>{const kind=$('exam-kind').value;$('subject-field').classList.toggle('hidden',kind!=='subject');$('faculty-field').classList.toggle('hidden',kind!=='faculty');$('publish-field').classList.toggle('hidden',kind!=='live');};
     $('exam-subject').innerHTML=subjects.map(s=>`<option>${s}</option>`).join('');
     $('sheet-category').innerHTML=subjects.map(s=>`<option>${s}</option>`).join('');
     const tomorrow=new Date(Date.now()+86400000);$('exam-publish').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16);
-    window.publishExam=async()=>{
+        window.publishExam=async()=>{
       if(!isAdmin())return;
       const status=$('admin-status');status.textContent='পাবলিশ হচ্ছে...';
       try{
         let questions;
         const file=$('question-upload').files[0];
         if(file){if(file.size>2000000)throw new Error('ফাইল ২ MB এর মধ্যে দিন।');questions=JSON.parse(await file.text());}
-        else questions=[...document.querySelectorAll('.q-block')].map(b=>({text:b.querySelector('.q-text').value.trim(),options:[0,1,2,3].map(i=>b.querySelector('.q-opt'+i).value.trim()),answer:Number(b.querySelector('.q-ans').value),explanation:b.querySelector('.q-exp').value.trim()}));
+        else questions=[...document.querySelectorAll('.q-block')].map(b=>({subject:b.querySelector('.q-subj')?.value||'General',text:b.querySelector('.q-text').value.trim(),options:[0,1,2,3].map(i=>b.querySelector('.q-opt'+i).value.trim()),answer:Number(b.querySelector('.q-ans').value),explanation:b.querySelector('.q-exp').value.trim()}));
         const kind=$('exam-kind').value;
-                const pkgId = $('exam-package') ? $('exam-package').value : 'free';
-        const body={title:$('exam-title').value.trim(),duration:Number($('exam-duration').value),negative:Number($('exam-negative').value),kind,category:kind==='subject'?$('exam-subject').value:kind==='faculty'?$('exam-faculty').value.trim():'Live',packageId:pkgId,questions};
-
+        const selectedSubjects=[...document.querySelectorAll('.exam-subj-chk:checked')].map(c=>c.value);
+        const cutMarkVal=$('exam-cutmark')?.value ? Number($('exam-cutmark').value) : null;
+        const body={title:$('exam-title').value.trim(),duration:Number($('exam-duration').value),negative:Number($('exam-negative').value),cutMark:cutMarkVal,selectedSubjects,kind,category:kind==='subject'?$('exam-subject').value:kind==='faculty'?$('exam-faculty').value.trim():'Live',questions};
         if(kind==='live')body.publishAt=new Date($('exam-publish').value).toISOString();
-                await addDoc(collection(db,'exams'),{...body,total:questions.length,published:kind!=='live',createdAt:new Date().toISOString()});
-status.textContent='পরীক্ষা পাবলিশ হয়েছে।';$('exam-title').value='';$('question-upload').value='';$('questions-builder').innerHTML='';qCount=0;addQuestionField();await loadCatalog();
+        await addDoc(collection(db,'exams'),{...body,total:questions.length,published:kind!=='live',createdAt:new Date().toISOString()});
+        status.textContent='পরীক্ষা পাবলিশ হয়েছে।';$('exam-title').value='';$('question-upload').value='';$('questions-builder').innerHTML='';qCount=0;addQuestionField();if(window.syncQuestionSubjects)syncQuestionSubjects();await loadCatalog();
       }catch(e){status.textContent=e.message;}
     };
+
         async function startExam(id){
       if(!currentUser){pendingExam=id;openAuth();return;}
       try{
@@ -698,8 +772,10 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
         $('exam-room').classList.add('hidden');renderResult({id:ref.id,...attemptData},sitting);currentExam=null;
       }catch(e){if(owner===currentUser){submitting=false;alert('সাবমিট হয়নি: '+e.message);}}
     };
-    function renderResult(r,examObj){
-          if($('student-rank-box'))$('student-rank-box').classList.add('hidden');
+        function renderResult(r,examObj){
+      if($('student-rank-box'))$('student-rank-box').classList.add('hidden');
+      const msWrap=$('live-marksheet-wrapper');
+      if(msWrap)msWrap.classList.add('hidden');
 
       const isLocked=examObj && examObj.kind==='live' && !examObj.published && +new Date(examObj.publishAt)>Date.now();
       const heading=$('res-score').closest('.text-center');heading.classList.toggle('hidden',isLocked);
@@ -708,26 +784,182 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
       if(isLocked){$('history-save-status').textContent='আপনার উত্তরপত্র জমা হয়েছে! নির্ধারিত সময়ে ফলাফল ও সমাধান প্রকাশিত হবে। ফল প্রকাশ: '+date(examObj.publishAt);}
       else{
         $('res-score').textContent=r.score;$('res-correct').textContent=r.correct;$('res-wrong').textContent=r.wrong;$('res-skip').textContent=r.skip;
-        $('res-solutions').innerHTML=(r.solutions||[]).map((q,i)=>`<div class="p-4 rounded-xl border text-sm space-y-2 ${q.chosen===q.answer?'bg-emerald-50':'bg-slate-50'}"><p class="font-bold">${i+1}. ${escapeHTML(q.text)}</p><p>আপনার উত্তর: ${q.chosen===null?'উত্তর দেননি':escapeHTML(q.options[q.chosen])}</p><p class="text-emerald-700 font-bold">সঠিক উত্তর: ${escapeHTML(q.options[q.answer])}</p><p class="text-slate-600">ব্যাখ্যা: ${escapeHTML(q.explanation||'ব্যাখ্যা যোগ করা হয়নি।')}</p></div>`).join('');
-      }
-            if(!isLocked && r.examId)loadStudentRank(r.examId);
+        
+        // ১. বিষয়ভিত্তিক Mark Sheet টেবিল তৈরি
+        if(msWrap && r.solutions?.length){
+          const neg = Number(examObj?.negative ?? 0.25);
+          const subjMap = {};
+          (examObj?.selectedSubjects || []).forEach(s => { subjMap[s] = { correct: 0, wrong: 0 }; });
 
+          r.solutions.forEach(q => {
+            const s = q.subject || examObj?.category || 'General';
+            if(!subjMap[s]) subjMap[s] = { correct: 0, wrong: 0 };
+            if(q.chosen !== null && q.chosen !== undefined){
+              if(q.chosen === q.answer) subjMap[s].correct++;
+              else subjMap[s].wrong++;
+            }
+          });
+
+          let totC = 0, totW = 0, totM = 0;
+          $('ms-table-body').innerHTML = Object.entries(subjMap).map(([subj, d]) => {
+            const mark = Number((d.correct - (d.wrong * neg)).toFixed(2));
+            totC += d.correct; totW += d.wrong; totM += mark;
+            return `<tr>
+              <td class="p-3 border-r border-slate-200 font-medium">${escapeHTML(subj)}</td>
+              <td class="p-3 border-r border-slate-200 text-center">${d.correct}</td>
+              <td class="p-3 border-r border-slate-200 text-center">${d.wrong}</td>
+              <td class="p-3 text-center font-bold">${mark}</td>
+            </tr>`;
+          }).join('');
+
+          $('ms-table-foot').innerHTML = `<tr>
+            <td class="p-3 border-r border-slate-200">মোট</td>
+            <td class="p-3 border-r border-slate-200 text-center">${totC}</td>
+            <td class="p-3 border-r border-slate-200 text-center">${totW}</td>
+            <td class="p-3 text-center">${Number(totM.toFixed(2))}</td>
+          </tr>`;
+
+          $('ms-my-score').textContent = r.score;
+          const cut = examObj?.cutMark;
+          $('ms-cut-mark').textContent = (cut !== null && cut !== undefined) ? cut : 'n/a';
+          if(cut !== null && cut !== undefined){
+            const passed = Number(r.score) >= Number(cut);
+            $('ms-my-status').textContent = passed ? 'Passed ✓' : 'Failed';
+            $('ms-my-status').className = `block text-base font-extrabold mt-1 ${passed ? 'text-emerald-700' : 'text-red-600'}`;
+          } else {
+            $('ms-my-status').textContent = 'n/a';
+            $('ms-my-status').className = 'block text-base font-extrabold text-slate-900 mt-1';
+          }
+          msWrap.classList.remove('hidden');
+        }
+
+        // ২. ছবির মতো Answer Sheet ও Subject Filter লোড করা
+        renderAnswerSheetCards(r.solutions, examObj);
+      }
+      if(!isLocked && r.examId)loadStudentRank(r.examId, examObj);
       $('result-modal').classList.remove('hidden');
     }
-            async function loadStudentRank(examId){
-      const box=$('student-rank-box'),txt=$('student-rank-text');
-      if(!box||!txt)return;
-      box.classList.add('hidden');
+
+    async function loadStudentRank(examId, examObj){
       try{
         const snap=await getDocs(query(collection(db,'attempts'),where('examId','==',examId)));
         const rows=snap.docs.map(d=>d.data()).sort((a,b)=>Number(b.score)-Number(a.score)||new Date(a.createdAt)-new Date(b.createdAt));
         const myIdx=rows.findIndex(r=>r.uid===currentUser?.uid);
-        if(myIdx!==-1){
-          txt.textContent=`🏆 এই পরীক্ষায় মোট ${rows.length} জনের মধ্যে আপনার অবস্থান: ${myIdx+1}তম`;
-          box.classList.remove('hidden');
+        if($('ms-total-users')) $('ms-total-users').textContent = rows.length;
+        if($('ms-my-rank')) $('ms-my-rank').textContent = myIdx !== -1 ? `${myIdx+1}` : 'n/a';
+        const cut = examObj?.cutMark;
+        if($('ms-passed-users')){
+          $('ms-passed-users').textContent = (cut !== null && cut !== undefined) ? rows.filter(r=>Number(r.score)>=Number(cut)).length : 'n/a';
         }
       }catch{}
     }
+
+    let currentAnsSolutions = [];
+    let currentAnsSubject = 'ALL';
+    let currentExamSubjectsList = [];
+
+    window.openSubjectSheet = () => {
+      const list = ['ALL', ...currentExamSubjectsList];
+      $('subject-sheet-options').innerHTML = list.map(sub => {
+        const label = sub === 'ALL' ? 'সকল বিষয়' : sub;
+        const checked = currentAnsSubject === sub;
+        return `
+          <button type="button" onclick="selectAnswerSubject('${escapeHTML(sub)}')" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-[#f5f7f3] text-left">
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${checked ? 'border-[#167460]' : 'border-slate-400'}">
+              ${checked ? '<span class="w-2.5 h-2.5 rounded-full bg-[#167460]"></span>' : ''}
+            </span>
+            <span class="text-sm ${checked ? 'font-bold text-[#123e36]' : 'text-slate-700'}">${escapeHTML(label)}</span>
+          </button>`;
+      }).join('');
+      $('subject-bottom-sheet').classList.remove('hidden');
+    };
+
+    window.closeSubjectSheet = () => $('subject-bottom-sheet').classList.add('hidden');
+
+    window.selectAnswerSubject = (sub) => {
+      currentAnsSubject = sub;
+      $('selected-ans-subject-label').textContent = sub === 'ALL' ? 'সকল বিষয়' : sub;
+      closeSubjectSheet();
+      applyAnswerSheetFilters();
+    };
+
+    window.updateReadBadge = () => {
+      const allChks = document.querySelectorAll('.q-read-chk');
+      const done = document.querySelectorAll('.q-read-chk:checked').length;
+      if ($('read-progress-badge')) $('read-progress-badge').textContent = `${done}/${allChks.length} Read`;
+    };
+
+    window.markAllAsRead = () => {
+      document.querySelectorAll('.q-read-chk').forEach(chk => {
+        chk.checked = true;
+        chk.closest('.ans-card')?.classList.add('opacity-75');
+      });
+      updateReadBadge();
+    };
+
+    window.applyAnswerSheetFilters = () => {
+      const status = $('ans-status-filter')?.value || 'all';
+      document.querySelectorAll('#res-solutions .ans-card').forEach(card => {
+        const qSub = card.dataset.subject;
+        const qStatus = card.dataset.status;
+        const matchSub = (currentAnsSubject === 'ALL' || qSub === currentAnsSubject);
+        const matchStatus = (status === 'all' || qStatus === status);
+        card.classList.toggle('hidden', !(matchSub && matchStatus));
+      });
+    };
+
+    function renderAnswerSheetCards(solutions, examObj) {
+      currentAnsSolutions = solutions || [];
+      currentAnsSubject = 'ALL';
+      if ($('selected-ans-subject-label')) $('selected-ans-subject-label').textContent = 'সকল বিষয়';
+      if ($('ans-status-filter')) $('ans-status-filter').value = 'all';
+
+      const fromExam = examObj?.selectedSubjects || [];
+      const fromQs = [...new Set(currentAnsSolutions.map(q => q.subject).filter(Boolean))];
+      currentExamSubjectsList = [...new Set([...fromExam, ...fromQs])];
+
+      const bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+      const toBn = n => String(n).replace(/\d/g, d => bnDigits[d]);
+      const optLetters = ['ক', 'খ', 'গ', 'ঘ'];
+
+      $('res-solutions').innerHTML = currentAnsSolutions.map((q, i) => {
+        const isCorrect = q.chosen === q.answer;
+        const isSkip = q.chosen === null || q.chosen === undefined;
+        const status = isSkip ? 'skip' : (isCorrect ? 'correct' : 'wrong');
+        const subj = q.subject || examObj?.category || 'General';
+
+        const optionsHtml = (q.options || []).map((opt, idx) => {
+          let rowStyle = 'border-slate-200 bg-white text-slate-700';
+          let circleStyle = 'border-slate-400 text-slate-600';
+          let badge = '';
+
+          if (idx === q.answer) {
+            rowStyle = 'border-emerald-500 bg-[#edf4e9] text-[#123e36] font-bold';
+            circleStyle = 'border-[#167460] bg-[#167460] text-white';
+            badge = '<span class="ml-auto text-[10px] font-bold text-[#167460]">✓ সঠিক</span>';
+          } else if (idx === q.chosen && !isCorrect) {
+            rowStyle = 'border-red-400 bg-red-50 text-red-800 font-bold';
+            circleStyle = 'border-red-600 bg-red-600 text-white';
+            badge = '<span class="ml-auto text-[10px] font-bold text-red-600">✗ আপনার উত্তর</span>';
+          }
+
+          return `
+            <div class="flex items-center gap-2.5 p-2.5 rounded-xl border text-xs ${rowStyle}">
+              <span class="w-6 h-6 rounded-full border flex items-center justify-center text-[11px] font-bold flex-shrink-0 ${circleStyle}">${optLetters[idx]}</span>
+              <span class="flex-1">${escapeHTML(opt)}</span>
+              ${badge}
+            </div>`;
+        }).join('');
+
+        return `
+          <div class="ans-card p-4 rounded-2xl border border-[#e0e7dd] bg-white space-y-3 shadow-sm transition" data-subject="${escapeHTML(subj)}" data-status="${status}">
+            <div class="flex items-start justify-between gap-2">
+              <p class="font-bold text-sm text-[#193c35] leading-relaxed">${toBn(i + 1)}) ${escapeHTML(q.text)}</p>
+              <input type="checkbox" onchange="this.closest('.ans-card').classList.toggle('opacity-75', this.checked); updateReadBadge();" title="Mark as read" class="q-read-chk w-4 h-4 mt-1 accent-[#167460] cursor-pointer flex-shrink-0">
+            </div>
+            <div class="space-y-1.5">${optionsHtml}</div>
+            <div class="p-2.5 rounded-xl bg-[#f5f7f3] border border-[#e5ebe3] text-xs text-slate-600 leading-relaxed">
+
 
             let allUsersCache = [];
     window.renderUsersList = (showAll = false) => {
