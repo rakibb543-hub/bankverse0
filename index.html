@@ -219,6 +219,29 @@
         <button id="notice-save" type="submit" class="w-full py-3 bg-emerald-700 text-white font-bold rounded-xl text-sm">নোটিশ আপডেট করুন</button>
         <p id="notice-status" class="text-xs text-slate-500" role="status"></p>
       </form>
+      <!-- পেমেন্ট রিকোয়েস্ট অ্যাপ্রুভাল -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-amber-200 space-y-3">
+        <div class="flex justify-between items-center border-b pb-2">
+          <h3 class="font-bold text-amber-800 text-sm">পেইড কোর্স পেমেন্ট রিকোয়েস্ট</h3>
+          <button type="button" onclick="loadAdminPurchases()" class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">রিফ্রেশ</button>
+        </div>
+        <div id="admin-purchases-list" class="space-y-2 max-h-64 overflow-y-auto text-xs">
+          <p class="text-slate-400">লোড হচ্ছে...</p>
+        </div>
+      </div>
+
+      <!-- নতুন Exam Package তৈরি -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন মডেল টেস্ট প্যাকেজ তৈরি করুন</h3>
+        <input type="text" id="pkg-title" placeholder="প্যাকেজের নাম (যেমন: Officer General 6 Model Tests)" class="w-full p-2.5 border rounded-xl text-sm">
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" id="pkg-count" placeholder="মোট পরীক্ষা (যেমন: 6)" class="w-full p-2.5 border rounded-xl text-sm">
+          <input type="number" id="pkg-price" placeholder="মূল্য টাকায় (যেমন: 99)" class="w-full p-2.5 border rounded-xl text-sm">
+        </div>
+        <input type="text" id="pkg-desc" placeholder="সংক্ষিপ্ত বিবরণ (যেমন: ব্যাখ্যাসহ সমাধান ও মেধাতালিকা)" class="w-full p-2.5 border rounded-xl text-sm">
+        <button type="button" onclick="createPackage()" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm shadow">প্যাকেজ তৈরি করুন</button>
+        <div id="admin-packages-list" class="space-y-1.5 pt-2 text-xs"></div>
+      </div>
 
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
         <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন PDF শিট যোগ করুন</h3>
@@ -241,7 +264,13 @@
         <label id="faculty-field" class="hidden block text-xs font-bold">ফ্যাকাল্টি নির্বাচন করুন বা নতুন নাম লিখুন<input id="exam-faculty" list="faculty-names" placeholder="যেমন: IBA" class="block w-full p-3 border rounded-xl"><datalist id="faculty-names"></datalist></label>
         <label id="publish-field" class="block text-xs font-bold">ফল প্রকাশের তারিখ ও সময় (আপনার স্থানীয় সময়)<input type="datetime-local" id="exam-publish" class="block w-full p-3 border rounded-xl"><span class="block text-slate-500 mt-2">লাইভ পরীক্ষা এখন থেকে এই সময় পর্যন্ত খোলা থাকবে। ডিফল্ট সময় ২৪ ঘণ্টা পরে।</span></label>
         <label class="block text-xs font-bold">প্রশ্নের JSON ফাইল আপলোড (ঐচ্ছিক)<input type="file" accept=".json,application/json" id="question-upload" class="block mt-2 w-full"></label><p class="text-xs text-slate-500">ফরম্যাট: [{"text":"প্রশ্ন", "options":["A","B","C","D"], "answer":0, "explanation":"ব্যাখ্যা"}] — answer হবে 0–3। অথবা নিচে প্রশ্ন লিখুন।</p>
-        <input type="text" id="exam-title" aria-label="পরীক্ষার নাম" placeholder="পরীক্ষার নাম (যেমন: Combined SO Model Test 01)" class="w-full p-2.5 border rounded-xl text-sm">
+               <label class="block text-xs font-bold text-amber-800">অ্যাক্সেস ধরন (ফ্রি নাকি প্যাকেজ?)
+          <select id="exam-package" class="block w-full p-2.5 mt-1 border border-amber-300 rounded-xl bg-amber-50/40 text-sm">
+            <option value="free">Free (সব শিক্ষার্থীর জন্য ফ্রি)</option>
+          </select>
+        </label>
+
+ <input type="text" id="exam-title" aria-label="পরীক্ষার নাম" placeholder="পরীক্ষার নাম (যেমন: Combined SO Model Test 01)" class="w-full p-2.5 border rounded-xl text-sm">
         <div class="grid grid-cols-2 gap-2">
           <input type="number" min="1" max="300" value="10" aria-label="সময় মিনিট" id="exam-duration" placeholder="সময় (মিনিট) যেমন: 10" class="w-full p-2.5 border rounded-xl text-sm">
           <input type="number" min="0" max="10" aria-label="নেগেটিভ মার্ক" step="0.05" id="exam-negative" placeholder="নেগেটিভ মার্ক (0.25)" value="0.25" class="w-full p-2.5 border rounded-xl text-sm">
@@ -332,7 +361,9 @@
     const db = getFirestore(app);
 
     let authMode='login', currentUser=null, currentExam=null, userAnswers={}, timerInterval, submitting=false, pendingExam=null;
-    let catalog=[], allSheets=[], legacySheets=[], legacyExams=[], activeSheetCategory='All';
+        let catalog=[], allSheets=[], legacySheets=[], legacyExams=[], activeSheetCategory='All';
+    let allPackages=[], myPurchases=[], activeBuyPkg=null;
+
     const subjects=['Bangla','English','Math','GK','Finance','ICT','Analytical Ability'];
     const facultyDefaults=['IBA','FBS','BIBM','Arts Faculty','Social Science'];
     const selected={subject:'All',faculty:'All'};
@@ -429,7 +460,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('user-greeting').textContent=user?(user.displayName||user.email):'আপনার প্রস্তুতি, আপনার গতিতে';
             loadCatalog();loadNotice();loadLegacySheets();
 
-      if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}       else { loadLegacyExams(); loadTotalUsers(); }
+            if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}
+      else { loadLegacyExams(); loadTotalUsers(); loadAdminPurchases(); }
+      loadPackagesAndPurchases();
+
 
       if(!user){switchTab('exams');renderCatalog();applySheetFilters();}
       else{
@@ -467,8 +501,28 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         for(const e of list){
           const ended=e.kind==='live'&&(e.published||+new Date(e.publishAt)<=Date.now());
           const card=document.createElement('article');card.className='content-card flex-wrap';
-          card.innerHTML=`<div class="card-copy"><p class="card-kicker">${escapeHTML(kind==='live'?(ended?'RESULT PUBLISHED':'LIVE EXAM'):e.category)}</p><h4 class="font-bold mt-1">${escapeHTML(e.title)}</h4><p class="text-xs text-slate-500 mt-2">${e.total} প্রশ্ন · ${e.duration} মিনিট · নেগেটিভ ${e.negative}</p>${kind==='live'?`<p class="text-xs text-emerald-700 mt-2">ফল প্রকাশ: ${escapeHTML(date(e.publishAt))}</p>`:''}</div><button class="start-btn card-action">${ended?'ফলাফল দেখুন':'পরীক্ষা দিন'}</button>`;
-          card.querySelector('.start-btn').onclick=()=>ended?viewExamResult(e.id):startExam(e.id);
+                    const pkg = (e.packageId && e.packageId !== 'free') ? allPackages.find(p => p.id === e.packageId) : null;
+          const purchase = pkg ? myPurchases.find(x => x.packageId === pkg.id) : null;
+          const isUnlocked = !pkg || isAdmin() || purchase?.status === 'approved';
+          const isPending = pkg && purchase?.status === 'pending';
+
+          let btnText = ended ? 'ফলাফল দেখুন' : 'পরীক্ষা দিন';
+          let btnStyle = '';
+          if (!isUnlocked) {
+            btnText = isPending ? '⏳ যাচাই চলছে' : `🔒 কিনুন (${pkg.price}৳)`;
+            btnStyle = isPending ? 'background:#fef3c7;color:#92400e;' : 'background:#123e36;color:#ffffff;';
+          }
+
+          card.innerHTML=`<div class="card-copy"><p class="card-kicker">${escapeHTML(kind==='live'?(ended?'RESULT PUBLISHED':'LIVE EXAM'):e.category)} ${pkg ? `· <span class="text-amber-700">📦 ${escapeHTML(pkg.title)}</span>` : ''}</p><h4 class="font-bold mt-1">${escapeHTML(e.title)}</h4><p class="text-xs text-slate-500 mt-2">${e.total} প্রশ্ন · ${e.duration} মিনিট · নেগেটিভ ${e.negative}</p>${kind==='live'?`<p class="text-xs text-emerald-700 mt-2">ফল প্রকাশ: ${escapeHTML(date(e.publishAt))}</p>`:''}</div><button class="start-btn card-action" style="${btnStyle}">${btnText}</button>`;
+          card.querySelector('.start-btn').onclick=()=>{
+            if (!isUnlocked) {
+              if (isPending) { alert('আপনার পেমেন্ট রিকোয়েস্টটি অ্যাপ্রুভালের অপেক্ষায় আছে।'); return; }
+              openBuyModal(pkg);
+              return;
+            }
+            ended ? viewExamResult(e.id) : startExam(e.id);
+          };
+
                     if(isAdmin()){
             const adminBox=document.createElement('div');
             adminBox.className='flex gap-2 w-full mt-2';
@@ -584,7 +638,9 @@ await loadCatalog();}catch(err){alert(err.message);b.disabled=false;}};
         if(file){if(file.size>2000000)throw new Error('ফাইল ২ MB এর মধ্যে দিন।');questions=JSON.parse(await file.text());}
         else questions=[...document.querySelectorAll('.q-block')].map(b=>({text:b.querySelector('.q-text').value.trim(),options:[0,1,2,3].map(i=>b.querySelector('.q-opt'+i).value.trim()),answer:Number(b.querySelector('.q-ans').value),explanation:b.querySelector('.q-exp').value.trim()}));
         const kind=$('exam-kind').value;
-        const body={title:$('exam-title').value.trim(),duration:Number($('exam-duration').value),negative:Number($('exam-negative').value),kind,category:kind==='subject'?$('exam-subject').value:kind==='faculty'?$('exam-faculty').value.trim():'Live',questions};
+                const pkgId = $('exam-package') ? $('exam-package').value : 'free';
+        const body={title:$('exam-title').value.trim(),duration:Number($('exam-duration').value),negative:Number($('exam-negative').value),kind,category:kind==='subject'?$('exam-subject').value:kind==='faculty'?$('exam-faculty').value.trim():'Live',packageId:pkgId,questions};
+
         if(kind==='live')body.publishAt=new Date($('exam-publish').value).toISOString();
                 await addDoc(collection(db,'exams'),{...body,total:questions.length,published:kind!=='live',createdAt:new Date().toISOString()});
 status.textContent='পরীক্ষা পাবলিশ হয়েছে।';$('exam-title').value='';$('question-upload').value='';$('questions-builder').innerHTML='';qCount=0;addQuestionField();await loadCatalog();
@@ -596,6 +652,11 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
         const snap=await getDoc(doc(db,'exams',id));
         if(!snap.exists()){alert('পরীক্ষাটি পাওয়া যায়নি।');return;}
         const e={id:snap.id,...snap.data()};
+                if (e.packageId && e.packageId !== 'free' && !isAdmin()) {
+          const ok = myPurchases.some(x => x.packageId === e.packageId && x.status === 'approved');
+          if (!ok) { const pkg = allPackages.find(p => p.id === e.packageId); if (pkg) openBuyModal(pkg); else alert('এই পরীক্ষাটি পেইড প্যাকেজের অন্তর্ভুক্ত।'); return; }
+        }
+
         const qAtt=await getDocs(query(collection(db,'attempts'),where('uid','==',currentUser.uid),where('examId','==',id)));
         if(!qAtt.empty){const d=qAtt.docs[0];renderResult({id:d.id,...d.data()},e);return;}
         currentExam=e;userAnswers={};submitting=false;
@@ -788,6 +849,120 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
         if(!legacyExams.length)box.textContent='পুরোনো পরীক্ষা পাওয়া যায়নি।';
       }catch{$('legacy-exams').textContent='পুরোনো পরীক্ষা লোড হয়নি।';}
     }
+        // === Exam-wise Package & Payment System ===
+    async function loadPackagesAndPurchases() {
+      try {
+        const pSnap = await getDocs(query(collection(db, 'packages'), orderBy('createdAt', 'desc')));
+        allPackages = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if ($('exam-package')) {
+          $('exam-package').innerHTML = '<option value="free">Free (সব শিক্ষার্থীর জন্য ফ্রি)</option>' +
+            allPackages.map(p => `<option value="${p.id}">📦 ${escapeHTML(p.title)} (${p.price}৳)</option>`).join('');
+        }
+        if ($('admin-packages-list') && isAdmin()) {
+          $('admin-packages-list').innerHTML = allPackages.map(p => `
+            <div class="flex justify-between items-center p-2 bg-slate-50 rounded-lg border">
+              <span><strong>${escapeHTML(p.title)}</strong> (${p.examCount}টি পরীক্ষা · ${p.price}৳)</span>
+              <button type="button" onclick="deletePackage('${p.id}')" class="text-red-600 font-bold px-2">মুছুন</button>
+            </div>`).join('');
+        }
+        if (currentUser) {
+          const purSnap = await getDocs(query(collection(db, 'purchases'), where('uid', '==', currentUser.uid)));
+          myPurchases = purSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+        } else {
+          myPurchases = [];
+        }
+        renderCatalog();
+      } catch (e) { console.log(e); }
+    }
+
+    window.createPackage = async () => {
+      if (!isAdmin()) return;
+      const title = $('pkg-title').value.trim();
+      const examCount = Number($('pkg-count').value);
+      const price = Number($('pkg-price').value);
+      const desc = $('pkg-desc').value.trim();
+      if (!title || !price) { alert('প্যাকেজের নাম ও মূল্য লিখুন।'); return; }
+      try {
+        await addDoc(collection(db, 'packages'), { title, examCount: examCount || 6, price, desc, createdAt: new Date().toISOString() });
+        $('pkg-title').value = ''; $('pkg-count').value = ''; $('pkg-price').value = ''; $('pkg-desc').value = '';
+        alert('প্যাকেজ তৈরি হয়েছে! এখন পরীক্ষা পাবলিশ করার সময় এই প্যাকেজটি সিলেক্ট করতে পারবেন।');
+        await loadPackagesAndPurchases();
+      } catch (e) { alert(e.message); }
+    };
+
+    window.deletePackage = async (id) => {
+      if (!confirm('এই প্যাকেজটি মুছে ফেলতে চান?')) return;
+      await deleteDoc(doc(db, 'packages', id));
+      await loadPackagesAndPurchases();
+    };
+
+    window.openBuyModal = (pkg) => {
+      if (!currentUser) { openAuth(); return; }
+      activeBuyPkg = pkg;
+      $('buy-pkg-title').textContent = pkg.title;
+      $('buy-pkg-desc').textContent = pkg.desc || `এই প্যাকেজে মোট ${pkg.examCount}টি মডেল টেস্ট রয়েছে।`;
+      $('buy-pkg-price').textContent = pkg.price + ' টাকা';
+      $('buy-sender').value = ''; $('buy-trx').value = '';
+      $('buy-modal').classList.remove('hidden');
+    };
+
+    window.submitPurchase = async (e) => {
+      e.preventDefault();
+      if (!currentUser || !activeBuyPkg) return;
+      const btn = $('buy-submit-btn'); btn.disabled = true; btn.textContent = 'সাবমিট হচ্ছে...';
+      try {
+        await addDoc(collection(db, 'purchases'), {
+          uid: currentUser.uid,
+          userName: currentUser.displayName || currentUser.email.split('@')[0],
+          userEmail: currentUser.email,
+          packageId: activeBuyPkg.id,
+          packageTitle: activeBuyPkg.title,
+          price: activeBuyPkg.price,
+          method: $('buy-method').value,
+          senderNumber: $('buy-sender').value.trim(),
+          trxId: $('buy-trx').value.trim().toUpperCase(),
+          status: 'pending',
+          createdAt: new Date().toISOString()
+        });
+        $('buy-modal').classList.add('hidden');
+        alert('আপনার পেমেন্ট তথ্য জমা হয়েছে! যাচাই শেষে প্যাকেজটি আনলক হয়ে যাবে।');
+        await loadPackagesAndPurchases();
+      } catch (err) { alert('ত্রুটি: ' + err.message); }
+      finally { btn.disabled = false; btn.textContent = 'পেমেন্ট তথ্য সাবমিট করুন'; }
+    };
+
+    window.loadAdminPurchases = async () => {
+      if (!isAdmin()) return;
+      const box = $('admin-purchases-list');
+      try {
+        const snap = await getDocs(query(collection(db, 'purchases'), orderBy('createdAt', 'desc')));
+        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!rows.length) { box.innerHTML = '<p class="text-slate-400">কোনো পেমেন্ট রিকোয়েস্ট নেই।</p>'; return; }
+        box.innerHTML = rows.map(r => `
+          <div class="p-3 rounded-xl border ${r.status === 'pending' ? 'bg-amber-50 border-amber-200' : 'bg-slate-50'} space-y-1">
+            <div class="flex justify-between items-start">
+              <div>
+                <strong class="text-slate-900">${escapeHTML(r.userName)}</strong> <span class="text-slate-500">(${escapeHTML(r.userEmail)})</span>
+                <p class="font-bold text-emerald-800">📦 ${escapeHTML(r.packageTitle)} — ${r.price}৳</p>
+                <p class="font-mono text-[11px] text-slate-700">${escapeHTML(r.method)}: <strong>${escapeHTML(r.senderNumber)}</strong> | TrxID: <strong>${escapeHTML(r.trxId)}</strong></p>
+              </div>
+              ${r.status === 'pending'
+                ? `<button type="button" onclick="approvePurchase('${r.id}')" class="px-3 py-1.5 bg-emerald-700 text-white font-bold rounded-lg text-xs">Approve</button>`
+                : `<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">Approved ✓</span>`}
+            </div>
+          </div>`).join('');
+      } catch (e) { box.innerHTML = '<p class="text-red-600">' + e.message + '</p>'; }
+    };
+
+    window.approvePurchase = async (id) => {
+      if (!isAdmin()) return;
+      try {
+        await updateDoc(doc(db, 'purchases', id), { status: 'approved', approvedAt: new Date().toISOString() });
+        alert('প্যাকেজটি আনলক করে দেওয়া হয়েছে!');
+        await loadAdminPurchases();
+      } catch (e) { alert(e.message); }
+    };
+
     loadCatalog();loadNotice();loadLegacySheets();
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
@@ -811,6 +986,40 @@ status.textContent='পরীক্ষা পাবলিশ হয়েছে।'
         <button onclick="document.getElementById('admin-merit-modal').classList.add('hidden')" class="px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-bold">বন্ধ করুন ×</button>
       </div>
       <div id="admin-merit-list" class="space-y-2 max-h-[65vh] overflow-y-auto text-xs"></div>
+    </div>
+  </div>
+  <!-- প্যাকেজ কেনার পেমেন্ট মডাল -->
+  <div id="buy-modal" class="hidden fixed inset-0 bg-slate-950/85 z-50 overflow-y-auto p-4 flex items-center justify-center">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto">
+      <div class="flex justify-between items-center border-b pb-3">
+        <span class="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full">মডেল টেস্ট প্যাকেজ</span>
+        <button onclick="document.getElementById('buy-modal').classList.add('hidden')" class="text-xs font-bold bg-slate-100 px-3 py-1.5 rounded-xl">বন্ধ করুন ×</button>
+      </div>
+      <div>
+        <h3 id="buy-pkg-title" class="text-lg font-bold text-slate-900"></h3>
+        <p id="buy-pkg-desc" class="text-xs text-slate-500 mt-1"></p>
+        <div class="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex justify-between items-center">
+          <span class="text-xs font-bold text-emerald-900">পরিশোধযোগ্য মূল্য:</span>
+          <strong id="buy-pkg-price" class="text-xl font-extrabold text-emerald-700"></strong>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-3.5 rounded-2xl border text-xs space-y-1.5 leading-relaxed">
+        <p class="font-bold text-slate-800">পেমেন্ট করার নিয়ম (Send Money):</p>
+        <p>• <strong>bKash (Personal):012325</strong> <span class="font-mono font-bold text-pink-600 select-all">017XXXXXXXX</span></p>
+        <p>• <strong>Nagad (Personal):272627</strong> <span class="font-mono font-bold text-orange-600 select-all">017XXXXXXXX</span></p>
+        <p class="text-[11px] text-slate-500 pt-1">উপরের নম্বরে Send Money করে নিচে আপনার নম্বর ও Transaction ID (TrxID) লিখে সাবমিট করুন।</p>
+      </div>
+
+      <form onsubmit="submitPurchase(event)" class="space-y-3">
+        <select id="buy-method" class="w-full p-3 border rounded-xl text-sm bg-white">
+          <option value="bKash">bKash (বিকাশ)</option>
+          <option value="Nagad">Nagad (নগদ)</option>
+        </select>
+        <input type="tel" id="buy-sender" required placeholder="যে নম্বর থেকে টাকা পাঠিয়েছেন (01XXXXXXXXX)" class="w-full p-3 border rounded-xl text-sm">
+        <input type="text" id="buy-trx" required placeholder="Transaction ID (যেমন: B7X92K4L)" class="w-full p-3 border rounded-xl text-sm uppercase">
+        <button type="submit" id="buy-submit-btn" class="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-sm shadow-lg">পেমেন্ট তথ্য সাবমিট করুন</button>
+      </form>
     </div>
   </div>
 
