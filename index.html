@@ -496,7 +496,7 @@
       $('stat-sheets').textContent=combined.length;
        $('sheets-list').innerHTML=list.map(s=>`<article class="content-card justify-between flex-wrap"><div class="card-copy"><p class="card-kicker">${escapeHTML(s.category)}</p><h4 class="font-bold mt-1">${escapeHTML(s.title)}</h4></div><div class="flex items-center gap-2"><a class="card-action" href="${safeSheetURL(s.url)}" target="_blank" rel="noopener noreferrer">PDF দেখুন ↗</a>${isAdmin()&&s.id?`<button onclick="deleteSheet('${s.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>`:''}</div></article>`).join('')||'<div class="empty-state">কোনো শিট পাওয়া যায়নি।</div>';
     };
-    window.deleteSheet=async(id)=>{if(!confirm('এই শিটটি ডিলিট করতে চান?'))return;try{await deleteDoc(doc(db,'sheets',id));await loadLegacySheets();await loadCatalog();}catch(e){alert('ডিলিট হয়নি: '+e.message);}
+    window.deleteSheet=async(id)=>{if(!confirm('এই শিটটি ডিলিট করতে চান?'))return;try{await deleteDoc(doc(db,'sheets',id));await loadLegacySheets();await loadCatalog();}catch(e){alert('ডিলিট হয়নি: '+e.message);} };
 
    
     window.filterSheets=cat=>{activeSheetCategory=cat;document.querySelectorAll('.sheet-filter').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===cat)));applySheetFilters();};
@@ -557,12 +557,17 @@
         if(e.submitted){await showAttempt(e.attemptId);return;}
         currentExam=e;userAnswers={};submitting=false;
         $('active-exam-title').textContent=e.title;$('active-exam-meta').textContent=`প্রশ্ন ${e.questions.length}টি · নেগেটিভ ${e.negative}`;
-        const container=$('exam-questions-container');container.innerHTML='';
+                const container=$('exam-questions-container');container.innerHTML='';
+        const palette=$('question-palette');palette.innerHTML='';
+        const updateTracker=()=>{const a=Object.keys(userAnswers).length;$('ans-count').textContent=a;$('rem-count').textContent=e.questions.length-a;};
+        updateTracker();
         e.questions.forEach((q,i)=>{
-          const card=document.createElement('article');card.className='bg-white p-4 rounded-2xl border space-y-3';
+          const pBtn=document.createElement('button');pBtn.id='pal-'+i;pBtn.className='w-7 h-7 rounded-lg border text-xs font-bold flex-shrink-0 bg-slate-50 text-slate-600';pBtn.textContent=i+1;pBtn.onclick=()=>document.getElementById('q-card-'+i)?.scrollIntoView({behavior:'smooth',block:'center'});palette.append(pBtn);
+          const card=document.createElement('article');card.id='q-card-'+i;card.className='bg-white p-4 rounded-2xl border space-y-3';
           const title=document.createElement('p');title.className='font-bold text-sm';title.textContent=`${i+1}. ${q.text}`;card.append(title);
-          q.options.forEach((o,j)=>{const b=document.createElement('button');b.className='w-full text-left p-3 rounded-xl border text-sm';b.textContent=`${['ক','খ','গ','ঘ'][j]}) ${o}`;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(submitting)return;userAnswers[i]=j;card.querySelectorAll('button').forEach(x=>{x.style.background='';x.setAttribute('aria-pressed','false');});b.style.background='#d8edb8';b.setAttribute('aria-pressed','true');};card.append(b);});container.append(card);
+          q.options.forEach((o,j)=>{const b=document.createElement('button');b.className='w-full text-left p-3 rounded-xl border text-sm';b.textContent=`${['ক','খ','গ','ঘ'][j]}) ${o}`;b.setAttribute('aria-pressed','false');b.onclick=()=>{if(submitting)return;userAnswers[i]=j;card.querySelectorAll('button').forEach(x=>{x.style.background='';x.setAttribute('aria-pressed','false');});b.style.background='#d8edb8';b.setAttribute('aria-pressed','true');pBtn.style.background='#167460';pBtn.style.color='#fff';updateTracker();};card.append(b);});container.append(card);
         });
+
         $('exam-room').classList.remove('hidden');
         clearInterval(timerInterval);
         const tick=()=>{const seconds=Math.max(0,Math.ceil((+new Date(e.deadline)-Date.now())/1000));$('exam-timer').textContent=String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');if(!seconds)submitExam();};
