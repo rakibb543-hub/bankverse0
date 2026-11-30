@@ -302,7 +302,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-    import { getFirestore, collection, getDocs, query, orderBy, doc, deleteDoc, addDoc, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getFirestore, collection, getDocs, query, orderBy, doc, deleteDoc, addDoc, serverTimestamp, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBP9jJii-I1t2b1Mi2shU18C5f-4OJ6oZE",
@@ -339,7 +339,7 @@
     }
     const post=(path,body={})=>api(path,{method:'POST',body:JSON.stringify(body)});
     function showNotice(message){$('notice-message').textContent=message;$('home-notice').classList.toggle('hidden',!message);}
-        async function loadNotice(){
+            async function loadNotice(){
       try{
         const snap=await getDocs(collection(db,'settings'));
         const n=snap.docs.find(d=>d.id==='notice');
@@ -351,12 +351,12 @@
       event.preventDefault();if(!isAdmin())return;
       $('notice-save').disabled=true;
       try{
-        const {setDoc}=await import("https://gstatic.com");
         const msg=$('admin-notice').value.trim();
         await setDoc(doc(db,'settings','notice'),{message:msg});
         showNotice(msg);$('notice-status').textContent='নোটিশ আপডেট হয়েছে।';
-      }catch(e){$('notice-status').textContent=e.message;}finally{$('notice-save').disabled=false;}
+      }catch(e){$('notice-status').textContent='এরর: '+e.message;}finally{$('notice-save').disabled=false;}
     };
+
 
     let authReturnFocus;
     function openAuth(){authReturnFocus=document.activeElement;$('auth-screen').classList.remove('hidden');$('auth-email').focus();}
@@ -423,7 +423,8 @@
       $('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',!(user?.email===ADMIN_EMAIL&&!user.emailVerified));
       $('header-profile').textContent=user?'প্রোফাইল':'লগইন / প্রোফাইল';$('profile-logout').classList.toggle('hidden',!user);
       $('user-greeting').textContent=user?(user.displayName||user.email):'আপনার প্রস্তুতি, আপনার গতিতে';
-      loadCatalog();loadNotice();if(user)loadLegacySheets();
+            loadCatalog();loadNotice();loadLegacySheets();
+
       if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];} else loadLegacyExams();
       if(!user){switchTab('exams');renderCatalog();applySheetFilters();}
       else{
