@@ -512,7 +512,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getFirestore, collection, getDocs, getDoc, query, orderBy, where, doc, deleteDoc, addDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, getDoc, query, orderBy, where, doc, deleteDoc, addDoc, setDoc, updateDoc } from "https://gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 
     const firebaseConfig = {
@@ -527,7 +527,10 @@
     const ADMIN_EMAIL = "rakibb543@gmail.com";
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
-    const db = getFirestore(app);
+    const db = initializeFirestore(app, {
+  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+});
+
 
     let authMode='login', currentUser=null, currentExam=null, userAnswers={}, timerInterval, submitting=false, pendingExam=null;
         let catalog=[], allSheets=[], legacySheets=[], legacyExams=[], activeSheetCategory='All';
@@ -620,7 +623,7 @@
     window.handleLogout=()=>signOut(auth);
     window.verifyAdminEmail=async()=>{try{if(currentUser?.email===ADMIN_EMAIL){await sendEmailVerification(currentUser);alert('ইমেইলে যাচাই লিংক পাঠানো হয়েছে।');}}catch(e){alert(e.message);}};
     window.refreshIdentity=async()=>{try{if(!currentUser)return;await reload(currentUser);await currentUser.getIdToken(true);$('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',isAdmin());if(isAdmin()){renderCatalog();loadLegacyExams();}}catch(e){alert(e.message);}};
-    onAuthStateChanged(auth,user=>{
+    onAuthStateChanged(auth, async user => {
             if(user){setDoc(doc(db,'users',user.uid),{uid:user.uid,name:user.displayName||user.email.split('@').at(0),email:user.email,lastLogin:new Date().toISOString()},{merge:true}).catch(()=>{});}
 
 currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
@@ -629,11 +632,16 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',!(user?.email===ADMIN_EMAIL&&!user.emailVerified));
       $('header-profile').textContent=user?'প্রোফাইল':'লগইন / প্রোফাইল';$('profile-logout').classList.toggle('hidden',!user);
       $('user-greeting').textContent=user?(user.displayName||user.email):'আপনার প্রস্তুতি, আপনার গতিতে';
-            loadCatalog();loadNotice();loadLegacySheets();
+                  await Promise.all([
+        loadCatalog(),
+        loadNotice(),
+        loadLegacySheets(),
+        loadPackagesAndPurchases()
+      ]);
 
-            if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}
+      if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}
       else { loadLegacyExams(); loadTotalUsers(); loadAdminPurchases(); }
-      loadPackagesAndPurchases();
+
 
 
           const savedTab = location.hash.replace('#', '') || sessionStorage.getItem('bv_active_tab') || 'exams';
@@ -1028,9 +1036,13 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         async function startExam(id, isPractice = false){
       if(!currentUser){pendingExam=id;openAuth();return;}
       try{
-        const snap=await getDoc(doc(db,'exams',id));
-        if(!snap.exists()){alert('পরীক্ষাটি পাওয়া যায়নি।');return;}
-        const e={id:snap.id,...snap.data()};
+                let e = catalog.find(x => x.id === id);
+        if (!e) {
+          const snap = await getDoc(doc(db, 'exams', id));
+          if (!snap.exists()) { alert('পরীক্ষাটি পাওয়া যায়নি।'); return; }
+          e = { id: snap.id, ...snap.data() };
+        }
+
                 if (e.packageId && e.packageId !== 'free' && !isAdmin()) {
           const ok = myPurchases.some(x => x.packageId === e.packageId && x.status === 'approved');
           if (!ok) { const pkg = allPackages.find(p => p.id === e.packageId); if (pkg) openBuyModal(pkg); else alert('এই পরীক্ষাটি পেইড প্যাকেজের অন্তর্ভুক্ত।'); return; }
@@ -1428,7 +1440,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         } else {
           myPurchases = [];
         }
-        renderCatalog();
+        
       } catch (e) { console.log(e); }
     }
 
@@ -1520,8 +1532,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       } catch (e) { alert(e.message); }
     };
 
-    loadCatalog();loadNotice();loadLegacySheets();
-    setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
+        setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},180000);
 
        // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
     history.replaceState({ tab: 'exams', root: true }, '', location.hash || '#exams');
