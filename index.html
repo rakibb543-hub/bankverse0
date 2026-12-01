@@ -844,7 +844,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     };
 
     addQuestionField();
-        // === এখান থেকে Bulk Import ফাংশন শুরু ===
+                // === এখান থেকে Bulk Import ফাংশন শুরু ===
     window.importBulkQuestions = () => {
       const raw = $('bulk-questions-text').value.trim();
       if (!raw) { alert('আগে প্রশ্নগুলো বক্সে পেস্ট করুন।'); return; }
@@ -854,8 +854,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
       // প্রথম খালি প্রশ্ন বক্স থাকলে সেটি মুছে ফেলা
       const existingBlocks = document.querySelectorAll('.q-block');
-      if (existingBlocks.length === 1 && !existingBlocks.querySelector('.q-text').value.trim()) {
-        existingBlocks.remove();
+      if (existingBlocks.length === 1 && !existingBlocks[0].querySelector('.q-text').value.trim()) {
+        existingBlocks[0].remove();
         qCount = 0;
       }
 
@@ -865,24 +865,24 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
         if (lines.length < 5) return;
 
-        const qText = lines.replace(/^\d+[\.\)]\s*/, '');
+        const qText = lines[0].replace(/^\d+[\.\)]\s*/, '');
         const opts = ['', '', '', ''];
         let ans = 0, exp = '', ref = '';
 
         lines.slice(1).forEach(line => {
-          if (/^(A|ক)[\.\)]\s*/i.test(line)) opts = line.replace(/^(A|ক)[\.\)]\s*/i, '');
-          else if (/^(B|খ)[\.\)]\s*/i.test(line)) opts = line.replace(/^(B|খ)[\.\)]\s*/i, '');
-          else if (/^(C|গ)[\.\)]\s*/i.test(line)) opts = line.replace(/^(C|গ)[\.\)]\s*/i, '');
-          else if (/^(D|ঘ)[\.\)]\s*/i.test(line)) opts = line.replace(/^(D|ঘ)[\.\)]\s*/i, '');
+          if (/^(A|ক)[\.\)]\s*/i.test(line)) opts[0] = line.replace(/^(A|ক)[\.\)]\s*/i, '');
+          else if (/^(B|খ)[\.\)]\s*/i.test(line)) opts[1] = line.replace(/^(B|খ)[\.\)]\s*/i, '');
+          else if (/^(C|গ)[\.\)]\s*/i.test(line)) opts[2] = line.replace(/^(C|গ)[\.\)]\s*/i, '');
+          else if (/^(D|ঘ)[\.\)]\s*/i.test(line)) opts[3] = line.replace(/^(D|ঘ)[\.\)]\s*/i, '');
           else if (/^ANS\s*:/i.test(line)) {
-            const letter = line.split(':').trim().toUpperCase();
+            const letter = (line.split(':')[1] || '').trim().toUpperCase();
             if (ansMap[letter] !== undefined) ans = ansMap[letter];
           }
           else if (/^EXP\s*:/i.test(line)) exp = line.replace(/^EXP\s*:/i, '').trim();
           else if (/^REF\s*:/i.test(line)) ref = line.replace(/^REF\s*:/i, '').trim();
         });
 
-        if (qText && opts && opts) {
+        if (qText && opts[0] && opts[1]) {
           addQuestionField();
           const card = $('questions-builder').lastElementChild;
           card.querySelector('.q-text').value = qText;
@@ -902,6 +902,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       }
     };
     // === এখানে Bulk Import ফাংশন শেষ ===
+
 
 
     window.updateLastQuestionSubject = () => {
