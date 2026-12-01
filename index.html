@@ -512,7 +512,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, GoogleAuthProvider, signInWithPopup, signOut, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, getDoc, query, orderBy, where, doc, deleteDoc, addDoc, setDoc, updateDoc } from "https://gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, getDocs, getDoc, query, orderBy, where, doc, deleteDoc, addDoc, setDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
 
     const firebaseConfig = {
@@ -1440,7 +1440,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         } else {
           myPurchases = [];
         }
-        
+        }
       catch (e) { console.log(e); }
     }
 
