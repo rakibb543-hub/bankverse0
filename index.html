@@ -1093,7 +1093,6 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       try{
         const snap=await getDoc(doc(db,'exams',id));
         if(!snap.exists()){alert('পরীক্ষাটি পাওয়া যায়নি।');return;}
-        const e={id:snap.id,...snap.data()};
                 const e={id:snap.id,...snap.data()};
         e.questions = await getExamQuestions(e);
         if (!e.questions.length) { alert('এই পরীক্ষায় কোনো প্রশ্ন পাওয়া যায়নি।'); return; }
