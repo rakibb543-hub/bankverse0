@@ -242,6 +242,13 @@
         <button type="button" onclick="loadTotalUsers()" class="card-action">রিফ্রেশ ও তালিকা দেখুন</button>
       </div>
       <div id="admin-users-list" class="hidden bg-white p-4 rounded-2xl border space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+<div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 flex items-center justify-between gap-2">
+  <div>
+    <p class="text-xs font-bold text-amber-900">⚡ অ্যাপ স্পিড অপ্টিমাইজ করুন</p>
+    <p class="text-[11px] text-amber-700">পুরোনো পরীক্ষার প্রশ্ন আলাদা কালেকশনে নিন</p>
+  </div>
+  <button type="button" id="migrate-btn" onclick="migrateOldQuestions()" class="px-3 py-2 bg-amber-600 text-white font-bold rounded-xl text-xs whitespace-nowrap">এক ক্লিকে ফাস্ট করুন</button>
+</div>
 
       <form onsubmit="saveNotice(event)" class="bg-white p-5 rounded-2xl border space-y-3">
         <label for="admin-notice" class="block text-sm font-bold">হোম স্ক্রিনের নোটিশ</label>
@@ -1011,10 +1018,12 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             status.textContent = `নতুন সাবটপিকে ${taggedQs.length}টি প্রশ্ন যুক্ত হয়েছে!`;
           }
         } else {
-          if (hasLiveWindow) body.publishAt = new Date($('exam-publish').value).toISOString();
-          await addDoc(collection(db, 'exams'), { ...body, total: questions.length, published: !hasLiveWindow, createdAt: new Date().toISOString() });
+                    if (hasLiveWindow) body.publishAt = new Date($('exam-publish').value).toISOString();
+          const { questions: qsToSave, ...examMeta } = body;
+          const docRef = await addDoc(collection(db, 'exams'), { ...examMeta, total: qsToSave.length, published: !hasLiveWindow, createdAt: new Date().toISOString() });
+          await setDoc(doc(db, 'exam_questions', docRef.id), { questions: qsToSave });
           status.textContent = hasLiveWindow ? 'লাইভ পরীক্ষা হিসেবে পাবলিশ হয়েছে!' : 'পরীক্ষা পাবলিশ হয়েছে!';
-        }
+     }
 
         $('exam-title').value = '';
         if ($('exam-topic')) $('exam-topic').value = '';
@@ -1039,6 +1048,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           const snap = await getDoc(doc(db, 'exams', id));
           if (!snap.exists()) { alert('পরীক্ষাটি পাওয়া যায়নি।'); return; }
           e = { id: snap.id, ...snap.data() };
+        }
+        if (!e.questions || !e.questions.length) {
+          const qSnap = await getDoc(doc(db, 'exam_questions', id));
+          e.questions = qSnap.exists() ? (qSnap.data().questions || []) : [];
         }
 
                 if (e.packageId && e.packageId !== 'free' && !isAdmin()) {
@@ -1319,6 +1332,30 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       }
       box.innerHTML = html;
     };
+window.migrateOldQuestions = async () => {
+  if (!isAdmin()) return;
+  if (!confirm('পুরোনো সব পরীক্ষার প্রশ্ন আলাদা কালেকশনে সরিয়ে অ্যাপ ফাস্ট করতে চান?')) return;
+  const btn = $('migrate-btn');
+  btn.disabled = true; btn.textContent = 'কাজ চলছে...';
+  try {
+    const snap = await getDocs(collection(db, 'exams'));
+    let count = 0;
+    for (const d of snap.docs) {
+      const data = d.data();
+      if (data.questions && data.questions.length > 0) {
+        await setDoc(doc(db, 'exam_questions', d.id), { questions: data.questions });
+        await updateDoc(doc(db, 'exams', d.id), { total: data.questions.length, questions: [] });
+        count++;
+      }
+    }
+    alert(`সফল! মোট ${count}টি পরীক্ষার প্রশ্ন আলাদা করা হয়েছে। এখন অ্যাপ সুপার ফাস্ট চলবে।`);
+    await loadCatalog();
+  } catch (e) {
+    alert('এরর: ' + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = 'এক ক্লিকে ফাস্ট করুন';
+  }
+};
 
     window.loadTotalUsers = async () => {
       if (!isAdmin()) return;
