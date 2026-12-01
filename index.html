@@ -242,13 +242,6 @@
         <button type="button" onclick="loadTotalUsers()" class="card-action">রিফ্রেশ ও তালিকা দেখুন</button>
       </div>
       <div id="admin-users-list" class="hidden bg-white p-4 rounded-2xl border space-y-2 max-h-60 overflow-y-auto text-xs"></div>
-<div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 flex items-center justify-between gap-2">
-  <div>
-    <p class="text-xs font-bold text-amber-900">⚡ অ্যাপ স্পিড অপ্টিমাইজ করুন</p>
-    <p class="text-[11px] text-amber-700">পুরোনো পরীক্ষার প্রশ্ন আলাদা কালেকশনে নিন</p>
-  </div>
-  <button type="button" id="migrate-btn" onclick="migrateOldQuestions()" class="px-3 py-2 bg-amber-600 text-white font-bold rounded-xl text-xs whitespace-nowrap">এক ক্লিকে ফাস্ট করুন</button>
-</div>
 
       <form onsubmit="saveNotice(event)" class="bg-white p-5 rounded-2xl border space-y-3">
         <label for="admin-notice" class="block text-sm font-bold">হোম স্ক্রিনের নোটিশ</label>
@@ -536,7 +529,6 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-
     let authMode='login', currentUser=null, currentExam=null, userAnswers={}, timerInterval, submitting=false, pendingExam=null;
         let catalog=[], allSheets=[], legacySheets=[], legacyExams=[], activeSheetCategory='All';
     let allPackages=[], myPurchases=[], activeBuyPkg=null;
@@ -628,7 +620,7 @@
     window.handleLogout=()=>signOut(auth);
     window.verifyAdminEmail=async()=>{try{if(currentUser?.email===ADMIN_EMAIL){await sendEmailVerification(currentUser);alert('ইমেইলে যাচাই লিংক পাঠানো হয়েছে।');}}catch(e){alert(e.message);}};
     window.refreshIdentity=async()=>{try{if(!currentUser)return;await reload(currentUser);await currentUser.getIdToken(true);$('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',isAdmin());if(isAdmin()){renderCatalog();loadLegacyExams();}}catch(e){alert(e.message);}};
-    onAuthStateChanged(auth, async user => {
+    onAuthStateChanged(auth,user=>{
             if(user){setDoc(doc(db,'users',user.uid),{uid:user.uid,name:user.displayName||user.email.split('@').at(0),email:user.email,lastLogin:new Date().toISOString()},{merge:true}).catch(()=>{});}
 
 currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
@@ -637,16 +629,11 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',!(user?.email===ADMIN_EMAIL&&!user.emailVerified));
       $('header-profile').textContent=user?'প্রোফাইল':'লগইন / প্রোফাইল';$('profile-logout').classList.toggle('hidden',!user);
       $('user-greeting').textContent=user?(user.displayName||user.email):'আপনার প্রস্তুতি, আপনার গতিতে';
-                  await Promise.all([
-        loadCatalog(),
-        loadNotice(),
-        loadLegacySheets(),
-        loadPackagesAndPurchases()
-      ]);
+            loadCatalog();loadNotice();loadLegacySheets();
 
-      if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}
+            if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}
       else { loadLegacyExams(); loadTotalUsers(); loadAdminPurchases(); }
-
+      loadPackagesAndPurchases();
 
 
           const savedTab = location.hash.replace('#', '') || sessionStorage.getItem('bv_active_tab') || 'exams';
@@ -793,13 +780,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     window.filterExams=()=>renderCatalog();
         async function loadCatalog(){
       try{
-        const snap=await getDocs(collection(db,'exams'));
-catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x.questions?.length||0,kind:x.kind||'live',category:x.category||'Live',publishAt:x.publishAt||x.createdAt};});
+        const snap=await getDocs(query(collection(db,'exams'),orderBy('createdAt','desc')));
+        catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x.questions?.length||0,kind:x.kind||'live',category:x.category||'Live',publishAt:x.publishAt||x.createdAt};});
         renderCatalog();applySheetFilters();
-            }catch(e){
-        console.error(e);
-        if($('exams-list')) $('exams-list').innerHTML = `<div class="empty-state text-red-600">লোড এরর: ${escapeHTML(e.message)} <br><button class="card-action mt-2" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>`;
-      }
+      }catch(e){for(const id of ['exams-list','subject-list','faculty-list','sheets-list'])$(id).innerHTML='<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';}
     }
 
     window.reloadCatalog=loadCatalog;
@@ -1021,12 +1005,10 @@ catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x
             status.textContent = `নতুন সাবটপিকে ${taggedQs.length}টি প্রশ্ন যুক্ত হয়েছে!`;
           }
         } else {
-                    if (hasLiveWindow) body.publishAt = new Date($('exam-publish').value).toISOString();
-          const { questions: qsToSave, ...examMeta } = body;
-          const docRef = await addDoc(collection(db, 'exams'), { ...examMeta, total: qsToSave.length, published: !hasLiveWindow, createdAt: new Date().toISOString() });
-          await setDoc(doc(db, 'exam_questions', docRef.id), { questions: qsToSave });
+          if (hasLiveWindow) body.publishAt = new Date($('exam-publish').value).toISOString();
+          await addDoc(collection(db, 'exams'), { ...body, total: questions.length, published: !hasLiveWindow, createdAt: new Date().toISOString() });
           status.textContent = hasLiveWindow ? 'লাইভ পরীক্ষা হিসেবে পাবলিশ হয়েছে!' : 'পরীক্ষা পাবলিশ হয়েছে!';
-     }
+        }
 
         $('exam-title').value = '';
         if ($('exam-topic')) $('exam-topic').value = '';
@@ -1046,17 +1028,9 @@ catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x
         async function startExam(id, isPractice = false){
       if(!currentUser){pendingExam=id;openAuth();return;}
       try{
-                let e = catalog.find(x => x.id === id);
-        if (!e) {
-          const snap = await getDoc(doc(db, 'exams', id));
-          if (!snap.exists()) { alert('পরীক্ষাটি পাওয়া যায়নি।'); return; }
-          e = { id: snap.id, ...snap.data() };
-        }
-        if (!e.questions || !e.questions.length) {
-          const qSnap = await getDoc(doc(db, 'exam_questions', id));
-          e.questions = qSnap.exists() ? (qSnap.data().questions || []) : [];
-        }
-
+        const snap=await getDoc(doc(db,'exams',id));
+        if(!snap.exists()){alert('পরীক্ষাটি পাওয়া যায়নি।');return;}
+        const e={id:snap.id,...snap.data()};
                 if (e.packageId && e.packageId !== 'free' && !isAdmin()) {
           const ok = myPurchases.some(x => x.packageId === e.packageId && x.status === 'approved');
           if (!ok) { const pkg = allPackages.find(p => p.id === e.packageId); if (pkg) openBuyModal(pkg); else alert('এই পরীক্ষাটি পেইড প্যাকেজের অন্তর্ভুক্ত।'); return; }
@@ -1335,30 +1309,6 @@ catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x
       }
       box.innerHTML = html;
     };
-window.migrateOldQuestions = async () => {
-  if (!isAdmin()) return;
-  if (!confirm('পুরোনো সব পরীক্ষার প্রশ্ন আলাদা কালেকশনে সরিয়ে অ্যাপ ফাস্ট করতে চান?')) return;
-  const btn = $('migrate-btn');
-  btn.disabled = true; btn.textContent = 'কাজ চলছে...';
-  try {
-    const snap = await getDocs(collection(db, 'exams'));
-    let count = 0;
-    for (const d of snap.docs) {
-      const data = d.data();
-      if (data.questions && data.questions.length > 0) {
-        await setDoc(doc(db, 'exam_questions', d.id), { questions: data.questions });
-        await updateDoc(doc(db, 'exams', d.id), { total: data.questions.length, questions: [] });
-        count++;
-      }
-    }
-    alert(`সফল! মোট ${count}টি পরীক্ষার প্রশ্ন আলাদা করা হয়েছে। এখন অ্যাপ সুপার ফাস্ট চলবে।`);
-    await loadCatalog();
-  } catch (e) {
-    alert('এরর: ' + e.message);
-  } finally {
-    btn.disabled = false; btn.textContent = 'এক ক্লিকে ফাস্ট করুন';
-  }
-};
 
     window.loadTotalUsers = async () => {
       if (!isAdmin()) return;
@@ -1472,15 +1422,15 @@ window.migrateOldQuestions = async () => {
               <button type="button" onclick="deletePackage('${p.id}')" class="text-red-600 font-bold px-2">মুছুন</button>
             </div>`).join('');
         }
-           if (currentUser) {
+        if (currentUser) {
           const purSnap = await getDocs(query(collection(db, 'purchases'), where('uid', '==', currentUser.uid)));
           myPurchases = purSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         } else {
           myPurchases = [];
         }
+        renderCatalog();
       } catch (e) { console.log(e); }
     }
-
 
     window.createPackage = async () => {
       if (!isAdmin()) return;
@@ -1569,9 +1519,9 @@ window.migrateOldQuestions = async () => {
         await loadAdminPurchases();
       } catch (e) { alert(e.message); }
     };
-    loadCatalog(); loadNotice(); loadLegacySheets();
 
-        setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},180000);
+    loadCatalog();loadNotice();loadLegacySheets();
+    setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
        // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
     history.replaceState({ tab: 'exams', root: true }, '', location.hash || '#exams');
