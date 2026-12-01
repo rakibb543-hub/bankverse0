@@ -1472,15 +1472,15 @@ window.migrateOldQuestions = async () => {
               <button type="button" onclick="deletePackage('${p.id}')" class="text-red-600 font-bold px-2">মুছুন</button>
             </div>`).join('');
         }
-        if (currentUser) {
+           if (currentUser) {
           const purSnap = await getDocs(query(collection(db, 'purchases'), where('uid', '==', currentUser.uid)));
           myPurchases = purSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         } else {
           myPurchases = [];
         }
-        }
-      catch (e) { console.log(e); }
+      } catch (e) { console.log(e); }
     }
+
 
     window.createPackage = async () => {
       if (!isAdmin()) return;
