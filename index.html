@@ -1368,7 +1368,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     }
     window.loadProfile = async () => {
   if (!currentUser) {
-    $('profile-name').textContent = 'আপনার প্রস্তুতির অবস্থা;
+$('profile-name').textContent = 'আপনার প্রস্তুতির অবস্থা';
+
     $('profile-email').textContent = 'পরীক্ষা দিতে লগইন করুন।';
     $('profile-avatar').textContent = 'BV';
     $('profile-history').innerHTML = '<div class="empty-state">পরীক্ষায় অংশ নিলে আপনার ইতিহাস এখানে দেখা যাবে।</div>';
