@@ -796,7 +796,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         const snap=await getDocs(query(collection(db,'exams'),orderBy('createdAt','desc')));
         catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x.questions?.length||0,kind:x.kind||'live',category:x.category||'Live',publishAt:x.publishAt||x.createdAt};});
         renderCatalog();applySheetFilters();
-      }catch(e){for(const id of ['exams-list','subject-list','faculty-list','sheets-list'])$(id).innerHTML='<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';}
+            }catch(e){
+        console.error(e);
+        if($('exams-list')) $('exams-list').innerHTML = `<div class="empty-state text-red-600">লোড এরর: ${escapeHTML(e.message)} <br><button class="card-action mt-2" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>`;
+      }
     }
 
     window.reloadCatalog=loadCatalog;
@@ -1566,6 +1569,7 @@ window.migrateOldQuestions = async () => {
         await loadAdminPurchases();
       } catch (e) { alert(e.message); }
     };
+    loadCatalog(); loadNotice(); loadLegacySheets();
 
         setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},180000);
 
