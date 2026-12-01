@@ -782,8 +782,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       try{
         const snap=await getDocs(query(collection(db,'exams'),orderBy('createdAt','desc')));
         catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x.questions?.length||0,kind:x.kind||'live',category:x.category||'Live',publishAt:x.publishAt||x.createdAt};});
-        renderCatalog();applySheetFilters();
-      }catch(e){for(const id of ['exams-list','subject-list','faculty-list','sheets-list'])$(id).innerHTML='<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';}
+                renderCatalog();applySheetFilters();
+        if(!$('view-profile').classList.contains('hidden') && currentUser) loadProfile();
+      }catch(e){
+for(const id of ['exams-list','subject-list','faculty-list','sheets-list'])$(id).innerHTML='<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';}
     }
 
     window.reloadCatalog=loadCatalog;
@@ -1379,10 +1381,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
   $('profile-name').textContent = owner.displayName || owner.email;
   $('profile-email').textContent = owner.email;
   $('profile-avatar').textContent = Array.from(owner.displayName || owner.email || 'B')[0];
-  $('profile-history').innerHTML = '<div class="skeleton"></div>';
+    $('profile-history').innerHTML = '<div class="skeleton"></div>';
 
   try {
+    if (!catalog.length) await loadCatalog();
     const snap = await getDocs(query(collection(db, 'attempts'), where('uid', '==', owner.uid)));
+
     if (owner !== currentUser) return;
     const history = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
