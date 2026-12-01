@@ -778,15 +778,34 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
 
     window.filterExams=()=>renderCatalog();
-        async function loadCatalog(){
-      try{
-        const snap=await getDocs(query(collection(db,'exams'),orderBy('createdAt','desc')));
-        catalog=snap.docs.map(d=>{const x=d.data();return {id:d.id,...x,total:x.total||x.questions?.length||0,kind:x.kind||'live',category:x.category||'Live',publishAt:x.publishAt||x.createdAt};});
-                renderCatalog();applySheetFilters();
-        if(!$('view-profile').classList.contains('hidden') && currentUser) loadProfile();
-      }catch(e){
-for(const id of ['exams-list','subject-list','faculty-list','sheets-list'])$(id).innerHTML='<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';}
+            async function loadCatalog() {
+      const cached = localStorage.getItem('bv_catalog_cache');
+      if (cached && !catalog.length) {
+        try {
+          catalog = JSON.parse(cached);
+          renderCatalog();
+          applySheetFilters();
+        } catch {}
+      }
+      try {
+        const snap = await getDocs(query(collection(db, 'exams'), orderBy('createdAt', 'desc')));
+        catalog = snap.docs.map(d => {
+          const x = d.data();
+          return { id: d.id, ...x, total: x.total || x.questions?.length || 0, kind: x.kind || 'live', category: x.category || 'Live', publishAt: x.publishAt || x.createdAt };
+        });
+        try { localStorage.setItem('bv_catalog_cache', JSON.stringify(catalog)); } catch {}
+        renderCatalog();
+        applySheetFilters();
+        if (!$('view-profile').classList.contains('hidden') && currentUser) loadProfile();
+      } catch (e) {
+        if (!catalog.length) {
+          for (const id of ['exams-list', 'subject-list', 'faculty-list', 'sheets-list']) {
+            if ($(id)) $(id).innerHTML = '<div class="empty-state">তথ্য লোড হয়নি। <button class="card-action" onclick="reloadCatalog()">আবার চেষ্টা করুন</button></div>';
+          }
+        }
+      }
     }
+
 
     window.reloadCatalog=loadCatalog;
     function safeSheetURL(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?escapeHTML(url.href):'#';}catch{return '#';}}
