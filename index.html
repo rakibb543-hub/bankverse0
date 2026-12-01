@@ -374,7 +374,17 @@
           </select>
         </div>
 
-        <p id="admin-status" role="status" class="text-sm text-emerald-700"></p><div id="questions-builder" class="space-y-3 pt-2"></div>
+        <p id="admin-status" role="status" class="text-sm text-emerald-700"></p>
+<div class="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2">
+  <div class="flex justify-between items-center">
+    <p class="text-xs font-bold text-indigo-950">⚡ একসাথে অনেক প্রশ্ন পেস্ট করুন (Bulk Import)</p>
+    <span class="text-[10px] text-indigo-700 font-bold">সব প্রশ্ন বর্তমান বিষয়ে যুক্ত হবে</span>
+  </div>
+  <textarea id="bulk-questions-text" rows="5" class="w-full p-2.5 border rounded-xl text-xs bg-white" placeholder="প্রশ্ন লিখুন&#10;A) অপশন ১&#10;B) অপশন ২&#10;C) অপশন ৩&#10;D) অপশন ৪&#10;ANS: B&#10;EXP: ব্যাখ্যা (ঐচ্ছিক)&#10;REF: পরীক্ষার নাম (ঐচ্ছিক)"></textarea>
+  <button type="button" onclick="importBulkQuestions()" class="w-full py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl text-xs shadow">প্রশ্নগুলো ফর্মে যুক্ত করুন ↓</button>
+</div>
+
+<div id="questions-builder" class="space-y-3 pt-2"></div>
         <button type="button" onclick="addQuestionField()" class="w-full py-2.5 border-2 border-dashed border-blue-400 text-blue-700 font-bold rounded-xl text-xs">+ আরও ১টি প্রশ্ন যোগ করুন</button>
         <button onclick="publishExam()" class="w-full py-3 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-sm shadow-lg">পরীক্ষা পাবলিশ করুন</button>
       </div>
@@ -834,6 +844,65 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     };
 
     addQuestionField();
+        // === এখান থেকে Bulk Import ফাংশন শুরু ===
+    window.importBulkQuestions = () => {
+      const raw = $('bulk-questions-text').value.trim();
+      if (!raw) { alert('আগে প্রশ্নগুলো বক্সে পেস্ট করুন।'); return; }
+
+      const blocks = raw.split(/\n\s*\n/);
+      let added = 0;
+
+      // প্রথম খালি প্রশ্ন বক্স থাকলে সেটি মুছে ফেলা
+      const existingBlocks = document.querySelectorAll('.q-block');
+      if (existingBlocks.length === 1 && !existingBlocks.querySelector('.q-text').value.trim()) {
+        existingBlocks.remove();
+        qCount = 0;
+      }
+
+      const ansMap = { A: 0, B: 1, C: 2, D: 3, 'ক': 0, 'খ': 1, 'গ': 2, 'ঘ': 3 };
+
+      blocks.forEach(block => {
+        const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length < 5) return;
+
+        const qText = lines.replace(/^\d+[\.\)]\s*/, '');
+        const opts = ['', '', '', ''];
+        let ans = 0, exp = '', ref = '';
+
+        lines.slice(1).forEach(line => {
+          if (/^(A|ক)[\.\)]\s*/i.test(line)) opts = line.replace(/^(A|ক)[\.\)]\s*/i, '');
+          else if (/^(B|খ)[\.\)]\s*/i.test(line)) opts = line.replace(/^(B|খ)[\.\)]\s*/i, '');
+          else if (/^(C|গ)[\.\)]\s*/i.test(line)) opts = line.replace(/^(C|গ)[\.\)]\s*/i, '');
+          else if (/^(D|ঘ)[\.\)]\s*/i.test(line)) opts = line.replace(/^(D|ঘ)[\.\)]\s*/i, '');
+          else if (/^ANS\s*:/i.test(line)) {
+            const letter = line.split(':').trim().toUpperCase();
+            if (ansMap[letter] !== undefined) ans = ansMap[letter];
+          }
+          else if (/^EXP\s*:/i.test(line)) exp = line.replace(/^EXP\s*:/i, '').trim();
+          else if (/^REF\s*:/i.test(line)) ref = line.replace(/^REF\s*:/i, '').trim();
+        });
+
+        if (qText && opts && opts) {
+          addQuestionField();
+          const card = $('questions-builder').lastElementChild;
+          card.querySelector('.q-text').value = qText;
+          opts.forEach((o, idx) => card.querySelector('.q-opt' + idx).value = o);
+          card.querySelector('.q-ans').value = ans;
+          card.querySelector('.q-exp').value = exp;
+          if (card.querySelector('.q-ref')) card.querySelector('.q-ref').value = ref;
+          added++;
+        }
+      });
+
+      if (added > 0) {
+        $('bulk-questions-text').value = '';
+        alert(`সফলভাবে ${added}টি প্রশ্ন যুক্ত হয়েছে! এখন নিচে "পরীক্ষা পাবলিশ করুন" বাটনে ক্লিক করুন।`);
+      } else {
+        alert('ফরম্যাট সঠিক হয়নি। প্রতিটি প্রশ্নে অন্তত ৪টি অপশন (A, B, C, D) এবং ANS: লিখুন।');
+      }
+    };
+    // === এখানে Bulk Import ফাংশন শেষ ===
+
 
     window.updateLastQuestionSubject = () => {
       const blocks = document.querySelectorAll('.q-block');
