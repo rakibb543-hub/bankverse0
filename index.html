@@ -1366,27 +1366,79 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         renderResult({id:qAtt.docs[0].id,...qAtt.docs[0].data()},examObj);
       }catch(e){alert(e.message);}
     }
-    window.loadProfile=async()=>{
-      if(!currentUser){$('profile-name').textContent='আপনার প্রস্তুতির খতিয়ান';$('profile-email').textContent='পরীক্ষা দিতে লগইন করুন।';$('profile-avatar').textContent='BV';$('profile-history').innerHTML='<div class="empty-state">পরীক্ষায় অংশ নিলে আপনার ইতিহাস এখানে দেখা যাবে।</div>';return;}
-      const owner=currentUser;$('profile-name').textContent=owner.displayName||owner.email;$('profile-email').textContent=owner.email;$('profile-avatar').textContent=Array.from(owner.displayName||owner.email||'B')[0];
-      $('profile-history').innerHTML='<div class="skeleton"></div>';
-      try{
-        const snap=await getDocs(query(collection(db,'attempts'),where('uid','==',owner.uid)));
-        if(owner!==currentUser)return;
-        const history=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-        $('profile-total').textContent=history.length;
-        $('profile-average').textContent=history.length?(history.reduce((n,r)=>n+Number(r.score||0),0)/history.length).toFixed(2):'—';
-        const container=$('profile-history');container.innerHTML='';
-        for(const row of history){
-          const examObj=catalog.find(x=>x.id===row.examId);
-          const isLocked=examObj && examObj.kind==='live' && !examObj.published && +new Date(examObj.publishAt)>Date.now();
-          const card=document.createElement('article');card.className='content-card';
-          card.innerHTML=`<div class="card-copy"><h4 class="font-bold text-sm">${escapeHTML(row.examTitle)}</h4><p class="text-xs text-slate-500 mt-2">${escapeHTML(date(row.createdAt))}</p><p class="text-sm mt-2">${isLocked?'ফল প্রকাশের অপেক্ষায়':row.score+' / '+row.total}</p></div><button class="card-action">উত্তরপত্র</button>`;
-          card.querySelector('button').onclick=()=>renderResult(row,examObj);container.append(card);
-        }
-        if(!history.length)container.innerHTML='<div class="empty-state">প্রথম পরীক্ষায় অংশ নিন। আপনার অগ্রগতি এখানে জমা হবে।</div>';
-      }catch(e){if(owner===currentUser)$('profile-history').textContent=e.message;}
+    window.loadProfile = async () => {
+  if (!currentUser) {
+    $('profile-name').textContent = 'আপনার প্রস্তুতির অবস্থা;
+    $('profile-email').textContent = 'পরীক্ষা দিতে লগইন করুন।';
+    $('profile-avatar').textContent = 'BV';
+    $('profile-history').innerHTML = '<div class="empty-state">পরীক্ষায় অংশ নিলে আপনার ইতিহাস এখানে দেখা যাবে।</div>';
+    return;
+  }
+  const owner = currentUser;
+  $('profile-name').textContent = owner.displayName || owner.email;
+  $('profile-email').textContent = owner.email;
+  $('profile-avatar').textContent = Array.from(owner.displayName || owner.email || 'B')[0];
+  $('profile-history').innerHTML = '<div class="skeleton"></div>';
+
+  try {
+    const snap = await getDocs(query(collection(db, 'attempts'), where('uid', '==', owner.uid)));
+    if (owner !== currentUser) return;
+    const history = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    // লক চেক করার হেল্পার ফাংশন (সময় বাকি থাকলে রেজাল্ট লক থাকবে)
+    const checkLocked = (examObj) => {
+      if (!examObj) return false;
+      const isLiveType = examObj.kind === 'live' || examObj.isFacultyLive === true;
+      const timeRemaining = examObj.publishAt && (+new Date(examObj.publishAt) > Date.now());
+      return isLiveType && timeRemaining;
     };
+
+    // শুধুমাত্র প্রকাশিত পরীক্ষার নম্বর দিয়ে গড় হিসাব করা
+    const publishedHistory = history.filter(row => !checkLocked(catalog.find(x => x.id === row.examId)));
+
+    $('profile-total').textContent = history.length;
+    $('profile-average').textContent = publishedHistory.length
+      ? (publishedHistory.reduce((n, r) => n + Number(r.score || 0), 0) / publishedHistory.length).toFixed(2)
+      : '—';
+
+    const container = $('profile-history');
+    container.innerHTML = '';
+
+    for (const row of history) {
+      const examObj = catalog.find(x => x.id === row.examId);
+      const isLocked = checkLocked(examObj);
+
+      const card = document.createElement('article');
+      card.className = 'content-card';
+      card.innerHTML = `
+        <div class="card-copy">
+          <h4 class="font-bold text-sm">${escapeHTML(row.examTitle)}</h4>
+          <p class="text-xs text-slate-500 mt-2">${escapeHTML(date(row.createdAt))}</p>
+          <p class="text-sm mt-2 font-bold ${isLocked ? 'text-amber-600' : 'text-slate-800'}">
+            ${isLocked ? '⏳ ফল প্রকাশের অপেক্ষায়' : row.score + ' / ' + row.total}
+          </p>
+        </div>
+        <button class="card-action" ${isLocked ? 'style="background:#fef3c7;color:#92400e;"' : ''}>
+          ${isLocked ? 'অপেক্ষমাণ' : 'উত্তরপত্র'}
+        </button>`;
+
+      card.querySelector('button').onclick = () => {
+        if (isLocked) {
+          alert('নির্ধারিত সময় (' + date(examObj.publishAt) + ') শেষ হলে ফলাফল ও উত্তরপত্র দেখতে পারবেন।');
+          return;
+        }
+        renderResult(row, examObj);
+      };
+      container.append(card);
+    }
+
+    if (!history.length) {
+      container.innerHTML = '<div class="empty-state">প্রথম পরীক্ষায় অংশ নিন। আপনার অগ্রগতি এখানে জমা হবে।</div>';
+    }
+  } catch (e) {
+    if (owner === currentUser) $('profile-history').textContent = e.message;
+  }
+};
 
     async function loadLegacySheets(){
       try{const snap=await getDocs(query(collection(db,'sheets'),orderBy('createdAt','desc')));legacySheets=snap.docs.map(d=>({id:d.id,...d.data()}));applySheetFilters();}catch{}
