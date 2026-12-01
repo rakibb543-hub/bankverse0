@@ -1285,7 +1285,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
 
     window.filterSolutions=(type)=>{document.querySelectorAll('#res-solutions > div').forEach(c=>{const ok=c.classList.contains('bg-emerald-50'),skip=c.textContent.includes('উত্তর দেননি');c.classList.toggle('hidden',type==='correct'?!ok:type==='wrong'?(ok||skip):false);});};
-    async function viewExamResult(examId){
+    window.viewExamResult = async (examId) => {
+
       if(!currentUser){openAuth();return;}
       try{
         const qAtt=await getDocs(query(collection(db,'attempts'),where('uid','==',currentUser.uid),where('examId','==',examId)));
@@ -1481,15 +1482,16 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       history.go(-2);
     };
 
-    window.addEventListener('popstate', (e) => {
+        window.addEventListener('popstate', (e) => {
       // ১. Exit মডাল খোলা থাকলে বন্ধ করবে
       if ($('exit-modal') && !$('exit-modal').classList.contains('hidden')) {
         stayInApp();
         return;
       }
 
-      // ২. কোনো পপ-আপ বা মডাল খোলা থাকলে আগে সেটি বন্ধ করবে
+      // ২. যেকোনো খোলা পপ-আপ বা মডাল আগে বন্ধ করবে
       const modals = [
+        'live-results-modal',
         'subject-bottom-sheet',
         'qb-setup-modal',
         'job-solution-modal',
@@ -1514,27 +1516,30 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         return;
       }
 
-      // ৪. বিষয়ভিত্তিক ট্যাবের ভেতরে সাবটপিক বা টপিকে থাকলে এক ধাপ পেছনে যাবে
       const currentTab = sessionStorage.getItem('bv_active_tab') || 'exams';
+
+      // ৪. Exam Zone-এর ভেতরে থাকলে এক ধাপ পেছনে যাবে
+      if (currentTab === 'examzone' && typeof ezState !== 'undefined' && ezState.level !== 'cats') {
+        ezGoBack();
+        history.pushState({ tab: 'examzone' }, '', '#examzone');
+        return;
+      }
+
+      // ৫. বিষয়ভিত্তিক ট্যাবের ভেতরে থাকলে এক ধাপ পেছনে যাবে
       if (currentTab === 'subject' && typeof qbState !== 'undefined' && qbState.level !== 'subjects') {
         qbGoBack();
         history.pushState({ tab: 'subject' }, '', '#subject');
         return;
       }
 
-      // ৫. অন্য যেকোনো ট্যাবে (`লেকচার শিট`, `প্রোফাইল`, `বিষয়ভিত্তিক`, `Admin`) থাকলে আগের পেজ বা হোমপেজে ফিরবে
-      const targetTab = e.state?.tab;
-      if (targetTab && targetTab !== currentTab) {
-        switchTab(targetTab, true);
-        return;
-      }
+      // ৬. অন্য যেকোনো ট্যাব থেকে হোমপেজে ফিরবে
       if (currentTab !== 'exams') {
         switchTab('exams', true);
         history.pushState({ tab: 'exams' }, '', '#exams');
         return;
       }
 
-      // ৬. একদম হোমপেজে থাকলে Exit Yes/No পপ-আপ দেখাবে
+      // ৭. হোমপেজে থাকলে Exit Yes/No পপ-আপ দেখাবে
       if ($('exit-modal')) $('exit-modal').classList.remove('hidden');
     });
 
@@ -1864,7 +1869,6 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         }).join('');
         return;
       }
-
       if (ezState.level === 'exams') {
         backBtn.classList.remove('hidden');
         heading.textContent = ezState.topic;
@@ -1893,7 +1897,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
               <h4 class="font-bold mt-1">${escapeHTML(e.title)}</h4>
               <p class="text-xs text-slate-500 mt-2">${e.total} প্রশ্ন · ${e.duration} মিনিট · নেগেটিভ ${e.negative}</p>
             </div>
-            <button class="start-btn card-action" style="${btnStyle}">${btnText}</button>`;
+            <div class="flex items-center gap-2">
+              <button class="start-btn card-action" style="${btnStyle}">${btnText}</button>
+              ${isAdmin() ? `<button class="del-ez-btn card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+            </div>`;
 
           card.querySelector('.start-btn').onclick = () => {
             if (!isUnlocked) {
@@ -1903,9 +1910,24 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             }
             startExam(e.id, true);
           };
+
+          if (isAdmin()) {
+            card.querySelector('.del-ez-btn').onclick = async (ev) => {
+              if (!confirm('আপনি কি নিশ্চিত এই আর্কাইভ পরীক্ষাটি ডিলিট করতে চান?')) return;
+              ev.target.disabled = true; ev.target.textContent = '...';
+              try {
+                await deleteDoc(doc(db, 'exams', e.id));
+                await loadCatalog();
+              } catch (err) {
+                alert('ডিলিট হয়নি: ' + err.message);
+                ev.target.disabled = false; ev.target.textContent = 'ডিলিট';
+              }
+            };
+          }
           box.append(card);
         }
       }
+
     };
 
     window.ezOpenCategory = (cat) => {
@@ -2128,7 +2150,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
   </div>
 </div>
 <!-- Live Exam Results Hub মডাল -->
-<div id="live-results-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/85 z- overflow-y-auto p-4">
+<div id="live-results-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/85 z-50 overflow-y-auto p-4">
   <div class="bg-white rounded-3xl max-w-xl mx-auto p-5 space-y-4 my-4 shadow-2xl">
     <div class="flex justify-between items-center border-b pb-3">
       <div>
