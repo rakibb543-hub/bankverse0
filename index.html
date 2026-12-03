@@ -826,6 +826,12 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             meritBtn.onclick = () => openAdminMeritList(e.id, e.title);
             adminBox.append(meritBtn);
             card.append(adminBox);
+                        const editBtn = document.createElement('button');
+            editBtn.className = 'card-action flex-1';
+            editBtn.style.background = '#e0f2fe'; editBtn.style.color = '#0369a1'; editBtn.textContent = 'নাম এডিট';
+            editBtn.onclick = () => renameExam(e.id, e.title);
+            adminBox.append(editBtn);
+
           }
           container.append(card);
         }
@@ -841,6 +847,20 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
 
     window.filterExams=()=>renderCatalog();
+        window.renameExam = async (id, currentTitle) => {
+      if (!isAdmin()) return;
+      const newTitle = prompt('পরীক্ষার নতুন নাম লিখুন:', currentTitle);
+      if (!newTitle || newTitle.trim() === '' || newTitle.trim() === currentTitle) return;
+      try {
+        const cleanTitle = newTitle.trim();
+        await updateDoc(doc(db, 'exams', id), { title: cleanTitle, subtopic: cleanTitle });
+        await loadCatalog();
+        alert('নাম সফলভাবে পরিবর্তন হয়েছে!');
+      } catch (err) {
+        alert('নাম পরিবর্তন হয়নি: ' + err.message);
+      }
+    };
+
         // আলাদা কালেকশন (exam_questions) বা পুরোনো ডাটা থেকে প্রশ্ন আনার ফাংশন
     async function getExamQuestions(examObj) {
       if (examObj.questions && examObj.questions.length) return examObj.questions;
@@ -2067,7 +2087,9 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
               </div>
               <div class="flex items-center gap-2">
                 <button onclick="qbOpenSetup('${item.id}')" class="card-action" style="background:#123e36;color:#fff;">শুরু করুন</button>
-                ${isAdmin() ? `<button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+                             ${isAdmin() ? `<button onclick="renameExam('${item.id}', '${escapeHTML(item.subtopic || item.title)}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+
+   ${isAdmin() ? `<button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
               </div>
             </div>`;
         }).join('');
@@ -2272,7 +2294,8 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
             </div>
             <div class="flex items-center gap-2">
               <button class="start-btn card-action" style="${btnStyle}">${btnText}</button>
-              ${isAdmin() ? `<button class="del-ez-btn card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+                     ${isAdmin() ? `<button onclick="renameExam('${e.id}', '${escapeHTML(e.title)}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button class="del-ez-btn card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+
             </div>`;
 
           card.querySelector('.start-btn').onclick = () => {
