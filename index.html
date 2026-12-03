@@ -593,11 +593,20 @@
       document.getElementById('tab-signup').className = mode === 'signup' ? 'flex-1 py-2 text-sm font-bold rounded-lg bg-white text-blue-700 shadow-sm transition' : 'flex-1 py-2 text-sm font-bold rounded-lg text-slate-600 transition';
     };
 
-    function showAuthError(msg) {
+        function showAuthError(msg) {
       const box = document.getElementById('auth-error');
-      box.innerText = "ত্রুটি: " + msg;
+      let bnMsg = msg;
+      if (msg.includes('invalid-credential') || msg.includes('user-not-found') || msg.includes('wrong-password')) {
+        bnMsg = 'আপনার নামে কোনো একাউন্ট পাওয়া যায়নি অথবা পাসওয়ার্ড ভুল হয়েছে, দয়া করে সঠিক তথ্য দিন বা নতুন একাউন্ট খুলুন।';
+      } else if (msg.includes('email-already-in-use')) {
+        bnMsg = 'এই ইউজারনেমটি আগেই ব্যবহার করা হয়েছে, অন্য একটি ইউজারনেম দিন।';
+      } else if (msg.includes('weak-password')) {
+        bnMsg = 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।';
+      }
+      box.innerText = bnMsg;
       box.classList.remove('hidden');
     }
+
 
         window.handleEmailAuth = async (e) => {
       e.preventDefault();
