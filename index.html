@@ -318,7 +318,7 @@
         </div>
 
 
-        <div id="faculty-field" class="hidden space-y-2 p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl">
+          <div id="faculty-field" class="hidden space-y-2 p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl">
           <label class="block text-xs font-bold text-indigo-950">ফ্যাকাল্টি নির্বাচন করুন
             <select id="exam-faculty" class="block w-full p-2.5 mt-1 border rounded-xl bg-white">
               <option value="IBA">IBA</option>
@@ -329,11 +329,15 @@
               <option value="BIBM">BIBM</option>
             </select>
           </label>
+          <label class="block text-xs font-bold text-indigo-950">পরীক্ষার তারিখ (নতুন উপরে সাজানোর জন্য)
+            <input type="date" id="faculty-exam-date" class="block w-full p-2.5 mt-1 border rounded-xl bg-white text-xs">
+          </label>
           <label class="flex items-center gap-2 text-xs font-bold text-slate-700 pt-1 cursor-pointer">
             <input type="checkbox" id="faculty-is-live" onchange="$('publish-field').classList.toggle('hidden', !this.checked)" class="w-4 h-4 accent-indigo-700">
             <span>এটি আজকের লাইভ পরীক্ষা হিসেবে দিন (নির্ধারিত সময় পর প্র্যাকটিস হিসেবে থেকে যাবে)</span>
           </label>
         </div>
+
 
         <label id="publish-field" class="block text-xs font-bold">ফল প্রকাশের তারিখ ও সময় (আপনার স্থানীয় সময়)<input type="datetime-local" id="exam-publish" class="block w-full p-3 border rounded-xl"><span class="block text-slate-500 mt-2">লাইভ পরীক্ষা এখন থেকে এই সময় পর্যন্ত খোলা থাকবে। ডিফল্ট সময় ২৪ ঘণ্টা পরে।</span></label>
                      <div id="live-archive-field" class="space-y-2 p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
@@ -728,6 +732,14 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           if (kind === 'faculty' && selected.faculty !== 'All' && e.category !== selected.faculty) return false;
           return true;
         });
+        if (kind === 'faculty') {
+          list.sort((a, b) => {
+            const dateA = a.examDate ? new Date(a.examDate).getTime() : 0;
+            const dateB = b.examDate ? new Date(b.examDate).getTime() : 0;
+            if (dateB !== dateA) return dateB - dateA; // নতুন তারিখ উপরে, পুরোনো নিচে
+            return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+          });
+        }
 
         const container = $(target === 'exams' ? 'exams-list' : target + '-list');
         if (!container) continue;
@@ -744,7 +756,11 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
           let kickerText = e.category;
           if (e.kind === 'live') kickerText = ended ? 'RESULT PUBLISHED' : '🔴 LIVE EXAM';
-          else if (e.kind === 'faculty') kickerText = (e.isFacultyLive && !ended) ? `${e.category} · 🔴 LIVE` : `${e.category} · JOB SOLUTION`;
+                    else if (e.kind === 'faculty') {
+            const formattedDate = e.examDate ? ` · 📅 ${new Date(e.examDate + 'T00:00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' })}` : '';
+            kickerText = ((e.isFacultyLive && !ended) ? `${e.category} · 🔴 LIVE` : `${e.category} · JOB SOLUTION`) + formattedDate;
+          }
+
 
           let btnText = (e.kind === 'faculty' && (!e.isFacultyLive || ended)) ? 'প্র্যাকটিস / সমাধান' : (ended ? 'ফলাফল দেখুন' : 'পরীক্ষা দিন');
           let btnStyle = '';
@@ -1163,7 +1179,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         const selectedSubjects = [...document.querySelectorAll('.exam-subj-chk:checked')].map(c => c.value);
         const packageId = $('exam-package')?.value || 'free';
         const isFacultyLive = kind === 'faculty' && $('faculty-is-live')?.checked;
-        const hasLiveWindow = kind === 'live' || isFacultyLive;
+             const examDate = kind === 'faculty' ? ($('faculty-exam-date')?.value || '') : '';
+
+
+   const hasLiveWindow = kind === 'live' || isFacultyLive;
 
         const body = {
           title: $('exam-title').value.trim(),
@@ -1176,7 +1195,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           subtopic,
           archiveCategory,
           archiveTopic,
-          isFacultyLive,
+          isFacultyLive, examDate,
           category: kind === 'subject' ? $('exam-subject').value : kind === 'faculty' ? $('exam-faculty').value : 'Live',
           questions
         };
