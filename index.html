@@ -299,23 +299,24 @@
         <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন MCQ পরীক্ষা তৈরি করুন</h3>
         <details class="border rounded-xl p-3"><summary class="text-sm font-bold cursor-pointer">পুরোনো Firebase পরীক্ষা পুনঃপ্রকাশ</summary><p class="text-xs text-slate-500 my-3">পরীক্ষা ফর্মে এনে ধরন ও বিভাগ বেছে নিন। নতুন সময়সীমা দিয়ে নিরাপদ পরীক্ষার তালিকায় প্রকাশ করুন।</p><div id="legacy-exams" class="space-y-2 text-xs"></div></details>
         <label class="block text-xs font-bold">পরীক্ষার ধরন<select id="exam-kind" onchange="examKindChanged()" class="block w-full p-3 border rounded-xl"><option value="live">লাইভ পরীক্ষা</option><option value="subject">বিষয়ভিত্তিক MCQ</option><option value="faculty">ফ্যাকাল্টিভিত্তিক MCQ</option></select></label>
-               <div id="subject-field" class="hidden space-y-2 p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl">
+                   <div id="subject-field" class="hidden space-y-2 p-3 bg-emerald-50/60 border border-emerald-200 rounded-xl">
           <label class="block text-xs font-bold">বিষয় (Subject)
-            <select id="exam-subject" class="block w-full p-2.5 mt-1 border rounded-xl bg-white"></select>
+            <select id="exam-subject" onchange="updateQbTopicDropdown()" class="block w-full p-2.5 mt-1 border rounded-xl bg-white"></select>
           </label>
           <div class="grid grid-cols-2 gap-2">
             <div>
               <label class="block text-[11px] font-bold text-slate-600">টপিক (Topic)</label>
-              <input type="text" id="exam-topic" list="topic-names" placeholder="যেমন: Grammar / Algebra" class="w-full p-2.5 mt-1 border rounded-xl bg-white text-xs">
-              <datalist id="topic-names"></datalist>
+              <select id="exam-topic-select" onchange="onQbTopicSelect()" class="w-full p-2.5 mt-1 border rounded-xl bg-white text-xs font-bold"></select>
+              <input type="text" id="exam-topic" placeholder="নতুন টপিকের নাম লিখুন" class="hidden w-full p-2 mt-1.5 border border-amber-400 rounded-xl bg-white text-xs">
             </div>
             <div>
               <label class="block text-[11px] font-bold text-slate-600">সাবটপিক (Subtopic)</label>
-              <input type="text" id="exam-subtopic" list="subtopic-names" placeholder="যেমন: Tense / Percentage" class="w-full p-2.5 mt-1 border rounded-xl bg-white text-xs">
-              <datalist id="subtopic-names"></datalist>
+              <select id="exam-subtopic-select" onchange="onQbSubtopicSelect()" class="w-full p-2.5 mt-1 border rounded-xl bg-white text-xs font-bold"></select>
+              <input type="text" id="exam-subtopic" placeholder="নতুন সাবটপিকের নাম লিখুন" class="hidden w-full p-2 mt-1.5 border border-amber-400 rounded-xl bg-white text-xs">
             </div>
           </div>
         </div>
+
 
         <div id="faculty-field" class="hidden space-y-2 p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl">
           <label class="block text-xs font-bold text-indigo-950">ফ্যাকাল্টি নির্বাচন করুন
@@ -999,7 +1000,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             window.examKindChanged = () => {
       const kind = $('exam-kind').value;
       $('subject-field').classList.toggle('hidden', kind !== 'subject');
-      $('faculty-field').classList.toggle('hidden', kind !== 'faculty');
+           if (kind === 'subject') updateQbTopicDropdown();
+
+ $('faculty-field').classList.toggle('hidden', kind !== 'faculty');
       if ($('live-archive-field')) $('live-archive-field').classList.toggle('hidden', kind !== 'live');
       const showPublish = kind === 'live' || (kind === 'faculty' && $('faculty-is-live')?.checked);
       $('publish-field').classList.toggle('hidden', !showPublish);
@@ -1012,7 +1015,71 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     };
 
     $('exam-subject').innerHTML = subjects.map(s => `<option>${s}</option>`).join('');
-    $('sheet-category').innerHTML = subjects.map(s => `<option>${s}</option>`).join('');
+      const presetQbData = {
+      Bangla: {
+        'ব্যাকরণ': [
+          'পদ প্রকরণ, শব্দ ও বচন',
+          'বাক্য প্রকরণ, বিরামচিহ্ন ও বাক্য শুদ্ধি (অপপ্রয়োগ)',
+          'উপসর্গ, অনুসর্গ ও প্রত্যয়',
+          'কারক ও বিভক্তি',
+          'সমাস',
+          'সন্ধি',
+          'বানান ও ণ-ত্ব ষ-ত্ব বিধান',
+          'ধ্বনি ও বর্ণ (উচ্চারণ ও অক্ষরসহ)'
+        ],
+        'সাহিত্য': ['প্রাচীন ও মধ্যযুগ', 'আধুনিক যুগ', 'মুক্তিযুদ্ধ ও ভাষা আন্দোলনভিত্তিক সাহিত্য'],
+        'বিরচন': ['বাগধারা ও প্রবাদ-প্রবচন', 'সমার্থক ও বিপরীতার্থক শব্দ', 'এক কথায় প্রকাশ', 'পারিভাষিক শব্দ']
+      }
+    };
+
+    window.updateQbTopicDropdown = () => {
+      const sub = $('exam-subject').value;
+      const dbTopics = [...new Set(catalog.filter(e => e.kind === 'subject' && e.category === sub && e.topic).map(e => e.topic))];
+      const presetTopics = Object.keys(presetQbData[sub] || {});
+      const allTopics = [...new Set([...presetTopics, ...dbTopics])];
+
+      $('exam-topic-select').innerHTML =
+        allTopics.map(t => `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`).join('') +
+        `<option value="__OTHER__">+ Others (নতুন টপিক লিখুন)</option>`;
+      onQbTopicSelect();
+    };
+
+    window.onQbTopicSelect = () => {
+      const sub = $('exam-subject').value;
+      const sel = $('exam-topic-select').value;
+      const input = $('exam-topic');
+      if (sel === '__OTHER__') {
+        input.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      } else {
+        input.classList.add('hidden');
+        input.value = sel;
+      }
+      const dbSubs = [...new Set(catalog.filter(e => e.kind === 'subject' && e.category === sub && e.topic === sel && e.subtopic).map(e => e.subtopic))];
+      const presetSubs = (presetQbData[sub] && presetQbData[sub][sel]) || [];
+      const allSubs = [...new Set([...presetSubs, ...dbSubs])];
+
+      $('exam-subtopic-select').innerHTML =
+        allSubs.map(s => `<option value="${escapeHTML(s)}">${escapeHTML(s)}</option>`).join('') +
+        `<option value="__OTHER__">+ Others (নতুন সাবটপিক লিখুন)</option>`;
+      onQbSubtopicSelect();
+    };
+
+    window.onQbSubtopicSelect = () => {
+      const sel = $('exam-subtopic-select').value;
+      const input = $('exam-subtopic');
+      if (sel === '__OTHER__') {
+        input.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      } else {
+        input.classList.add('hidden');
+        input.value = sel;
+      }
+    };
+
+  $('sheet-category').innerHTML = subjects.map(s => `<option>${s}</option>`).join('');
     const midnightDefault = new Date();
     midnightDefault.setHours(23, 59, 0, 0);
     $('exam-publish').value = new Date(+midnightDefault - midnightDefault.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
@@ -1089,7 +1156,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         $('exam-title').value = '';
         if ($('exam-topic')) $('exam-topic').value = '';
         if ($('exam-subtopic')) $('exam-subtopic').value = '';
-        if ($('live-archive-topic')) $('live-archive-topic').value = '';
+             if ($('exam-kind').value === 'subject') updateQbTopicDropdown();
+
+   if ($('live-archive-topic')) $('live-archive-topic').value = '';
         if ($('faculty-is-live')) $('faculty-is-live').checked = false;
         $('question-upload').value = '';
         $('questions-builder').innerHTML = '';
