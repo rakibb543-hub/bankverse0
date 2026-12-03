@@ -105,10 +105,11 @@
             <label class="block text-xs font-bold text-slate-600 mb-1">আপনার পুরো নাম</label>
             <input type="text" id="auth-name" placeholder="যেমন: রাকিব হাসান" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600 text-sm">
           </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">ইমেইল অ্যাড্রেস</label>
-            <input type="email" id="auth-email" required placeholder="example@gmail.com" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600 text-sm">
+                    <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">ইউজারনেম (ইংরেজিতে লিখুন)</label>
+            <input type="text" id="auth-email" required pattern="[a-zA-Z0-9._]+" placeholder="যেমন: Sakib123" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600 text-sm lowercase">
           </div>
+
           <div>
             <label class="block text-xs font-bold text-slate-600 mb-1">পাসওয়ার্ড</label>
             <input type="password" id="auth-password" required minlength="6" placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:border-blue-600 text-sm">
@@ -598,15 +599,16 @@
       box.classList.remove('hidden');
     }
 
-    window.handleEmailAuth = async (e) => {
+        window.handleEmailAuth = async (e) => {
       e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim();
+      const rawUser = document.getElementById('auth-email').value.trim().toLowerCase().replace(/\s+/g, '');
+      const email = rawUser.includes('@') ? rawUser : `${rawUser}@bankverse.app`;
       const password = document.getElementById('auth-password').value;
-      const name = document.getElementById('auth-name').value.trim();
+      const name = document.getElementById('auth-name').value.trim() || rawUser;
       try {
         if (authMode === 'signup') {
           const cred = await createUserWithEmailAndPassword(auth, email, password);
-          if (name) await updateProfile(cred.user, { displayName: name });
+          await updateProfile(cred.user, { displayName: name });
         } else {
           await signInWithEmailAndPassword(auth, email, password);
         }
@@ -614,6 +616,7 @@
         showAuthError(err.message);
       }
     };
+
 
     window.handleGoogleLogin = async () => {
       try {
@@ -1444,7 +1447,8 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
   }
   const owner = currentUser;
   $('profile-name').textContent = owner.displayName || owner.email;
-  $('profile-email').textContent = owner.email;
+    $('profile-email').textContent = owner.email.endsWith('@bankverse.app') ? '@' + owner.email.split('@')[0] : owner.email;
+
   $('profile-avatar').textContent = Array.from(owner.displayName || owner.email || 'B')[0];
     $('profile-history').innerHTML = '<div class="skeleton"></div>';
 
