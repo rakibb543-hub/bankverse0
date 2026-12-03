@@ -768,10 +768,18 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
           let kickerText = e.category;
           if (e.kind === 'live') kickerText = ended ? 'RESULT PUBLISHED' : '🔴 LIVE EXAM';
-                    else if (e.kind === 'faculty') {
-            const formattedDate = e.examDate ? ` · 📅 ${new Date(e.examDate + 'T00:00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' })}` : '';
-            kickerText = ((e.isFacultyLive && !ended) ? `${e.category} · 🔴 LIVE` : `${e.category} · JOB SOLUTION`) + formattedDate;
+                              else if (e.kind === 'faculty') {
+            let dateLabel = '';
+            if (e.examDate) {
+              const [y, m, d] = e.examDate.split('-');
+              dateLabel = ` · ${d}/${m}/${y}`;
+            } else {
+              const match = (e.title || '').match(/(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})/);
+              if (match) dateLabel = ` · ${match[1].padStart(2, '0')}/${match[2].padStart(2, '0')}/${match[3]}`;
+            }
+            kickerText = ((e.isFacultyLive && !ended) ? `${e.category} · 🔴 LIVE` : `${e.category} · JOB SOLUTION`) + dateLabel;
           }
+
 
 
           let btnText = (e.kind === 'faculty' && (!e.isFacultyLive || ended)) ? 'প্র্যাকটিস / সমাধান' : (ended ? 'ফলাফল দেখুন' : 'পরীক্ষা দিন');
