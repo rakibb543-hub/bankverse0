@@ -336,10 +336,10 @@
         </div>
 
         <label id="publish-field" class="block text-xs font-bold">ফল প্রকাশের তারিখ ও সময় (আপনার স্থানীয় সময়)<input type="datetime-local" id="exam-publish" class="block w-full p-3 border rounded-xl"><span class="block text-slate-500 mt-2">লাইভ পরীক্ষা এখন থেকে এই সময় পর্যন্ত খোলা থাকবে। ডিফল্ট সময় ২৪ ঘণ্টা পরে।</span></label>
-             <div id="live-archive-field" class="space-y-2 p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
+                     <div id="live-archive-field" class="space-y-2 p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
           <p class="text-xs font-bold text-amber-900">রাত ১২টার পর এই লাইভ পরীক্ষা কোথায় আর্কাইভ হবে?</p>
           <div class="grid grid-cols-2 gap-2">
-            <select id="live-archive-cat" class="p-2.5 border rounded-xl bg-white text-xs font-bold">
+            <select id="live-archive-cat" onchange="updateLiveArchiveTopics()" class="p-2.5 border rounded-xl bg-white text-xs font-bold">
               <option value="Model Tests">🏆 Model Tests</option>
               <option value="Bangla">Bangla</option>
               <option value="English">English</option>
@@ -349,9 +349,13 @@
               <option value="ICT">ICT</option>
               <option value="Analytical Ability">Analytical Ability</option>
             </select>
-            <input type="text" id="live-archive-topic" placeholder="টপিক (যেমন: সন্ধি / SO Model)" class="p-2.5 border rounded-xl bg-white text-xs">
+            <div>
+              <select id="live-archive-topic-select" onchange="onLiveArchiveTopicSelect()" class="w-full p-2.5 border rounded-xl bg-white text-xs font-bold"></select>
+              <input type="text" id="live-archive-topic" placeholder="নতুন টপিক লিখুন" class="hidden w-full p-2 mt-1.5 border border-amber-400 rounded-xl bg-white text-xs">
+            </div>
           </div>
         </div>
+
 
    <label class="block text-xs font-bold">প্রশ্নের JSON ফাইল আপলোড (ঐচ্ছিক)<input type="file" accept=".json,application/json" id="question-upload" class="block mt-2 w-full"></label><p class="text-xs text-slate-500">ফরম্যাট: [{"text":"প্রশ্ন", "options":["A","B","C","D"], "answer":0, "explanation":"ব্যাখ্যা"}] — answer হবে 0–3। অথবা নিচে প্রশ্ন লিখুন।</p>
                <label class="block text-xs font-bold text-amber-800">অ্যাক্সেস ধরন (ফ্রি নাকি প্যাকেজ?)
@@ -795,6 +799,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       if (typeof renderQuestionBankNav === 'function') renderQuestionBankNav();
             if (typeof renderExamZoneNav === 'function') renderExamZoneNav();
 
+        if (typeof updateLiveArchiveTopics === 'function') updateLiveArchiveTopics();
+
     };
 
 
@@ -1004,6 +1010,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
  $('faculty-field').classList.toggle('hidden', kind !== 'faculty');
       if ($('live-archive-field')) $('live-archive-field').classList.toggle('hidden', kind !== 'live');
+            if (kind === 'live') updateLiveArchiveTopics();
+
       const showPublish = kind === 'live' || (kind === 'faculty' && $('faculty-is-live')?.checked);
       $('publish-field').classList.toggle('hidden', !showPublish);
 
@@ -1080,6 +1088,49 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     };
 
   $('sheet-category').innerHTML = subjects.map(s => `<option>${s}</option>`).join('');
+  
+      window.updateLiveArchiveTopics = () => {
+      const cat = $('live-archive-cat')?.value || 'Model Tests';
+      
+      // ডাটাবেজে আগে থেকে সেভ থাকা এই ক্যাটাগরির টপিকগুলো খুঁজে বের করা
+      const dbTopics = [...new Set(
+        catalog
+          .filter(e => (e.kind === 'live' || e.kind === 'model') && (e.archiveCategory || 'Model Tests') === cat && e.archiveTopic)
+          .map(e => e.archiveTopic)
+      )];
+
+      // ডিফল্ট কিছু টপিক (Model Tests হলে এগুলো দেখাবে, নাহলে বাংলার ব্যাকরণ/সাহিত্য দেখাবে)
+      const presetTopics = cat === 'Model Tests' 
+        ? ['Bank Model Test', 'Combined SO Model', 'Officer General Model'] 
+        : (typeof presetQbData !== 'undefined' ? Object.keys(presetQbData[cat] || {}) : []);
+
+      // আগের ও নতুন টপিক একসাথে করা
+      const allTopics = [...new Set([...presetTopics, ...dbTopics])];
+
+      const selectBox = $('live-archive-topic-select');
+      if (selectBox) {
+        selectBox.innerHTML =
+          allTopics.map(t => `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`).join('') +
+          `<option value="__OTHER__">+ Others (নতুন টপিক লিখুন)</option>`;
+        onLiveArchiveTopicSelect();
+      }
+    };
+
+    window.onLiveArchiveTopicSelect = () => {
+      const sel = $('live-archive-topic-select')?.value;
+      const input = $('live-archive-topic');
+      if (!input) return;
+
+      if (sel === '__OTHER__') {
+        input.classList.remove('hidden'); // লেখার বক্স দেখাবে
+        input.value = '';
+        input.focus();
+      } else {
+        input.classList.add('hidden'); // লেখার বক্স লুকিয়ে রাখবে
+        input.value = sel; // সিলেক্ট করা টপিকটি গোপনে ইনপুটে বসিয়ে দেবে
+      }
+    };
+
     const midnightDefault = new Date();
     midnightDefault.setHours(23, 59, 0, 0);
     $('exam-publish').value = new Date(+midnightDefault - midnightDefault.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
