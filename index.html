@@ -906,6 +906,39 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           const x = d.data();
           return { id: d.id, ...x, total: x.total || x.questions?.length || 0, kind: x.kind || 'live', category: x.category || 'Live', publishAt: x.publishAt || x.createdAt };
         });
+        
+                // ২০টি ফ্যাকাল্টিভিত্তিক পরীক্ষার নাম থেকে অটোমেটিক তারিখ বের করে উপরে সেট করা
+        const knownDates = {
+          'Combined Senior Officer': '2023-01-20',
+          'Combined Officer Cash': '2022-03-11',
+          'Combined Officer General': '2022-01-21'
+        };
+
+        for (const item of catalog) {
+          if (item.kind !== 'faculty') continue;
+
+          // ১. যদি নামের ভেতরে এখনো তারিখ থাকে, তবে তা বের করে examDate বানাবে এবং নাম পরিষ্কার করবে
+          const enTitle = (item.title || '').replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d));
+          const match = enTitle.match(/\(?\s*(?:exam\s*date\s*[-:]?\s*)?(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})\s*\)?/i);
+          
+          if (match) {
+            const extractedDate = `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
+            const cleanedTitle = item.title.replace(match[0], '').trim();
+            item.examDate = extractedDate;
+            if (cleanedTitle) item.title = cleanedTitle;
+            if (isAdmin()) {
+              updateDoc(doc(db, 'exams', item.id), { examDate: item.examDate, title: item.title }).catch(() => {});
+            }
+          } 
+          // ২. যেগুলোর নাম থেকে তারিখ মুছে ফেলা হয়েছে সেগুলোর জন্য
+          else if (!item.examDate && knownDates[item.title?.trim()]) {
+            item.examDate = knownDates[item.title.trim()];
+            if (isAdmin()) {
+              updateDoc(doc(db, 'exams', item.id), { examDate: item.examDate }).catch(() => {});
+            }
+          }
+        }
+
         try { localStorage.setItem('bv_catalog_cache', JSON.stringify(catalog)); } catch {}
         renderCatalog();
         applySheetFilters();
