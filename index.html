@@ -2603,15 +2603,32 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       renderExamZoneNav();
     };
 
-    // === হোমপেজের 📊 Result বাটনের ফাংশন ===
-    window.openLiveResultsHub = () => {
+    // === হোমপেজের 📊 Result বাটনের ফাংশন (শুধু অংশ নেওয়া পরীক্ষা দেখাবে) ===
+    window.openLiveResultsHub = async () => {
+      if (!currentUser) { openAuth(); return; }
       const box = $('live-results-list');
-      const liveExams = catalog.filter(e => e.kind === 'live' || e.isFacultyLive);
-      if (!liveExams.length) {
-        box.innerHTML = '<p class="text-center py-6 text-slate-400">কোনো লাইভ পরীক্ষার তথ্য পাওয়া যায়নি।</p>';
-      } else {
+      box.innerHTML = '<p class="text-center py-6 text-slate-400">আপনার অংশ নেওয়া পরীক্ষার তথ্য লোড হচ্ছে...</p>';
+      history.pushState({ modal: 'liveresults' }, '');
+      $('live-results-modal').classList.remove('hidden');
+
+      try {
+        // শিক্ষার্থী যেসব পরীক্ষায় অংশ নিয়েছে শুধু সেগুলোর ID বের করা
+        const snap = await getDocs(query(collection(db, 'attempts'), where('uid', '==', currentUser.uid)));
+        const myExamIds = new Set(snap.docs.map(d => d.data().examId));
+
+        // অ্যাডমিন হলে সব লাইভ পরীক্ষা দেখবে (মেধাতালিকা দেখার জন্য), আর শিক্ষার্থী শুধু নিজের অংশ নেওয়া পরীক্ষা দেখবে
+        const liveExams = catalog.filter(e =>
+          (e.kind === 'live' || e.isFacultyLive) && (isAdmin() || myExamIds.has(e.id))
+        );
+
+        if (!liveExams.length) {
+          box.innerHTML = '<div class="empty-state">আপনি এখনো কোনো লাইভ পরীক্ষায় অংশ নেননি।</div>';
+          return;
+        }
+
         box.innerHTML = liveExams.map(e => {
           const ended = e.published || +new Date(e.publishAt) <= Date.now();
+          const attended = myExamIds.has(e.id);
           return `
             <div class="p-3.5 rounded-2xl border bg-slate-50 space-y-2.5">
               <div class="flex justify-between items-start gap-2">
@@ -2622,19 +2639,32 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
                 </div>
               </div>
               <div class="flex gap-2">
-                <button type="button" data-res-id="${e.id}" class="hub-res-btn flex-1 py-2.5 bg-[#123e36] text-white font-bold rounded-xl text-xs cursor-pointer">আমার ফলাফল ও উত্তর</button>
+                ${attended ? `<button type="button" data-res-id="${e.id}" class="hub-res-btn flex-1 py-2.5 bg-[#123e36] text-white font-bold rounded-xl text-xs cursor-pointer">আমার ফলাফল ও উত্তর</button>` : ''}
                 ${isAdmin() ? `<button type="button" data-merit-id="${e.id}" data-merit-title="${escapeHTML(e.title)}" class="hub-merit-btn flex-1 py-2.5 bg-amber-100 text-amber-900 font-bold rounded-xl text-xs cursor-pointer">🏆 মেধাতালিকা</button>` : ''}
               </div>
             </div>`;
         }).join('');
 
-        // বাটন ক্লিক ইভেন্ট নিরাপদভাবে যুক্ত করা
         box.querySelectorAll('.hub-res-btn').forEach(btn => {
           btn.onclick = (ev) => {
             ev.stopPropagation();
             $('live-results-modal').classList.add('hidden');
             viewExamResult(btn.dataset.resId);
           };
+        });
+
+        box.querySelectorAll('.hub-merit-btn').forEach(btn => {
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            $('live-results-modal').classList.add('hidden');
+            openAdminMeritList(btn.dataset.meritId, btn.dataset.meritTitle);
+          };
+        });
+      } catch (err) {
+        box.innerHTML = '<p class="text-red-600 text-center py-4">এরর: ' + err.message + '</p>';
+      }
+    };
+
         });
 
         box.querySelectorAll('.hub-merit-btn').forEach(btn => {
