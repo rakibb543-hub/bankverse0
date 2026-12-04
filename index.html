@@ -1968,7 +1968,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       if (!vidId) { window.open(rawUrl, '_blank'); return; }
       $('player-video-title').textContent = title;
             $('player-iframe').src = `https://youtube.com{vidId}?rel=0&modestbranding=1`;
-    history.pushState({ modal: 'videoplayer' }, '');
+ history.pushState({ modal: 'videoplayer' }, '');
       $('in-app-video-modal').classList.remove('hidden');
     };
 
@@ -2665,20 +2665,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       }
     };
 
-        });
-
-        box.querySelectorAll('.hub-merit-btn').forEach(btn => {
-          btn.onclick = (ev) => {
-            ev.stopPropagation();
-            $('live-results-modal').classList.add('hidden');
-            openAdminMeritList(btn.dataset.meritId, btn.dataset.meritTitle);
-          };
-        });
-      }
-      history.pushState({ modal: 'liveresults' }, '');
-      $('live-results-modal').classList.remove('hidden');
-    };
-
+        
 
     window.openStudentLeaderboard = async (examId, title) => {
       $('merit-modal-title').textContent = title + ' — মেধাতালিকা';
