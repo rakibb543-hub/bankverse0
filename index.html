@@ -1825,11 +1825,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
                 <strong class="block truncate text-slate-900">${escapeHTML(p.title)}</strong>
                 <span class="text-[11px] text-slate-500">🎥 ${p.videos?.length || 0}টি ভিডিও · 📝 ${p.examCount || 0}টি পরীক্ষা · ${p.price}৳</span>
               </div>
-              <div class="flex items-center gap-1.5 flex-shrink-0">
-                <button type="button" onclick="addMoreVideosToCourse('${p.id}')" class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg font-bold text-[11px]">+ ভিডিও</button>
+                            <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" onclick="addMoreVideosToCourse('${p.id}')" class="px-2 py-1 bg-emerald-100 text-emerald-800 rounded-lg font-bold text-[11px]">+ ভিডিও</button>
+                <button type="button" onclick="manageCourseVideos('${p.id}')" class="px-2 py-1 bg-sky-100 text-sky-800 rounded-lg font-bold text-[11px]">এডিট</button>
                 <button type="button" onclick="deletePackage('${p.id}')" class="px-2 py-1 bg-red-50 text-red-600 rounded-lg font-bold text-[11px]">মুছুন</button>
               </div>
-            </div>`).join('');
+  </div>`).join('');
         }
 
         if (currentUser) {
@@ -2019,6 +2020,68 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         await loadPackagesAndPurchases();
       } catch (e) {
         alert('ভিডিও যুক্ত হয়নি: ' + e.message);
+      }
+    };
+    window.manageCourseVideos = (pkgId) => {
+      if (!isAdmin()) return;
+      const pkg = allPackages.find(p => p.id === pkgId);
+      if (!pkg) return;
+
+      const videos = pkg.videos || [];
+      $('merit-modal-title').textContent = pkg.title + ' — ক্লাস এডিট / ম্যানেজ';
+
+      if (!videos.length) {
+        $('admin-merit-list').innerHTML = '<p class="text-center py-6 text-slate-400">এই কোর্সে এখনো কোনো ভিডিও বা লাইভ লিংক নেই।</p>';
+      } else {
+        $('admin-merit-list').innerHTML = videos.map((v, idx) => `
+          <div class="p-3 rounded-xl border bg-slate-50 space-y-2">
+            <div>
+              <strong class="block text-slate-900 text-xs">${idx + 1}. ${escapeHTML(v.title)}</strong>
+              <span class="text-[10px] text-slate-500 break-all block">${escapeHTML(v.url)}</span>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="editSingleVideo('${pkg.id}', ${idx})" class="flex-1 py-1.5 bg-sky-100 text-sky-800 font-bold rounded-lg text-xs">✏️ নাম ও লিংক এডিট</button>
+              <button type="button" onclick="deleteSingleVideo('${pkg.id}', ${idx})" class="flex-1 py-1.5 bg-red-100 text-red-700 font-bold rounded-lg text-xs">🗑️ মুছুন</button>
+            </div>
+          </div>`).join('');
+      }
+      $('admin-merit-modal').classList.remove('hidden');
+    };
+
+    window.editSingleVideo = async (pkgId, idx) => {
+      const pkg = allPackages.find(p => p.id === pkgId);
+      if (!pkg || !pkg.videos?.[idx]) return;
+
+      const current = pkg.videos[idx];
+      const newTitle = prompt('ক্লাসের নতুন নাম লিখুন:', current.title);
+      if (!newTitle || !newTitle.trim()) return;
+
+      const newUrl = prompt('নতুন লিংক (YouTube Recorded বা Zoom Link) দিন:', current.url);
+      if (!newUrl || !newUrl.trim()) return;
+
+      try {
+        const updated = [...pkg.videos];
+        updated[idx] = { title: newTitle.trim(), url: newUrl.trim() };
+        await updateDoc(doc(db, 'packages', pkgId), { videos: updated });
+        await loadPackagesAndPurchases();
+        manageCourseVideos(pkgId);
+      } catch (e) {
+        alert('আপডেট হয়নি: ' + e.message);
+      }
+    };
+
+    window.deleteSingleVideo = async (pkgId, idx) => {
+      if (!confirm('আপনি কি নিশ্চিত এই ক্লাসটি কোর্স থেকে মুছে ফেলতে চান?')) return;
+      const pkg = allPackages.find(p => p.id === pkgId);
+      if (!pkg) return;
+
+      try {
+        const updated = pkg.videos.filter((_, i) => i !== idx);
+        await updateDoc(doc(db, 'packages', pkgId), { videos: updated });
+        await loadPackagesAndPurchases();
+        manageCourseVideos(pkgId);
+      } catch (e) {
+        alert('ডিলিট হয়নি: ' + e.message);
       }
     };
 
