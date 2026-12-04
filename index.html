@@ -361,6 +361,14 @@
             <span>এটি আজকের লাইভ পরীক্ষা হিসেবে দিন (নির্ধারিত সময় পর প্র্যাকটিস হিসেবে থেকে যাবে)</span>
           </label>
         </div>
+        <div id="schedule-start-field" class="space-y-1">
+          <label class="block text-xs font-bold text-emerald-900">⏰ পরীক্ষা শুরুর তারিখ ও সময় (কখন লাইভ হবে?)
+            <input type="datetime-local" id="exam-start" class="block w-full p-3 mt-1 border border-emerald-300 rounded-xl bg-emerald-50/30">
+          </label>
+          <span class="block text-[11px] text-slate-500">রাত ১২টায় দেখাতে চাইলে আজ রাত ১২:০০ AM সিলেক্ট করুন। খালি রাখলে এখনই লাইভ হবে।</span>
+        </div>
+
+        <label id="publish-field" class="block text-xs font-bold">পরীক্ষা শেষ ও ফল প্রকাশের সময় (কতক্ষণ চলবে?)<input type="datetime-local" id="exam-publish" class="block w-full p-3 mt-1 border rounded-xl"><span class="block text-slate-500 mt-1">এই সময় শেষ হলে পরীক্ষাটি অটোমেটিক Exam Zone-এ আর্কাইভ হয়ে যাবে।</span></label>
 
 
         <label id="publish-field" class="block text-xs font-bold">ফল প্রকাশের তারিখ ও সময় (আপনার স্থানীয় সময়)<input type="datetime-local" id="exam-publish" class="block w-full p-3 border rounded-xl"><span class="block text-slate-500 mt-2">লাইভ পরীক্ষা এখন থেকে এই সময় পর্যন্ত খোলা থাকবে। ডিফল্ট সময় ২৪ ঘণ্টা পরে।</span></label>
@@ -750,7 +758,11 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         const term = searchEl ? searchEl.value.toLocaleLowerCase().trim() : '';
         const list = catalog.filter(e => {
           if (e.kind !== kind) return false;
-                    if (kind === 'live' && (e.published || +new Date(e.publishAt) <= Date.now())) return false;
+                                        if (kind === 'live') {
+                      if (e.published || +new Date(e.publishAt) <= Date.now()) return false;
+                      // শুরুর সময় বাকি থাকলে সাধারণ শিক্ষার্থীরা দেখবে না (শুধু অ্যাডমিন দেখতে পাবে)
+                      if (e.startAt && +new Date(e.startAt) > Date.now() && !isAdmin()) return false;
+                    }
 
           if (!`${e.title} ${e.category}`.toLocaleLowerCase().includes(term)) return false;
           if (kind === 'faculty' && selected.faculty !== 'All' && e.category !== selected.faculty) return false;
@@ -791,8 +803,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           const isPending = pkg && purchase?.status === 'pending';
 
           let kickerText = e.category;
-          if (e.kind === 'live') kickerText = ended ? 'RESULT PUBLISHED' : '🔴 LIVE EXAM';
-                              else if (e.kind === 'faculty') {
+                    const isScheduled = e.startAt && +new Date(e.startAt) > Date.now();
+          if (e.kind === 'live') kickerText = isScheduled ? `⏰ SCHEDULED (${date(e.startAt)})` : (ended ? 'RESULT PUBLISHED' : '🔴 LIVE EXAM');
+                           else if (e.kind === 'faculty') {
             let dateLabel = '';
             if (e.examDate) {
               const [y, m, d] = e.examDate.split('-');
@@ -1276,9 +1289,19 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       }
     };
 
-    const midnightDefault = new Date();
-    midnightDefault.setHours(23, 59, 0, 0);
-    $('exam-publish').value = new Date(+midnightDefault - midnightDefault.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+        function setDefaultLiveSchedule() {
+      const now = new Date();
+      // আজ রাত ১২:০০ AM (অর্থাৎ আগামীকাল 00:00)
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      // আগামীকাল রাত ১১:৫৯ PM (24 ঘণ্টা পর)
+      const nextEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 23, 59, 0);
+
+      const toLocalInput = (d) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+
+      if ($('exam-start')) $('exam-start').value = toLocalInput(nextMidnight);
+      if ($('exam-publish')) $('exam-publish').value = toLocalInput(nextEnd);
+    }
+    setDefaultLiveSchedule();
 
     window.publishExam = async () => {
       if (!isAdmin()) return;
@@ -1345,8 +1368,12 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             status.textContent = `নতুন সাবটপিকে ${taggedQs.length}টি প্রশ্ন যুক্ত হয়েছে!`;
           }
         } else {
-          if (hasLiveWindow) body.publishAt = new Date($('exam-publish').value).toISOString();
-          const docRef = await addDoc(collection(db, 'exams'), { ...body, questions: [], total: questions.length, published: !hasLiveWindow, createdAt: new Date().toISOString() });
+                    if (hasLiveWindow) {
+            body.publishAt = new Date($('exam-publish').value).toISOString();
+            const startVal = $('exam-start')?.value;
+            body.startAt = startVal ? new Date(startVal).toISOString() : new Date().toISOString();
+          }
+      const docRef = await addDoc(collection(db, 'exams'), { ...body, questions: [], total: questions.length, published: !hasLiveWindow, createdAt: new Date().toISOString() });
           await setDoc(doc(db, 'exam_questions', docRef.id), { questions });
           status.textContent = hasLiveWindow ? 'লাইভ পরীক্ষা হিসেবে পাবলিশ হয়েছে!' : 'পরীক্ষা পাবলিশ হয়েছে!';
         }
@@ -1359,13 +1386,15 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
    if ($('live-archive-topic')) $('live-archive-topic').value = '';
         if ($('faculty-is-live')) $('faculty-is-live').checked = false;
-        $('question-upload').value = '';
+          $('question-upload').value = '';
         $('questions-builder').innerHTML = '';
         qCount = 0;
         addQuestionField();
+        setDefaultLiveSchedule();
         await loadCatalog();
       } catch (e) { status.textContent = e.message; }
     };
+
 
 
 
