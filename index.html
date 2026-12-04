@@ -1856,12 +1856,13 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       $('all-courses-modal').classList.remove('hidden');
     };
 
-    function renderAllCoursesList() {
+        function renderAllCoursesList() {
       const box = $('all-courses-grid');
       if (!box) return;
 
       const filteredCourses = allPackages.filter(pkg => {
-        const pkgType = pkg.type || ((pkg.videos && pkg.videos.length > 0) ? 'video' : 'exam');
+        const hasVideos = Array.isArray(pkg.videos) && pkg.videos.length > 0;
+        const pkgType = pkg.type ? pkg.type : (hasVideos ? 'video' : 'exam');
         return pkgType === activeCourseTab;
       });
 
@@ -1877,7 +1878,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
 
         const courseExams = catalog.filter(e => e.packageId === pkg.id);
         const vidCount = pkg.videos?.length || 0;
-        const isVideoCourse = (pkg.type || (vidCount > 0 ? 'video' : 'exam')) === 'video';
+        const isVideoCourse = (pkg.type ? pkg.type : (vidCount > 0 ? 'video' : 'exam')) === 'video';
 
         const kickerInfo = isVideoCourse
           ? `VIDEO COURSE · ${vidCount}টি ক্লাস`
