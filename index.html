@@ -284,7 +284,12 @@
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
         <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন মডেল টেস্ট প্যাকেজ তৈরি করুন</h3>
         <input type="text" id="pkg-title" placeholder="প্যাকেজের নাম (যেমন: Officer General 6 Model Tests)" class="w-full p-2.5 border rounded-xl text-sm">
-        <div class="grid grid-cols-2 gap-2">
+     <select id="pkg-type" class="w-full p-2.5 border rounded-xl text-sm bg-white font-bold text-slate-700">
+  <option value="video">🎥 Video Course (ভিডিও ক্লাস কোর্স)</option>
+  <option value="exam">📝 Exam Course (মডেল টেস্ট ব্যাচ)</option>
+</select>
+
+   <div class="grid grid-cols-2 gap-2">
           <input type="number" id="pkg-count" placeholder="মোট পরীক্ষা (যেমন: 6)" class="w-full p-2.5 border rounded-xl text-sm">
           <input type="number" id="pkg-price" placeholder="মূল্য টাকায় (যেমন: 99)" class="w-full p-2.5 border rounded-xl text-sm">
         </div>
@@ -1832,33 +1837,56 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       } catch (e) { console.log(e); }
     }
 
-        window.openAllCoursesModal = () => {
+            let activeCourseTab = 'video';
+
+    window.switchCourseCategory = (tab) => {
+      activeCourseTab = tab;
+      $('course-tab-video').className = tab === 'video'
+        ? 'py-2.5 rounded-xl bg-[#123e36] text-[#d8edb8] font-bold text-xs shadow-sm'
+        : 'py-2.5 rounded-xl text-slate-600 font-bold text-xs';
+      $('course-tab-exam').className = tab === 'exam'
+        ? 'py-2.5 rounded-xl bg-[#123e36] text-[#d8edb8] font-bold text-xs shadow-sm'
+        : 'py-2.5 rounded-xl text-slate-600 font-bold text-xs';
       renderAllCoursesList();
+    };
+
+    window.openAllCoursesModal = () => {
+      switchCourseCategory(activeCourseTab);
       history.pushState({ modal: 'allcourses' }, '');
       $('all-courses-modal').classList.remove('hidden');
     };
 
-
     function renderAllCoursesList() {
       const box = $('all-courses-grid');
       if (!box) return;
-      if (!allPackages.length) {
-        box.innerHTML = '<div class="empty-state">এখনো কোনো কোর্স প্রকাশ করা হয়নি।</div>';
+
+      const filteredCourses = allPackages.filter(pkg => {
+        const pkgType = pkg.type || ((pkg.videos && pkg.videos.length > 0) ? 'video' : 'exam');
+        return pkgType === activeCourseTab;
+      });
+
+      if (!filteredCourses.length) {
+        box.innerHTML = `<div class="empty-state">এখনো কোনো ${activeCourseTab === 'video' ? 'Video Course' : 'Exam Course'} প্রকাশ করা হয়নি।</div>`;
         return;
       }
 
-      box.innerHTML = allPackages.map(pkg => {
+      box.innerHTML = filteredCourses.map(pkg => {
         const myEnroll = myPurchases.find(x => x.packageId === pkg.id);
         const isEnrolled = isAdmin() || myEnroll?.status === 'approved';
         const isPending = myEnroll?.status === 'pending';
 
         const courseExams = catalog.filter(e => e.packageId === pkg.id);
         const vidCount = pkg.videos?.length || 0;
+        const isVideoCourse = (pkg.type || (vidCount > 0 ? 'video' : 'exam')) === 'video';
+
+        const kickerInfo = isVideoCourse
+          ? `VIDEO COURSE · ${vidCount}টি ক্লাস`
+          : `EXAM COURSE · ${courseExams.length || pkg.examCount}টি পরীক্ষা`;
 
         let btnText = `এনরোল করুন (${pkg.price}৳)`;
         let btnStyle = 'background:#123e36; color:#d8edb8;';
         if (isEnrolled) {
-          btnText = 'ক্লাসরুমে যান →';
+          btnText = isVideoCourse ? 'ক্লাস দেখুন →' : 'পরীক্ষা দিন →';
           btnStyle = 'background:#167460; color:#ffffff;';
         } else if (isPending) {
           btnText = '⏳ অ্যাপ্রুভাল পেন্ডিং';
@@ -1868,9 +1896,9 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         return `
           <article class="content-card flex-wrap" style="border:1.5px solid #e0e7dd;">
             <div class="card-copy">
-              <p class="card-kicker">COURSE · ${vidCount} VIDEOS · ${courseExams.length || pkg.examCount} EXAMS</p>
+              <p class="card-kicker">${kickerInfo}</p>
               <h4 class="font-bold text-base mt-1 text-[#193c35]">${escapeHTML(pkg.title)}</h4>
-              <p class="text-xs text-slate-500 mt-1">${escapeHTML(pkg.desc || 'স্পেশাল কোর্স প্যাকেজ')}</p>
+              <p class="text-xs text-slate-500 mt-1">${escapeHTML(pkg.desc || 'স্পেশাল প্রস্তুতি কোর্স')}</p>
             </div>
             <button type="button" onclick="clickSingleCourse('${pkg.id}')" class="card-action" style="${btnStyle}">${btnText}</button>
           </article>`;
@@ -1937,21 +1965,23 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       $('in-app-video-modal').classList.remove('hidden');
     };
 
-        window.createPackage = async () => {
+            window.createPackage = async () => {
       if (!isAdmin()) return;
       const title = $('pkg-title').value.trim();
+      const type = $('pkg-type')?.value || 'video';
       const examCount = Number($('pkg-count').value);
       const price = Number($('pkg-price').value);
       const desc = $('pkg-desc').value.trim();
       const videosRaw = $('pkg-videos')?.value.trim() || '';
-      const videos = videosRaw ? videosRaw.split('\n').map(line => {
-        const [vTitle, vUrl] = line.split('|').map(s => s.trim());
-        return { title: vTitle || 'Video Class', url: vUrl || '' };
+      const videos = videosRaw ? videosRaw.split('\n').map((line, idx) => {
+        const parts = line.split('|').map(s => s.trim());
+        if (parts.length >= 2) return { title: parts[0], url: parts[1] };
+        return { title: `Class ${idx + 1}`, url: parts[0] };
       }).filter(v => v.url) : [];
 
       if (!title || !price) { alert('কোর্সের নাম ও মূল্য লিখুন।'); return; }
       try {
-        await addDoc(collection(db, 'packages'), { title, examCount: examCount || 0, price, desc, videos, createdAt: new Date().toISOString() });
+        await addDoc(collection(db, 'packages'), { title, type, examCount: examCount || 0, price, desc, videos, createdAt: new Date().toISOString() });
         $('pkg-title').value = ''; $('pkg-count').value = ''; $('pkg-price').value = ''; $('pkg-desc').value = '';
         if ($('pkg-videos')) $('pkg-videos').value = '';
         alert('নতুন কোর্স তৈরি হয়েছে! এখন শিক্ষার্থীরা আলাদাভাবে এটি এনরোল করতে পারবে।');
@@ -2835,6 +2865,14 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
   </div>
   <div id="all-courses-grid" class="max-w-2xl mx-auto p-4 space-y-3"></div>
 </div>
+  <!-- Video ও Exam কোর্স আলাদা করার ২টি ট্যাব -->
+  <div class="max-w-2xl mx-auto px-4 pt-4">
+    <div class="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-[#e0e7dd] shadow-sm">
+      <button type="button" id="course-tab-video" onclick="switchCourseCategory('video')" class="py-2.5 rounded-xl bg-[#123e36] text-[#d8edb8] font-bold text-xs shadow-sm">🎥 Video Courses</button>
+      <button type="button" id="course-tab-exam" onclick="switchCourseCategory('exam')" class="py-2.5 rounded-xl text-slate-600 font-bold text-xs">📝 Exam Courses</button>
+    </div>
+  </div>
+
 <!-- অ্যাপের ভেতরে ভিডিও চালানোর প্লেয়ার -->
 <div id="in-app-video-modal" class="hidden fixed inset-0 bg-slate-950/95 z-[98] flex flex-col justify-center p-4">
   <div class="max-w-xl w-full mx-auto space-y-3">
