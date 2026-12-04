@@ -159,7 +159,8 @@
       <!-- সব প্রিমিয়াম কোর্স দেখার বাটন -->
 <div onclick="openAllCoursesModal()" class="content-card cursor-pointer justify-between" style="background:#123e36; color:#fff; border:0;">
   <div class="card-copy">
-    <p class="card-kicker" style="color:#d8edb8;">30+ SPECIALIZED BATCHES</p>
+<p class="card-kicker" style="color:#d8edb8;">EXCLUSIVE BATCHES</p>
+
     <h4 class="font-bold text-base mt-0.5 text-white">🎓 Premium Courses (Video & Exam)</h4>
     <p class="text-xs text-emerald-100/80 mt-0.5">আপনার পছন্দের কোর্সটি বেছে নিয়ে আলাদাভাবে এনরোল করুন</p>
   </div>
@@ -1824,10 +1825,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       } catch (e) { console.log(e); }
     }
 
-    window.openAllCoursesModal = () => {
+        window.openAllCoursesModal = () => {
       renderAllCoursesList();
+      history.pushState({ modal: 'allcourses' }, '');
       $('all-courses-modal').classList.remove('hidden');
     };
+
 
     function renderAllCoursesList() {
       const box = $('all-courses-grid');
@@ -2052,9 +2055,11 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         return;
       }
 
-      // ২. যেকোনো খোলা পপ-আপ বা মডাল আগে বন্ধ করবে
+            // ২. যেকোনো খোলা পপ-আপ বা মডাল আগে বন্ধ করবে
       const modals = [
+        'all-courses-modal',
         'live-results-modal',
+
         'subject-bottom-sheet',
         'qb-setup-modal',
         'job-solution-modal',
