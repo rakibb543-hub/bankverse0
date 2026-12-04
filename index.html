@@ -1672,14 +1672,28 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         return;
       }
       const listToShow = showAll ? allUsersCache : allUsersCache.slice(0, 3);
-      let html = listToShow.map((u, i) => `
-        <div class="flex justify-between items-center py-2 border-b last:border-0">
+            let html = listToShow.map((u, i) => `
+        <div onclick="showUserMarks('${escapeHTML(u.uid)}', '${escapeHTML(u.name || u.email)}')" class="flex justify-between items-center py-2 border-b last:border-0 cursor-pointer hover:bg-slate-50">
           <div class="min-w-0 pr-2">
             <strong class="block truncate text-slate-800">${i + 1}. ${escapeHTML(u.name || 'নাম নেই')}</strong>
             <span class="text-[11px] text-slate-500 block truncate">${escapeHTML(u.email || '')}</span>
           </div>
           <span class="text-[10px] text-slate-400 whitespace-nowrap">${u.lastLogin ? date(u.lastLogin) : ''}</span>
         </div>`).join('');
+    window.showUserMarks = async (uid, name) => {
+      $('merit-modal-title').textContent = name;
+      const list = $('admin-merit-list');
+      list.innerHTML = '<p class="text-center py-4 text-slate-400">লোড হচ্ছে...</p>';
+      $('admin-merit-modal').classList.remove('hidden');
+      const snap = await getDocs(query(collection(db, 'attempts'), where('uid', '==', uid)));
+      const rows = snap.docs.map(d => d.data());
+      list.innerHTML = rows.length ? rows.map((r, i) => `
+        <div class="flex justify-between items-center p-3 rounded-xl border bg-slate-50">
+          <span class="font-bold text-slate-800">${i + 1}. ${escapeHTML(r.examTitle)}</span>
+          <strong class="text-emerald-700">${r.score} / ${r.total}</strong>
+        </div>`).join('') : '<p class="text-center py-4 text-slate-400">কোনো পরীক্ষা দেয়নি।</p>';
+    };
+
 
       if (!showAll && allUsersCache.length > 3) {
         html += `<button type="button" onclick="renderUsersList(true)" class="w-full py-2.5 mt-2 bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold rounded-xl text-xs">আরও দেখুন (More) — বাকি ${allUsersCache.length - 3} জন ↓</button>`;
