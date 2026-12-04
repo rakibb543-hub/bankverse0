@@ -681,8 +681,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('profile-history').innerHTML='';$('profile-total').textContent='—';$('profile-average').textContent='—';
       $('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',!(user?.email===ADMIN_EMAIL&&!user.emailVerified));
       $('header-profile').textContent=user?'প্রোফাইল':'লগইন / প্রোফাইল';$('profile-logout').classList.toggle('hidden',!user);
-      $('user-greeting').textContent=user?(user.displayName||user.email):'আপনার প্রস্তুতি, আপনার গতিতে';
-            loadCatalog();loadNotice();loadLegacySheets();
+            $('user-greeting').textContent=user?(user.displayName||user.email):'Prepare Beyond Limits';
+ loadCatalog();loadNotice();loadLegacySheets();
 
             if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}
       else { loadLegacyExams(); loadTotalUsers(); loadAdminPurchases(); }
