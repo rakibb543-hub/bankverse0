@@ -1895,11 +1895,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       if (videos.length) {
         html += `<div>
           <h4 class="font-bold text-sm text-emerald-900 mb-2">🎥 ভিডিও ক্লাস (${videos.length}টি)</h4>
-          ${videos.map((v, i) => `
-            <a href="${safeSheetURL(v.url)}" target="_blank" class="flex justify-between items-center p-3 mb-2 rounded-xl border bg-emerald-50/50">
+                    ${videos.map((v, i) => `
+            <button type="button" onclick="playCourseVideo('${escapeHTML(v.title)}', '${escapeHTML(v.url)}')" class="w-full flex justify-between items-center p-3 mb-2 rounded-xl border bg-emerald-50/50 hover:bg-emerald-100 text-left">
               <span class="font-bold text-slate-800">${i + 1}. ${escapeHTML(v.title)}</span>
-              <span class="text-xs font-bold text-emerald-700">▶ দেখুন</span>
-            </a>`).join('')}
+              <span class="text-xs font-bold text-emerald-700">▶ ক্লাস দেখুন</span>
+            </button>`).join('')}
+
         </div>`;
       }
 
@@ -1919,6 +1920,15 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       $('admin-merit-modal').classList.remove('hidden');
     };
 
+    window.playCourseVideo = (title, rawUrl) => {
+      const match = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|v\/|live\/))([^?&"'>]+)/);
+      const vidId = match ? match[1] : '';
+      if (!vidId) { window.open(rawUrl, '_blank'); return; }
+      $('player-video-title').textContent = title;
+      $('player-iframe').src = `https://youtube.com{vidId}?rel=0&modestbranding=1`;
+      history.pushState({ modal: 'videoplayer' }, '');
+      $('in-app-video-modal').classList.remove('hidden');
+    };
 
         window.createPackage = async () => {
       if (!isAdmin()) return;
@@ -2055,11 +2065,11 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         return;
       }
 
-            // ২. যেকোনো খোলা পপ-আপ বা মডাল আগে বন্ধ করবে
+          // ২. যেকোনো খোলা পপ-আপ বা মডাল আগে বন্ধ করবে
       const modals = [
+        'in-app-video-modal',
         'all-courses-modal',
         'live-results-modal',
-
         'subject-bottom-sheet',
         'qb-setup-modal',
         'job-solution-modal',
@@ -2072,10 +2082,14 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         const el = $(id);
         if (el && !el.classList.contains('hidden')) {
           el.classList.add('hidden');
+          if (id === 'in-app-video-modal' && $('player-iframe')) {
+            $('player-iframe').src = '';
+          }
           history.pushState({ tab: sessionStorage.getItem('bv_active_tab') || 'exams' }, '');
           return;
         }
       }
+
 
       // ৩. পরীক্ষা চলাকালীন ব্যাক চাপলে সতর্ক করবে
       if ($('exam-room') && !$('exam-room').classList.contains('hidden')) {
@@ -2793,6 +2807,18 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     <button onclick="$('all-courses-modal').classList.add('hidden')" class="px-3 py-1.5 bg-white/15 rounded-xl text-xs font-bold">← ফিরে যান</button>
   </div>
   <div id="all-courses-grid" class="max-w-2xl mx-auto p-4 space-y-3"></div>
+</div>
+<!-- অ্যাপের ভেতরে ভিডিও চালানোর প্লেয়ার -->
+<div id="in-app-video-modal" class="hidden fixed inset-0 bg-slate-950/95 z-[98] flex flex-col justify-center p-4">
+  <div class="max-w-xl w-full mx-auto space-y-3">
+    <div class="flex justify-between items-center text-white">
+      <h3 id="player-video-title" class="font-bold text-sm truncate pr-2">Video Class</h3>
+      <button type="button" onclick="$('player-iframe').src=''; $('in-app-video-modal').classList.add('hidden');" class="px-3 py-1.5 bg-red-600 rounded-xl text-xs font-bold">বন্ধ করুন ×</button>
+    </div>
+    <div class="w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-2xl border border-slate-700">
+      <iframe id="player-iframe" class="w-full h-full" src="" frameborder="0" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+    </div>
+  </div>
 </div>
 
 </body>
