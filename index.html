@@ -1807,13 +1807,20 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
           $('exam-package').innerHTML = '<option value="free">Free (সব শিক্ষার্থীর জন্য ফ্রি)</option>' +
             allPackages.map(p => `<option value="${p.id}">📦 ${escapeHTML(p.title)} (${p.price}৳)</option>`).join('');
         }
-        if ($('admin-packages-list') && isAdmin()) {
+                if ($('admin-packages-list') && isAdmin()) {
           $('admin-packages-list').innerHTML = allPackages.map(p => `
-            <div class="flex justify-between items-center p-2 bg-slate-50 rounded-lg border">
-              <span><strong>${escapeHTML(p.title)}</strong> (${p.examCount}টি পরীক্ষা · ${p.price}৳)</span>
-              <button type="button" onclick="deletePackage('${p.id}')" class="text-red-600 font-bold px-2">মুছুন</button>
+            <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-xl border gap-2">
+              <div class="min-w-0">
+                <strong class="block truncate text-slate-900">${escapeHTML(p.title)}</strong>
+                <span class="text-[11px] text-slate-500">🎥 ${p.videos?.length || 0}টি ভিডিও · 📝 ${p.examCount || 0}টি পরীক্ষা · ${p.price}৳</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-shrink-0">
+                <button type="button" onclick="addMoreVideosToCourse('${p.id}')" class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-lg font-bold text-[11px]">+ ভিডিও</button>
+                <button type="button" onclick="deletePackage('${p.id}')" class="px-2 py-1 bg-red-50 text-red-600 rounded-lg font-bold text-[11px]">মুছুন</button>
+              </div>
             </div>`).join('');
         }
+
         if (currentUser) {
           const purSnap = await getDocs(query(collection(db, 'purchases'), where('uid', '==', currentUser.uid)));
           myPurchases = purSnap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -1956,6 +1963,26 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       if (!confirm('এই প্যাকেজটি মুছে ফেলতে চান?')) return;
       await deleteDoc(doc(db, 'packages', id));
       await loadPackagesAndPurchases();
+    };
+    window.addMoreVideosToCourse = async (pkgId) => {
+      if (!isAdmin()) return;
+      const pkg = allPackages.find(p => p.id === pkgId);
+      if (!pkg) return;
+
+      const vTitle = prompt(`"${pkg.title}" কোর্সে নতুন ক্লাসের নাম লিখুন (যেমন: Class 02: Percentage):`);
+      if (!vTitle || !vTitle.trim()) return;
+
+      const vUrl = prompt('এই ক্লাসের YouTube Unlisted লিংকটি পেস্ট করুন:');
+      if (!vUrl || !vUrl.trim()) return;
+
+      try {
+        const updatedVideos = [...(pkg.videos || []), { title: vTitle.trim(), url: vUrl.trim() }];
+        await updateDoc(doc(db, 'packages', pkgId), { videos: updatedVideos });
+        alert('নতুন ভিডিও সফলভাবে কোর্সে যুক্ত হয়েছে!');
+        await loadPackagesAndPurchases();
+      } catch (e) {
+        alert('ভিডিও যুক্ত হয়নি: ' + e.message);
+      }
     };
 
     window.openBuyModal = (pkg) => {
