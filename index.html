@@ -2212,33 +2212,34 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     loadCatalog();loadNotice();loadLegacySheets();
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
-           // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
+               // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
     let navStack = [{ tab: 'exams' }];
-    history.replaceState({ idx: 0 }, '', '#exams');
-    history.pushState({ idx: 1 }, '', '#exams');
+    
+    function ensureTrapState() {
+      history.replaceState({ bvTrap: 'base' }, '', location.pathname + location.search);
+      history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
+    }
+    ensureTrapState();
 
     function pushNavStep(stateObj) {
       const top = navStack[navStack.length - 1];
       if (JSON.stringify(top) === JSON.stringify(stateObj)) return;
       navStack.push(stateObj);
-      history.pushState({ idx: navStack.length }, '', '#' + (stateObj.tab || 'exams'));
+      history.pushState({ bvTrap: 'active', step: navStack.length }, '', location.pathname + location.search);
     }
 
-    // ট্যাব পরিবর্তন করলে আগের ট্যাব হিস্ট্রিতে সেভ রাখা
     const origSwitchTab = window.switchTab;
     window.switchTab = (tab, skipHistory = false) => {
       origSwitchTab(tab, true);
       if (!skipHistory) {
         if (tab === 'exams') {
           navStack = [{ tab: 'exams' }];
-          history.pushState({ idx: 1 }, '', '#exams');
         } else {
           pushNavStep({ tab });
         }
       }
     };
 
-    // বিষয়ভিত্তিক প্রশ্নব্যাংকের প্রতিটি ধাপ হিস্ট্রিতে সেভ করা
     window.qbOpenSubject = (sub) => {
       qbState = { ...qbState, level: 'topics', subject: sub };
       pushNavStep({ tab: 'subject', level: 'topics', subject: sub });
@@ -2250,7 +2251,6 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       renderQuestionBankNav();
     };
 
-    // Exam Zone-এর প্রতিটি ধাপ হিস্ট্রিতে সেভ করা
     window.ezOpenCategory = (cat) => {
       ezState = { level: 'topics', category: cat, topic: '' };
       pushNavStep({ tab: 'examzone', level: 'topics', category: cat });
@@ -2264,11 +2264,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
 
     window.stayInApp = () => {
       $('exit-modal').classList.add('hidden');
-      history.pushState({ idx: 1 }, '', '#exams');
+      history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
     };
 
     window.exitAppNow = () => {
       $('exit-modal').classList.add('hidden');
+      window.close();
       history.go(-2);
     };
 
@@ -2298,7 +2299,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         if (el && !el.classList.contains('hidden')) {
           el.classList.add('hidden');
           if (id === 'in-app-video-modal' && $('player-iframe')) $('player-iframe').src = '';
-          history.pushState({ idx: navStack.length }, '');
+          history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
           return;
         }
       }
@@ -2306,7 +2307,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       // ৩. পরীক্ষা চলাকালীন ব্যাক চাপলে সতর্ক করবে
       if ($('exam-room') && !$('exam-room').classList.contains('hidden')) {
         if (confirm('পরীক্ষা বাতিল করে বের হতে চান?')) closeExamRoom();
-        else history.pushState({ idx: navStack.length }, '');
+        history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
         return;
       }
 
@@ -2323,17 +2324,16 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
           ezState = { level: prev.level || 'cats', category: prev.category || '', topic: prev.topic || '' };
           renderExamZoneNav();
         }
-        history.pushState({ idx: navStack.length }, '', '#' + prev.tab);
+        history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
         return;
       }
 
-      // ৫. একদম হোম পেজে (পরীক্ষা ট্যাবে) এসে ব্যাক চাপলে হ্যাঁ/না পপ-আপ দেখাবে
+      // ৫. একদম হোম পেজে এসে ব্যাক চাপলে হ্যাঁ/না পপ-আপ দেখাবে
       if ($('exit-modal')) {
         $('exit-modal').classList.remove('hidden');
-        history.pushState({ idx: 1 }, '', '#exams');
+        history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
       }
     });
-
 
     // === Live MCQ স্টাইল Job Solution লজিক ===
     let activeJobSol = null;
