@@ -2212,20 +2212,30 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     loadCatalog();loadNotice();loadLegacySheets();
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
-               // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
+                   // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার (Infinite Trap) ===
     let navStack = [{ tab: 'exams' }];
-    
-    function ensureTrapState() {
-      history.replaceState({ bvTrap: 'base' }, '', location.pathname + location.search);
-      history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
+    let trapDepth = 0;
+
+    function refillTrapBuffer() {
+      while (trapDepth < 25) {
+        history.pushState({ bvTrap: true }, '', location.pathname + location.search);
+        trapDepth++;
+      }
     }
-    ensureTrapState();
+
+    history.replaceState({ bvBase: true }, '', location.pathname + location.search);
+    refillTrapBuffer();
+
+    // ইউজার স্ক্রিনে টাচ বা ক্লিক করলেই বাফার আবার পূর্ণ হবে
+    ['pointerdown', 'touchstart', 'click'].forEach(evt => {
+      window.addEventListener(evt, refillTrapBuffer, { passive: true });
+    });
 
     function pushNavStep(stateObj) {
       const top = navStack[navStack.length - 1];
       if (JSON.stringify(top) === JSON.stringify(stateObj)) return;
       navStack.push(stateObj);
-      history.pushState({ bvTrap: 'active', step: navStack.length }, '', location.pathname + location.search);
+      refillTrapBuffer();
     }
 
     const origSwitchTab = window.switchTab;
@@ -2234,6 +2244,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       if (!skipHistory) {
         if (tab === 'exams') {
           navStack = [{ tab: 'exams' }];
+          refillTrapBuffer();
         } else {
           pushNavStep({ tab });
         }
@@ -2264,19 +2275,21 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
 
     window.stayInApp = () => {
       $('exit-modal').classList.add('hidden');
-      history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
+      refillTrapBuffer();
     };
 
     window.exitAppNow = () => {
       $('exit-modal').classList.add('hidden');
       window.close();
-      history.go(-2);
+      history.go(-(trapDepth + 2));
     };
 
     window.addEventListener('popstate', () => {
+      if (trapDepth > 0) trapDepth--;
+
       // ১. Exit মডাল খোলা থাকলে বন্ধ করবে
       if ($('exit-modal') && !$('exit-modal').classList.contains('hidden')) {
-        stayInApp();
+        $('exit-modal').classList.add('hidden');
         return;
       }
 
@@ -2299,7 +2312,6 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         if (el && !el.classList.contains('hidden')) {
           el.classList.add('hidden');
           if (id === 'in-app-video-modal' && $('player-iframe')) $('player-iframe').src = '';
-          history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
           return;
         }
       }
@@ -2307,7 +2319,6 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       // ৩. পরীক্ষা চলাকালীন ব্যাক চাপলে সতর্ক করবে
       if ($('exam-room') && !$('exam-room').classList.contains('hidden')) {
         if (confirm('পরীক্ষা বাতিল করে বের হতে চান?')) closeExamRoom();
-        history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
         return;
       }
 
@@ -2324,14 +2335,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
           ezState = { level: prev.level || 'cats', category: prev.category || '', topic: prev.topic || '' };
           renderExamZoneNav();
         }
-        history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
         return;
       }
 
       // ৫. একদম হোম পেজে এসে ব্যাক চাপলে হ্যাঁ/না পপ-আপ দেখাবে
       if ($('exit-modal')) {
         $('exit-modal').classList.remove('hidden');
-        history.pushState({ bvTrap: 'active' }, '', location.pathname + location.search);
       }
     });
 
