@@ -766,19 +766,22 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
     };
 
        window.renderCatalog = () => {
-      // ফ্যাকাল্টি ফিল্টার বাটন তৈরি (IBA, CTI, FBS, Arts, BIBM)
+            // ফ্যাকাল্টি ফিল্টার বাটন তৈরি (লেকচার শিটের ক্যাপসুল স্টাইলে)
       const facFilter = $('faculty-filters');
       if (facFilter) {
         facFilter.innerHTML = '';
         for (const name of ['All', ...new Set([...facultyDefaults, ...catalog.filter(e => e.kind === 'faculty').map(e => e.category)])]) {
           const b = document.createElement('button');
-          b.className = 'card-action';
-          b.textContent = name === 'All' ? 'সব ফ্যাকাল্টি' : name;
-          if (selected.faculty === name) b.style.background = '#d8edb8';
+          const isActive = selected.faculty === name;
+          b.className = isActive
+            ? 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#17654f] text-white whitespace-nowrap shadow-sm'
+            : 'px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap';
+          b.textContent = name === 'All' ? 'সবগুলো' : name;
           b.onclick = () => { selected.faculty = name; renderCatalog(); };
           facFilter.append(b);
         }
       }
+
 
       // লাইভ পরীক্ষা ও ফ্যাকাল্টিভিত্তিক পরীক্ষা রেন্ডার করা
       for (const kind of ['live', 'faculty']) {
