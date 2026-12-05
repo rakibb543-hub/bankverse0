@@ -2503,9 +2503,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       }
     };
 
-    window.qbOpenSubject = (sub) => { qbState = { ...qbState, level: 'topics', subject: sub }; renderQuestionBankNav(); };
-    window.qbOpenTopic = (tp) => { qbState = { ...qbState, level: 'subtopics', topic: tp }; renderQuestionBankNav(); };
-    window.qbGoBack = () => {
+      window.qbGoBack = () => {
       if (qbState.level === 'subtopics') qbState.level = 'topics';
       else if (qbState.level === 'topics') qbState.level = 'subjects';
       renderQuestionBankNav();
@@ -2733,16 +2731,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
 
     };
 
-    window.ezOpenCategory = (cat) => {
-      ezState = { level: 'topics', category: cat, topic: '' };
-      history.pushState({ tab: 'examzone', ezLevel: 'topics' }, '', '#examzone');
-      renderExamZoneNav();
-    };
-    window.ezOpenTopic = (tp) => {
-      ezState = { ...ezState, level: 'exams', topic: tp };
-      history.pushState({ tab: 'examzone', ezLevel: 'exams' }, '', '#examzone');
-      renderExamZoneNav();
-    };
+    
     window.ezGoBack = () => {
       if (ezState.level === 'exams') ezState.level = 'topics';
       else if (ezState.level === 'topics') ezState.level = 'cats';
