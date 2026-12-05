@@ -28,8 +28,9 @@
     .brand-mark { background:var(--ink)!important; box-shadow:none!important; font-family:'Plus Jakarta Sans',sans-serif; letter-spacing:-2px; }
     #main-app>main { padding:24px 22px; }
     .eyebrow { font-family:'Plus Jakarta Sans',sans-serif; font-size:10px; font-weight:800; letter-spacing:2px; text-transform:uppercase; }
-    .study-hero { background:#123e36; border-radius:26px; padding:25px; color:#fff; position:relative; overflow:hidden; }
-    .study-hero:after { content:''; position:absolute; width:170px;height:170px;border:28px solid #ffffff06;border-radius:50%;right:-65px;top:-50px;pointer-events:none; }
+        .study-hero { background:#123e36; border-radius:22px; padding:20px 22px; color:#fff; position:relative; overflow:hidden; box-shadow:0 8px 24px #123e3618; }
+    .study-hero h2 { font-size:21px; line-height:1.4; font-weight:700; margin-top:4px; max-width:100%; }
+   .study-hero:after { content:''; position:absolute; width:170px;height:170px;border:28px solid #ffffff06;border-radius:50%;right:-65px;top:-50px;pointer-events:none; }
     .hero-tag { display:inline-flex;gap:7px;align-items:center;background:#ffffff12;border:1px solid #ffffff20;border-radius:20px;padding:6px 10px;color:#d5e8bc;font-size:10px;font-weight:700; }
     .live-dot { width:6px;height:6px;border-radius:50%;background:#c9e49a;box-shadow:0 0 0 4px #c9e49a14; }
     .study-hero h2 { font-size:25px;line-height:1.5;font-weight:700;margin-top:12px;max-width:310px; }
@@ -214,8 +215,17 @@
     </main>
 
     <main id="view-profile" class="hidden p-4 space-y-4">
-      <div><p class="eyebrow text-slate-400">MY LEARNING JOURNEY</p><h2 class="text-xl font-bold mt-1">আমার প্রোফাইল</h2></div>
-      <button id="profile-logout" onclick="handleLogout()" class="hidden card-action block ml-auto">লগআউট</button><div class="profile-heading"><div id="profile-avatar" class="profile-avatar"></div><h3 id="profile-name" class="text-xl font-bold"></h3><p id="profile-email" class="text-xs text-slate-500 mt-2 break-all"></p><span class="inline-block text-[10px] bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full mt-4">BankVerse শিক্ষার্থী</span></div>
+      <div class="study-hero flex items-center justify-between">
+        <div>
+          <p class="eyebrow text-emerald-100/70 mb-1">MY LEARNING JOURNEY</p>
+          <h2 class="text-xl font-bold text-white">আমার প্রোফাইল</h2>
+          <p class="text-xs text-emerald-100 mt-1">আপনার পরীক্ষার অগ্রগতি ও ফলাফলের সারসংক্ষেপ</p>
+        </div>
+        <button id="profile-logout" onclick="handleLogout()" class="hidden px-3.5 py-2 bg-[#d8edb8] text-[#123e36] rounded-xl text-xs font-bold shadow">লগআউট</button>
+      </div>
+      <div class="profile-heading">
+
+<div id="profile-avatar" class="profile-avatar"></div><h3 id="profile-name" class="text-xl font-bold"></h3><p id="profile-email" class="text-xs text-slate-500 mt-2 break-all"></p><span class="inline-block text-[10px] bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full mt-4">BankVerse শিক্ষার্থী</span></div>
       <div class="grid grid-cols-2 gap-3"><div class="bg-white border rounded-2xl p-5"><p class="eyebrow text-slate-400">EXAMS TAKEN</p><strong id="profile-total" class="block text-3xl mt-2">—</strong><p class="text-xs text-slate-500 mt-1">সম্পন্ন পরীক্ষা</p></div><div class="bg-white border rounded-2xl p-5"><p class="eyebrow text-slate-400">AVERAGE SCORE</p><strong id="profile-average" class="block text-3xl mt-2">—</strong><p class="text-xs text-slate-500 mt-1">গড় প্রাপ্ত নম্বর</p></div></div>
       <div id="verify-admin" class="hidden notice"><p>অ্যাডমিন পরিচয় নিশ্চিত করতে ইমেইল যাচাই করুন।</p><button onclick="verifyAdminEmail()" class="card-action">যাচাই লিংক</button><button onclick="refreshIdentity()" class="card-action">যাচাই করেছি</button></div><div class="section-heading"><h3>পরীক্ষার ইতিহাস</h3><button onclick="loadProfile()" class="text-xs text-emerald-700 px-2 py-2">রিফ্রেশ</button></div>
       <p class="text-xs text-slate-400 leading-relaxed">লাইভ পরীক্ষার নম্বর ফল প্রকাশের পর গড়ের সঙ্গে যুক্ত হবে। অসমাপ্ত পরীক্ষায় মূল সময়সীমার মধ্যে আবার প্রবেশ করতে পারবেন।</p>
@@ -223,29 +233,45 @@
     </main>
 
 <main id="view-subject" class="hidden p-4 space-y-4">
-  <div class="flex items-center justify-between">
-    <div>
-      <p class="eyebrow text-emerald-700">TOPIC-WISE QUESTION BANK</p>
-      <h2 id="qb-heading" class="text-2xl font-bold mt-0.5">বিষয়ভিত্তিক প্রশ্নব্যাংক</h2>
+  <div class="study-hero">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <p class="eyebrow text-emerald-100/70 mb-1">TOPIC-WISE QUESTION BANK</p>
+        <h2 id="qb-heading" class="text-xl font-bold text-white">বিষয়ভিত্তিক প্রশ্নব্যাংক</h2>
+        <p id="qb-breadcrumb" class="text-xs text-emerald-100 mt-1">৭টি বিষয় থেকে আপনার পছন্দের বিষয়টি বেছে নিন</p>
+      </div>
+      <button id="qb-back-btn" onclick="qbGoBack()" class="hidden px-3 py-1.5 bg-[#d8edb8] text-[#123e36] rounded-xl text-xs font-bold shadow whitespace-nowrap">← পেছনে যান</button>
     </div>
-    <button id="qb-back-btn" onclick="qbGoBack()" class="hidden px-3.5 py-2 bg-[#123e36] text-white rounded-xl text-xs font-bold shadow">← পেছনে যান</button>
   </div>
-  <p id="qb-breadcrumb" class="text-xs font-bold text-slate-500">৭টি বিষয় থেকে আপনার পছন্দের বিষয়টি বেছে নিন</p>
   <div id="qb-container" class="space-y-2.5"></div>
 </main>
-<main id="view-faculty" class="hidden p-4 space-y-4"><p class="eyebrow text-emerald-700">PREVIOUS JOB MCQ</p><h2 class="text-2xl font-bold">ফ্যাকাল্টিভিত্তিক সমাধান</h2><p class="text-sm text-slate-500">বিগত নিয়োগ পরীক্ষার প্রশ্ন • তাৎক্ষণিক ফলাফল</p><label class="search-wrap"><input id="faculty-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label><div id="faculty-filters" class="flex flex-wrap gap-2"></div><div id="faculty-list" class="space-y-3"></div></main>    <!-- View 4: Admin Panel -->
+
+<main id="view-faculty" class="hidden p-4 space-y-4">
+  <div class="study-hero">
+    <p class="eyebrow text-emerald-100/70 mb-1">PREVIOUS JOB MCQ</p>
+    <h2 class="text-xl font-bold text-white">ফ্যাকাল্টিভিত্তিক সমাধান</h2>
+    <p class="text-xs text-emerald-100 mt-1">বিগত নিয়োগ পরীক্ষার প্রশ্ন • তাৎক্ষণিক ফলাফল</p>
+  </div>
+  <label class="search-wrap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="faculty-search" aria-label="পরীক্ষা খুঁজুন" oninput="renderCatalog()" placeholder="পরীক্ষার নাম খুঁজুন..."></label>
+  <div id="faculty-filters" class="flex flex-wrap gap-2"></div>
+  <div id="faculty-list" class="space-y-3"></div>
+</main>
+
       <!-- View: BankVerse Exam Zone (৭টি বিষয় + Model Tests আর্কাইভ) -->
-    <main id="view-examzone" class="hidden p-4 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <p class="eyebrow text-emerald-700">DAILY LIVE ARCHIVE & EXAMS</p>
-          <h2 id="ez-heading" class="text-2xl font-bold mt-0.5">BankVerse Exam Zone</h2>
+        <main id="view-examzone" class="hidden p-4 space-y-4">
+      <div class="study-hero">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="eyebrow text-emerald-100/70 mb-1">DAILY LIVE ARCHIVE & EXAMS</p>
+            <h2 id="ez-heading" class="text-xl font-bold text-white">BankVerse Exam Zone</h2>
+            <p id="ez-breadcrumb" class="text-xs text-emerald-100 mt-1">৭টি বিষয় অথবা Model Tests বেছে নিন</p>
+          </div>
+          <button id="ez-back-btn" onclick="ezGoBack()" class="hidden px-3 py-1.5 bg-[#d8edb8] text-[#123e36] rounded-xl text-xs font-bold shadow whitespace-nowrap">← পেছনে যান</button>
         </div>
-        <button id="ez-back-btn" onclick="ezGoBack()" class="hidden px-3.5 py-2 bg-[#123e36] text-white rounded-xl text-xs font-bold shadow">← পেছনে যান</button>
       </div>
-      <p id="ez-breadcrumb" class="text-xs font-bold text-slate-500">৭টি বিষয় অথবা Model Tests বেছে নিন</p>
       <div id="ez-container" class="space-y-2.5"></div>
     </main>
+
 
   <main id="view-admin" class="hidden p-4 space-y-6">
       <div class="bg-slate-900 text-white p-4 rounded-2xl border-l-4 border-amber-400">
