@@ -887,7 +887,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
 
     window.filterExams=()=>renderCatalog();
-            window.renameExam = (id, currentTitle) => {
+                window.renameExam = (id, currentTitle) => {
       if (!isAdmin()) return;
       const examObj = catalog.find(x => x.id === id);
       $('edit-exam-id').value = id;
@@ -895,13 +895,20 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
       const dateWrap = $('edit-exam-date-wrap');
       const dateInput = $('edit-exam-date-input');
+      const archiveWrap = $('edit-exam-archive-wrap');
 
       if (examObj?.kind === 'faculty') {
         dateWrap.classList.remove('hidden');
+        archiveWrap.classList.add('hidden');
         dateInput.value = examObj.examDate || '';
+      } else if (examObj?.kind === 'live' || examObj?.kind === 'model') {
+        dateWrap.classList.add('hidden');
+        archiveWrap.classList.remove('hidden');
+        $('edit-exam-cat-input').value = examObj.archiveCategory || 'Model Tests';
+        $('edit-exam-topic-input').value = examObj.archiveTopic || examObj.topic || '';
       } else {
         dateWrap.classList.add('hidden');
-        dateInput.value = '';
+        archiveWrap.classList.add('hidden');
       }
       $('edit-exam-modal').classList.remove('hidden');
     };
@@ -917,6 +924,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
       if (examObj?.kind === 'faculty') {
         updateData.examDate = $('edit-exam-date-input').value || '';
+      } else if (examObj?.kind === 'live' || examObj?.kind === 'model') {
+        updateData.archiveCategory = $('edit-exam-cat-input').value;
+        updateData.archiveTopic = $('edit-exam-topic-input').value.trim() || 'All Exams';
       }
 
       const btn = $('save-exam-edit-btn');
@@ -931,6 +941,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         btn.disabled = false; btn.textContent = 'আপডেট সেভ করুন';
       }
     };
+
 
 
         // আলাদা কালেকশন (exam_questions) বা পুরোনো ডাটা থেকে প্রশ্ন আনার ফাংশন
@@ -2983,6 +2994,22 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         <label class="block text-xs font-bold text-indigo-900 mb-1">📅 পরীক্ষার তারিখ (নতুন উপরে সাজানোর জন্য)</label>
         <input type="date" id="edit-exam-date-input" class="w-full p-3 border border-indigo-200 rounded-xl text-sm bg-indigo-50/30">
       </div>
+            <div id="edit-exam-archive-wrap" class="space-y-2 pt-2 border-t">
+        <label class="block text-xs font-bold text-emerald-900">📂 Exam Zone বিষয় (Category)</label>
+        <select id="edit-exam-cat-input" class="w-full p-2.5 border rounded-xl text-xs font-bold bg-white">
+          <option value="Model Tests">🏆 Model Tests</option>
+          <option value="Bangla">Bangla</option>
+          <option value="English">English</option>
+          <option value="Math">Math</option>
+          <option value="GK">GK</option>
+          <option value="Finance">Finance</option>
+          <option value="ICT">ICT</option>
+          <option value="Analytical Ability">Analytical Ability</option>
+        </select>
+        <label class="block text-xs font-bold text-emerald-900">📁 টপিক (যেমন: Grammar বা Vocabulary)</label>
+        <input type="text" id="edit-exam-topic-input" placeholder="টপিকের নাম লিখুন" class="w-full p-2.5 border rounded-xl text-xs bg-white">
+      </div>
+
     </div>
     <button type="button" id="save-exam-edit-btn" onclick="saveExamEditModal()" class="w-full py-3.5 bg-[#123e36] text-white font-bold rounded-xl text-sm shadow-lg">আপডেট সেভ করুন</button>
   </div>
