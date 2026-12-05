@@ -2212,29 +2212,59 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     loadCatalog();loadNotice();loadLegacySheets();
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
-       // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
-    history.replaceState({ tab: 'exams', root: true }, '', location.hash || '#exams');
-    history.pushState({ tab: sessionStorage.getItem('bv_active_tab') || 'exams' }, '', location.hash || '#exams');
+           // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
+    let navStack = [{ tab: 'exams' }];
+    history.replaceState({ idx: 0 }, '', '#exams');
+    history.pushState({ idx: 1 }, '', '#exams');
 
-    // বিষয়ভিত্তিক প্রশ্নব্যাংকের ভেতরে ঢোকার সময় হিস্ট্রি সেভ করা
-    const origQbSubject = window.qbOpenSubject;
-    if (typeof origQbSubject === 'function') {
-      window.qbOpenSubject = (sub) => {
-        history.pushState({ tab: 'subject', qbLevel: 'topics', sub }, '', '#subject');
-        origQbSubject(sub);
-      };
+    function pushNavStep(stateObj) {
+      const top = navStack[navStack.length - 1];
+      if (JSON.stringify(top) === JSON.stringify(stateObj)) return;
+      navStack.push(stateObj);
+      history.pushState({ idx: navStack.length }, '', '#' + (stateObj.tab || 'exams'));
     }
-    const origQbTopic = window.qbOpenTopic;
-    if (typeof origQbTopic === 'function') {
-      window.qbOpenTopic = (tp) => {
-        history.pushState({ tab: 'subject', qbLevel: 'subtopics', tp }, '', '#subject');
-        origQbTopic(tp);
-      };
-    }
+
+    // ট্যাব পরিবর্তন করলে আগের ট্যাব হিস্ট্রিতে সেভ রাখা
+    const origSwitchTab = window.switchTab;
+    window.switchTab = (tab, skipHistory = false) => {
+      origSwitchTab(tab, true);
+      if (!skipHistory) {
+        if (tab === 'exams') {
+          navStack = [{ tab: 'exams' }];
+          history.pushState({ idx: 1 }, '', '#exams');
+        } else {
+          pushNavStep({ tab });
+        }
+      }
+    };
+
+    // বিষয়ভিত্তিক প্রশ্নব্যাংকের প্রতিটি ধাপ হিস্ট্রিতে সেভ করা
+    window.qbOpenSubject = (sub) => {
+      qbState = { ...qbState, level: 'topics', subject: sub };
+      pushNavStep({ tab: 'subject', level: 'topics', subject: sub });
+      renderQuestionBankNav();
+    };
+    window.qbOpenTopic = (tp) => {
+      qbState = { ...qbState, level: 'subtopics', topic: tp };
+      pushNavStep({ tab: 'subject', level: 'subtopics', subject: qbState.subject, topic: tp });
+      renderQuestionBankNav();
+    };
+
+    // Exam Zone-এর প্রতিটি ধাপ হিস্ট্রিতে সেভ করা
+    window.ezOpenCategory = (cat) => {
+      ezState = { level: 'topics', category: cat, topic: '' };
+      pushNavStep({ tab: 'examzone', level: 'topics', category: cat });
+      renderExamZoneNav();
+    };
+    window.ezOpenTopic = (tp) => {
+      ezState = { ...ezState, level: 'exams', topic: tp };
+      pushNavStep({ tab: 'examzone', level: 'exams', category: ezState.category, topic: tp });
+      renderExamZoneNav();
+    };
 
     window.stayInApp = () => {
       $('exit-modal').classList.add('hidden');
-      history.pushState({ tab: 'exams' }, '', '#exams');
+      history.pushState({ idx: 1 }, '', '#exams');
     };
 
     window.exitAppNow = () => {
@@ -2242,16 +2272,17 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       history.go(-2);
     };
 
-        window.addEventListener('popstate', (e) => {
+    window.addEventListener('popstate', () => {
       // ১. Exit মডাল খোলা থাকলে বন্ধ করবে
       if ($('exit-modal') && !$('exit-modal').classList.contains('hidden')) {
         stayInApp();
         return;
       }
 
-          // ২. যেকোনো খোলা পপ-আপ বা মডাল আগে বন্ধ করবে
+      // ২. যেকোনো খোলা পপ-আপ বা মডাল থাকলে আগে সেটি বন্ধ করবে
       const modals = [
         'in-app-video-modal',
+        'edit-exam-modal',
         'all-courses-modal',
         'live-results-modal',
         'subject-bottom-sheet',
@@ -2266,48 +2297,43 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         const el = $(id);
         if (el && !el.classList.contains('hidden')) {
           el.classList.add('hidden');
-          if (id === 'in-app-video-modal' && $('player-iframe')) {
-            $('player-iframe').src = '';
-          }
-          history.pushState({ tab: sessionStorage.getItem('bv_active_tab') || 'exams' }, '');
+          if (id === 'in-app-video-modal' && $('player-iframe')) $('player-iframe').src = '';
+          history.pushState({ idx: navStack.length }, '');
           return;
         }
       }
 
-
       // ৩. পরীক্ষা চলাকালীন ব্যাক চাপলে সতর্ক করবে
       if ($('exam-room') && !$('exam-room').classList.contains('hidden')) {
         if (confirm('পরীক্ষা বাতিল করে বের হতে চান?')) closeExamRoom();
-        else history.pushState({ tab: 'exams' }, '');
+        else history.pushState({ idx: navStack.length }, '');
         return;
       }
 
-      const currentTab = sessionStorage.getItem('bv_active_tab') || 'exams';
+      // ৪. পূর্বের পেজে ফেরত যাওয়া (ধাপে ধাপে)
+      if (navStack.length > 1) {
+        navStack.pop();
+        const prev = navStack[navStack.length - 1];
+        origSwitchTab(prev.tab, true);
 
-      // ৪. Exam Zone-এর ভেতরে থাকলে এক ধাপ পেছনে যাবে
-      if (currentTab === 'examzone' && typeof ezState !== 'undefined' && ezState.level !== 'cats') {
-        ezGoBack();
-        history.pushState({ tab: 'examzone' }, '', '#examzone');
+        if (prev.tab === 'subject') {
+          qbState = { ...qbState, level: prev.level || 'subjects', subject: prev.subject || '', topic: prev.topic || '' };
+          renderQuestionBankNav();
+        } else if (prev.tab === 'examzone') {
+          ezState = { level: prev.level || 'cats', category: prev.category || '', topic: prev.topic || '' };
+          renderExamZoneNav();
+        }
+        history.pushState({ idx: navStack.length }, '', '#' + prev.tab);
         return;
       }
 
-      // ৫. বিষয়ভিত্তিক ট্যাবের ভেতরে থাকলে এক ধাপ পেছনে যাবে
-      if (currentTab === 'subject' && typeof qbState !== 'undefined' && qbState.level !== 'subjects') {
-        qbGoBack();
-        history.pushState({ tab: 'subject' }, '', '#subject');
-        return;
+      // ৫. একদম হোম পেজে (পরীক্ষা ট্যাবে) এসে ব্যাক চাপলে হ্যাঁ/না পপ-আপ দেখাবে
+      if ($('exit-modal')) {
+        $('exit-modal').classList.remove('hidden');
+        history.pushState({ idx: 1 }, '', '#exams');
       }
-
-      // ৬. অন্য যেকোনো ট্যাব থেকে হোমপেজে ফিরবে
-      if (currentTab !== 'exams') {
-        switchTab('exams', true);
-        history.pushState({ tab: 'exams' }, '', '#exams');
-        return;
-      }
-
-      // ৭. হোমপেজে থাকলে Exit Yes/No পপ-আপ দেখাবে
-      if ($('exit-modal')) $('exit-modal').classList.remove('hidden');
     });
+
 
     // === Live MCQ স্টাইল Job Solution লজিক ===
     let activeJobSol = null;
