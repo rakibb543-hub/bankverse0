@@ -2280,18 +2280,19 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       refillTrapBuffer();
     };
 
-    window.exitAppNow = () => {
+        window.exitAppNow = () => {
       isExiting = true;
       $('exit-modal').classList.add('hidden');
-      if (navigator.app && navigator.app.exitApp) {
-        navigator.app.exitApp();
-        return;
-      }
+      try { if (window.Android && window.Android.closeApp) window.Android.closeApp(); } catch {}
+      try { if (window.AppInventor) window.AppInventor.setWebViewString("exit"); } catch {}
+      try { if (navigator.app && navigator.app.exitApp) navigator.app.exitApp(); } catch {}
+      window.open('', '_self', '');
       window.close();
       const stepsBack = Math.max(1, history.length - 1);
       history.go(-stepsBack);
-      setTimeout(() => { history.back(); }, 150);
+      setTimeout(() => { location.replace('about:blank'); }, 200);
     };
+
 
     window.addEventListener('popstate', () => {
       if (isExiting) return;
