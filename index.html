@@ -2212,12 +2212,14 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     loadCatalog();loadNotice();loadLegacySheets();
     setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
-                   // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার (Infinite Trap) ===
+                       // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
     let navStack = [{ tab: 'exams' }];
     let trapDepth = 0;
+    let isExiting = false;
 
     function refillTrapBuffer() {
-      while (trapDepth < 25) {
+      if (isExiting) return;
+      while (trapDepth < 15) {
         history.pushState({ bvTrap: true }, '', location.pathname + location.search);
         trapDepth++;
       }
@@ -2226,8 +2228,8 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     history.replaceState({ bvBase: true }, '', location.pathname + location.search);
     refillTrapBuffer();
 
-    // ইউজার স্ক্রিনে টাচ বা ক্লিক করলেই বাফার আবার পূর্ণ হবে
-    ['pointerdown', 'touchstart', 'click'].forEach(evt => {
+    // ইউজার স্ক্রিনে টাচ, ক্লিক বা স্ক্রল করলেই বাফার পূর্ণ হবে
+    ['pointerdown', 'touchstart', 'click', 'scroll'].forEach(evt => {
       window.addEventListener(evt, refillTrapBuffer, { passive: true });
     });
 
@@ -2279,12 +2281,20 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     };
 
     window.exitAppNow = () => {
+      isExiting = true;
       $('exit-modal').classList.add('hidden');
+      if (navigator.app && navigator.app.exitApp) {
+        navigator.app.exitApp();
+        return;
+      }
       window.close();
-      history.go(-(trapDepth + 2));
+      const stepsBack = Math.max(1, history.length - 1);
+      history.go(-stepsBack);
+      setTimeout(() => { history.back(); }, 150);
     };
 
     window.addEventListener('popstate', () => {
+      if (isExiting) return;
       if (trapDepth > 0) trapDepth--;
 
       // ১. Exit মডাল খোলা থাকলে বন্ধ করবে
