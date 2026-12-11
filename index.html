@@ -1671,12 +1671,18 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           let circleStyle = 'border-slate-400 text-slate-600';
           let badge = '';
 
-          if (idx === q.answer) {
-            rowStyle = 'border-emerald-500 bg-[#edf4e9] text-[#123e36] font-bold';
-            circleStyle = 'border-[#167460] bg-[#167460] text-white';
-            badge = '<span class="ml-auto text-[10px] font-bold text-[#167460]">✓ সঠিক</span>';
+                    if (idx === q.answer) {
+            if (isCorrect) {
+              rowStyle = 'border-emerald-600 bg-emerald-100 text-emerald-950 font-bold ring-1 ring-emerald-500';
+              circleStyle = 'border-emerald-700 bg-emerald-700 text-white';
+              badge = '<span class="ml-auto text-[10px] font-bold bg-emerald-700 text-white px-2 py-0.5 rounded-full">✓ আপনার উত্তর সঠিক</span>';
+            } else {
+              rowStyle = 'border-emerald-500 bg-[#edf4e9] text-[#123e36] font-bold';
+              circleStyle = 'border-[#167460] bg-[#167460] text-white';
+              badge = '<span class="ml-auto text-[10px] font-bold text-[#167460]">সঠিক উত্তর</span>';
+            }
           } else if (idx === q.chosen && !isCorrect) {
-            rowStyle = 'border-red-400 bg-red-50 text-red-800 font-bold';
+           rowStyle = 'border-red-400 bg-red-50 text-red-800 font-bold';
             circleStyle = 'border-red-600 bg-red-600 text-white';
             badge = '<span class="ml-auto text-[10px] font-bold text-red-600">✗ আপনার উত্তর</span>';
           }
@@ -1689,13 +1695,22 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             </div>`;
         }).join('');
 
+                const statusTag = isSkip
+          ? '<span class="inline-block mb-1.5 text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200 px-2.5 py-0.5 rounded-full">⚪ উত্তর দেননি (Skipped)</span>'
+          : isCorrect
+            ? '<span class="inline-block mb-1.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">✓ সঠিক উত্তর দিয়েছেন</span>'
+            : '<span class="inline-block mb-1.5 text-[10px] font-bold bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full">✗ ভুল উত্তর দিয়েছেন</span>';
+
         return `
           <div class="ans-card p-4 rounded-2xl border border-[#e0e7dd] bg-white space-y-3 shadow-sm transition" data-subject="${escapeHTML(subj)}" data-status="${status}">
             <div class="flex items-start justify-between gap-2">
-              <p class="font-bold text-sm text-[#193c35] leading-relaxed">${toBn(i + 1)}) ${escapeHTML(q.text)}</p>
+              <div>
+                ${statusTag}
+                <p class="font-bold text-sm text-[#193c35] leading-relaxed">${toBn(i + 1)}) ${escapeHTML(q.text)}</p>
+              </div>
               <input type="checkbox" onchange="this.closest('.ans-card').classList.toggle('opacity-75', this.checked); updateReadBadge();" title="Mark as read" class="q-read-chk w-4 h-4 mt-1 accent-[#167460] cursor-pointer flex-shrink-0">
             </div>
-                  <div class="space-y-1.5">${optionsHtml}</div>
+                <div class="space-y-1.5">${optionsHtml}</div>
             <div class="p-2.5 rounded-xl bg-[#f5f7f3] border border-[#e5ebe3] text-xs text-slate-600 leading-relaxed">
               <strong>ব্যাখ্যা:</strong> ${escapeHTML(q.explanation || 'ব্যাখ্যা যুক্ত করা হয়নি।')}
             </div>
@@ -2946,7 +2961,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
   </div>
 </div>
 <!-- উত্তরপত্রের বিষয় নির্বাচনের Bottom Sheet -->
-<div id="subject-bottom-sheet" onclick="if(event.target===this)closeSubjectSheet()" class="hidden fixed inset-0 bg-slate-950/60 z-[70] flex items-end justify-center">
+<div id="subject-bottom-sheet" onclick="if(event.target===this)closeSubjectSheet()" class="hidden fixed inset-0 bg-slate-950/60 z-[99] flex items-end justify-center">
   <div class="bg-white w-full max-w-xl rounded-t-3xl p-5 space-y-3 shadow-2xl">
     <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto"></div>
     <h4 class="font-bold text-sm text-slate-800 px-2">বিষয় নির্বাচন করুন</h4>
