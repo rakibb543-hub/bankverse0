@@ -806,18 +806,23 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         const target = kind === 'live' ? 'exams' : kind;
         const searchEl = $(kind === 'live' ? 'exam-search' : kind + '-search');
         const term = searchEl ? searchEl.value.toLocaleLowerCase().trim() : '';
-        const list = catalog.filter(e => {
-          if (e.kind !== kind) return false;
-                                        if (kind === 'live') {
-                      if (e.published || +new Date(e.publishAt) <= Date.now()) return false;
-                      // শুরুর সময় বাকি থাকলে সাধারণ শিক্ষার্থীরা দেখবে না (শুধু অ্যাডমিন দেখতে পাবে)
-                      if (e.startAt && +new Date(e.startAt) > Date.now() && !isAdmin()) return false;
-                    }
+                const list = catalog.filter(e => {
+          const isFacLiveActive = e.kind === 'faculty' && e.isFacultyLive && !e.published && +new Date(e.publishAt) > Date.now();
+          if (kind === 'live') {
+            if (e.kind !== 'live' && !isFacLiveActive) return false;
+            if (e.published || +new Date(e.publishAt) <= Date.now()) return false;
+            if (e.startAt && +new Date(e.startAt) > Date.now() && !isAdmin()) return false;
+          } else {
+            if (e.kind !== kind) return false;
+            if (kind === 'faculty' && isFacLiveActive) return false;
+          }
 
           if (!`${e.title} ${e.category}`.toLocaleLowerCase().includes(term)) return false;
           if (kind === 'faculty' && selected.faculty !== 'All' && e.category !== selected.faculty) return false;
           return true;
         });
+
+
                 if (kind === 'faculty') {
           const getExamTime = (item) => {
             if (item.examDate) return new Date(item.examDate).getTime();
@@ -2695,8 +2700,10 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       const heading = $('ez-heading');
       if (!box) return;
 
-      const archivedItems = catalog
-        .filter(e => (e.kind === 'live' && (e.published || +new Date(e.publishAt) <= Date.now())) || e.kind === 'model')
+            const archivedItems = catalog
+        .filter(e => (e.kind === 'live' && !e.isFacultyLive && (e.published || +new Date(e.publishAt) <= Date.now())) || e.kind === 'model')
+
+
         .map(e => ({
           ...e,
           ezCat: e.archiveCategory || 'Model Tests',
