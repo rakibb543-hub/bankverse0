@@ -94,6 +94,28 @@
 .animate-marquee {
   animation: marqueeScroll 6s linear infinite;
 }
+.rich-editor:empty:before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+}
+.rich-content h1, .rich-content h2, .rich-content h3, .rich-editor h3 {
+  font-size: 1.08em;
+  font-weight: 800;
+  margin: 14px 0 6px;
+  padding: 6px 10px;
+  background: #edf4e9;
+  color: #123e36;
+  border-left: 4px solid #167460;
+  border-radius: 8px;
+}
+.rich-content ul, .rich-editor ul { list-style-type: disc; padding-left: 22px; margin: 8px 0; }
+.rich-content ol, .rich-editor ol { list-style-type: decimal; padding-left: 22px; margin: 8px 0; }
+.rich-content table, .rich-editor table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.92em; }
+.rich-content th, .rich-content td, .rich-editor th, .rich-editor td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
+.rich-content th, .rich-editor th { background: #edf4e9; color: #123e36; font-weight: 700; }
+.rich-content blockquote, .rich-editor blockquote { border-left: 3px solid #167460; padding-left: 12px; margin: 8px 0; opacity: 0.9; }
+
 
   </style>
 <link rel="manifest" href="https://github.io">
@@ -371,8 +393,8 @@
         <div id="admin-packages-list" class="space-y-1.5 pt-2 text-xs"></div>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-        <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন PDF শিট যোগ করুন</h3>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
+        <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন লেকচার শিট / নোট পাবলিশ করুন</h3>
         <input type="text" id="sheet-title" aria-label="লেকচার শিটের নাম" placeholder="শিটের নাম (যেমন: ৯ পেইজে বেসিক ইংলিশ গ্রামার)" class="w-full p-2.5 border rounded-xl text-sm">
         <select id="sheet-category" class="w-full p-2.5 border rounded-xl text-sm bg-white">
           <option value="Bangla">Bangla (বাংলা)</option>
@@ -380,10 +402,25 @@
           <option value="Math">Math (গণিত)</option>
           <option value="GK">GK & Banking (সাধারণ জ্ঞান)</option>
         </select>
-          <input type="url" id="sheet-url" aria-label="PDF লিংক" placeholder="PDF লিংক (যদি সরাসরি নিচে লিখতে চান তবে এটি খালি রাখুন)" class="w-full p-2.5 border rounded-xl text-sm">
-        <textarea id="sheet-content" rows="6" placeholder="এখানে সরাসরি আপনার লেকচার নোটটি লিখুন বা পেস্ট করুন..." class="w-full p-3 border rounded-xl text-sm leading-relaxed"></textarea>
-   <button onclick="addNewSheet()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow">শিট পাবলিশ করুন</button>
+        <input type="url" id="sheet-url" aria-label="PDF লিংক" placeholder="PDF লিংক (সরাসরি নিচে নোট লিখলে এটি খালি রাখুন)" class="w-full p-2.5 border rounded-xl text-sm">
+        
+        <!-- Rich Text Formatting Toolbar -->
+        <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white">
+          <div class="flex flex-wrap items-center gap-1 p-2 bg-slate-100 border-b border-slate-200 text-xs">
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('bold')" class="px-2.5 py-1 bg-white border rounded-lg font-extrabold hover:bg-emerald-50">B</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('italic')" class="px-2.5 py-1 bg-white border rounded-lg italic font-bold hover:bg-emerald-50">I</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('underline')" class="px-2.5 py-1 bg-white border rounded-lg underline font-bold hover:bg-emerald-50">U</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('formatBlock', 'H3')" class="px-2.5 py-1 bg-white border rounded-lg font-bold text-emerald-800 hover:bg-emerald-50">H</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2.5 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold">Highlight</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold hover:bg-emerald-50">• List</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertOrderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold hover:bg-emerald-50">1. List</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('removeFormat')" class="px-2 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[10px] font-bold ml-auto">Clear</button>
+          </div>
+          <div id="sheet-content" contenteditable="true" data-placeholder="ChatGPT বা Gemini থেকে সরাসরি কপি করে এখানে পেস্ট করুন অথবা নিজের মতো সাজিয়ে লিখুন..." class="rich-editor min-h-[190px] max-h-[380px] overflow-y-auto p-3.5 text-sm leading-relaxed focus:outline-none"></div>
+        </div>
+        <button onclick="addNewSheet()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow">শিট পাবলিশ করুন</button>
       </div>
+
 
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 space-y-3">
         <h3 class="font-bold text-slate-800 border-b pb-2 text-sm">নতুন MCQ পরীক্ষা তৈরি করুন</h3>
@@ -1113,30 +1150,7 @@ if (user) $('auth-screen').classList.add('hidden');
 
     window.reloadCatalog=loadCatalog;
     function safeSheetURL(value){try{const url=new URL(value);return ['https:','http:'].includes(url.protocol)?escapeHTML(url.href):'#';}catch{return '#';}}
-            let readerFontSize = 15;
-    window.changeReaderFont = (delta) => {
-      readerFontSize = Math.min(24, Math.max(12, readerFontSize + delta));
-      $('reader-body').style.fontSize = readerFontSize + 'px';
-    };
-
-    window.openSheetReader = (id) => {
-      const sheet = [...allSheets, ...legacySheets].find(x => x.id === id);
-      if (!sheet) return;
-      $('reader-cat').textContent = sheet.category;
-      $('reader-title').textContent = sheet.title;
-      readerFontSize = 15;
-      $('reader-body').style.fontSize = '15px';
-
-      let formatted = escapeHTML(sheet.content || '')
-        // ## হেডিং -> সবুজ রঙের বক্স হেডিং হবে
-        .replace(/^##\s*(.+)$/gm, '<h3 class="text-base font-extrabold text-[#123e36] bg-[#edf4e9] px-3 py-1.5 rounded-xl mt-4 mb-2 border-l-4 border-[#167460]">$1</h3>')
-        // **লেখা** -> গাঢ় বোল্ড হবে
-        .replace(/\*\*(.+?)\*\*/g, '<strong class="font-bold text-[#123e36]">$1</strong>')
-        .replace(/\n/g, '<br>');
-
-      $('reader-body').innerHTML = formatted;
-      $('sheet-reader-modal').classList.remove('hidden');
-    };
+            
 
 
     window.applySheetFilters = () => {
@@ -1152,6 +1166,142 @@ if (user) $('auth-screen').classList.add('hidden');
  }).join('') || '<div class="empty-state">কোনো শিট পাওয়া যায়নি।</div>';
     };
     window.deleteSheet = async (id) => { if (!confirm('এই শিটটি ডিলিট করতে চান?')) return; try { await deleteDoc(doc(db, 'sheets', id)); await loadLegacySheets(); await loadCatalog(); } catch (e) { alert('ডিলিট হয়নি: ' + e.message); } };
+        window.execNoteCmd = (cmd, val = null) => {
+      document.execCommand(cmd, false, val);
+    };
+
+    function sanitizeNoteHTML(rawHtml) {
+      const temp = document.createElement('div');
+      temp.innerHTML = rawHtml || '';
+      temp.querySelectorAll('script,iframe,object,embed,style,meta,link').forEach(el => el.remove());
+      temp.querySelectorAll('*').forEach(el => {
+        [...el.attributes].forEach(attr => {
+          if (attr.name.startsWith('on') || (attr.name === 'href' && attr.value.trim().toLowerCase().startsWith('javascript:'))) {
+            el.removeAttribute(attr.name);
+          }
+        });
+      });
+      return temp.innerHTML;
+    }
+
+    let readerFontSize = 15;
+    let activeReaderSheetId = null;
+
+    window.changeReaderFont = (delta) => {
+      readerFontSize = Math.min(24, Math.max(12, readerFontSize + delta));
+      $('reader-body').style.fontSize = readerFontSize + 'px';
+    };
+
+    window.setReaderTheme = (theme) => {
+      const card = $('reader-paper-card');
+      const body = $('reader-body');
+      if (!card || !body) return;
+      if (theme === 'dark') {
+        card.style.background = '#0f172a';
+        card.style.borderColor = '#334155';
+        body.style.color = '#e2e8f0';
+      } else if (theme === 'sepia') {
+        card.style.background = '#fbf5e6';
+        card.style.borderColor = '#e6d8b5';
+        body.style.color = '#3b2f1e';
+      } else {
+        card.style.background = '#ffffff';
+        card.style.borderColor = '#e0e7dd';
+        body.style.color = '#193c35';
+      }
+    };
+
+    window.updateReaderScroll = () => {
+      const modal = $('sheet-reader-modal');
+      const bar = $('reader-progress-bar');
+      if (!modal || !bar) return;
+      const maxScroll = modal.scrollHeight - modal.clientHeight;
+      const pct = maxScroll > 0 ? Math.min(100, Math.round((modal.scrollTop / maxScroll) * 100)) : 100;
+      bar.style.width = pct + '%';
+    };
+
+    window.toggleSheetCompleted = () => {
+      if (!activeReaderSheetId) return;
+      const doneList = JSON.parse(localStorage.getItem('bv_read_sheets') || '[]');
+      const idx = doneList.indexOf(activeReaderSheetId);
+      if (idx === -1) doneList.push(activeReaderSheetId);
+      else doneList.splice(idx, 1);
+      localStorage.setItem('bv_read_sheets', JSON.stringify(doneList));
+      updateMarkReadBtnUI();
+      applySheetFilters();
+    };
+
+    function updateMarkReadBtnUI() {
+      const btn = $('btn-mark-sheet-done');
+      if (!btn || !activeReaderSheetId) return;
+      const doneList = JSON.parse(localStorage.getItem('bv_read_sheets') || '[]');
+      const isDone = doneList.includes(activeReaderSheetId);
+      btn.textContent = isDone ? '✓ পড়া সম্পন্ন হয়েছে' : '○ পড়া শেষ মার্ক করুন';
+      btn.className = isDone
+        ? 'w-full py-3 rounded-2xl bg-emerald-700 text-white font-bold text-xs shadow'
+        : 'w-full py-3 rounded-2xl bg-[#edf4e9] text-[#123e36] border border-[#167460]/30 font-bold text-xs';
+    }
+
+    window.searchInsideNote = () => {
+      const q = ($('reader-find-input')?.value || '').trim().toLowerCase();
+      const body = $('reader-body');
+      if (!body) return;
+      body.querySelectorAll('mark.bv-find-hl').forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
+      body.normalize();
+      if (!q) return;
+
+      const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, null);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(node => {
+        const idx = node.nodeValue.toLowerCase().indexOf(q);
+        if (idx !== -1 && node.parentNode && node.parentNode.nodeName !== 'MARK') {
+          const span = document.createElement('mark');
+          span.className = 'bv-find-hl bg-amber-300 text-slate-900 px-0.5 rounded';
+          const matched = node.splitText(idx);
+          matched.splitText(q.length);
+          span.textContent = matched.nodeValue;
+          matched.parentNode.replaceChild(span, matched);
+        }
+      });
+    };
+
+    window.openSheetReader = (id) => {
+      const sheet = [...allSheets, ...legacySheets].find(x => x.id === id);
+      if (!sheet) return;
+      activeReaderSheetId = id;
+      $('reader-cat').textContent = sheet.category;
+      $('reader-title').textContent = sheet.title;
+      readerFontSize = 15;
+      $('reader-body').style.fontSize = '15px';
+      if ($('reader-find-input')) $('reader-find-input').value = '';
+
+      const raw = sheet.content || '';
+      const isHtml = /<[a-z][\s\S]*>/i.test(raw);
+      let finalHtml = '';
+
+      if (isHtml) {
+        finalHtml = sanitizeNoteHTML(raw);
+      } else {
+        finalHtml = escapeHTML(raw)
+          .replace(/^##\s*(.+)$/gm, '<h3 class="text-base font-extrabold text-[#123e36] bg-[#edf4e9] px-3 py-1.5 rounded-xl mt-4 mb-2 border-l-4 border-[#167460]">$1</h3>')
+          .replace(/\*\*(.+?)\*\*/g, '<strong class="font-bold text-[#123e36]">$1</strong>')
+          .replace(/\n/g, '<br>');
+      }
+
+      $('reader-body').innerHTML = finalHtml;
+      const wordCount = ($('reader-body').innerText || '').trim().split(/\s+/).filter(Boolean).length;
+      const readMins = Math.max(1, Math.ceil(wordCount / 180));
+      if ($('reader-meta-info')) $('reader-meta-info').textContent = `⏱️ আনুমানিক পড়ার সময়: ${readMins} মিনিট (${wordCount} শব্দ)`;
+
+      setReaderTheme('light');
+      updateMarkReadBtnUI();
+      const modal = $('sheet-reader-modal');
+      modal.scrollTop = 0;
+      if ($('reader-progress-bar')) $('reader-progress-bar').style.width = '0%';
+      modal.classList.remove('hidden');
+    };
+
     window.openEditSheet = (id) => {
       if (!isAdmin()) return;
       const sheet = [...allSheets, ...legacySheets].find(x => x.id === id);
@@ -1160,7 +1310,8 @@ if (user) $('auth-screen').classList.add('hidden');
       $('edit-sheet-title').value = sheet.title || '';
       $('edit-sheet-cat').value = sheet.category || 'Bangla';
       $('edit-sheet-url').value = sheet.url || '';
-      $('edit-sheet-content').value = sheet.content || '';
+      const raw = sheet.content || '';
+      $('edit-sheet-content').innerHTML = /<[a-z][\s\S]*>/i.test(raw) ? sanitizeNoteHTML(raw) : escapeHTML(raw).replace(/\n/g, '<br>');
       $('edit-sheet-modal').classList.remove('hidden');
     };
 
@@ -1170,7 +1321,9 @@ if (user) $('auth-screen').classList.add('hidden');
       const title = $('edit-sheet-title').value.trim();
       const category = $('edit-sheet-cat').value;
       const url = $('edit-sheet-url').value.trim();
-      const content = $('edit-sheet-content').value.trim();
+      const editorEl = $('edit-sheet-content');
+      const plainText = editorEl.innerText.trim();
+      const content = plainText ? sanitizeNoteHTML(editorEl.innerHTML) : '';
       if (!title || (!url && !content)) { alert('শিটের নাম এবং লেখা (অথবা PDF লিংক) দিন।'); return; }
 
       const btn = $('save-edit-sheet-btn');
@@ -1192,12 +1345,14 @@ if (user) $('auth-screen').classList.add('hidden');
       if (!isAdmin()) return;
       const title = $('sheet-title').value.trim();
       const url = $('sheet-url').value.trim();
-      const content = $('sheet-content')?.value.trim() || '';
+      const editorEl = $('sheet-content');
+      const plainText = editorEl?.innerText.trim() || '';
+      const content = plainText ? sanitizeNoteHTML(editorEl.innerHTML) : '';
       const category = $('sheet-category').value;
       if (!title || (!url && !content)) { $('admin-status').textContent = 'শিটের নাম এবং নিচে লেখা (অথবা PDF লিংক) দিন।'; return; }
       try {
         await addDoc(collection(db, 'sheets'), { title, category, url, content, createdAt: new Date().toISOString() });
-        $('sheet-title').value = ''; $('sheet-url').value = ''; if ($('sheet-content')) $('sheet-content').value = '';
+        $('sheet-title').value = ''; $('sheet-url').value = ''; if (editorEl) editorEl.innerHTML = '';
         $('admin-status').textContent = 'লেকচার শিট সফলভাবে পাবলিশ হয়েছে!';
         await loadLegacySheets();
       } catch (e) { $('admin-status').textContent = 'এরর: ' + e.message; }
@@ -3288,25 +3443,44 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     </div>
   </div>
 </div>
-<div id="sheet-reader-modal" class="hidden fixed inset-0 bg-[#f5f7f3] z-[95] overflow-y-auto pb-20">
-  <div class="bg-[#123e36] text-white px-4 py-3.5 sticky top-0 z-10 flex items-center justify-between gap-2 shadow-md">
-    <div class="min-w-0 flex-1">
-      <p id="reader-cat" class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider"></p>
-      <h2 id="reader-title" class="font-bold text-sm truncate">Lecture Sheet</h2>
+<div id="sheet-reader-modal" onscroll="updateReaderScroll()" class="hidden fixed inset-0 bg-[#f5f7f3] z-[95] overflow-y-auto pb-24">
+  <div class="sticky top-0 z-20 shadow-md">
+    <div class="bg-[#123e36] text-white px-4 py-3.5 flex items-center justify-between gap-2">
+      <div class="min-w-0 flex-1">
+        <p id="reader-cat" class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider"></p>
+        <h2 id="reader-title" class="font-bold text-sm truncate">Lecture Sheet</h2>
+      </div>
+      <div class="flex items-center gap-1 flex-shrink-0">
+        <button type="button" onclick="setReaderTheme('light')" class="w-6 h-6 rounded-full bg-white border border-slate-300" title="Light Mode"></button>
+        <button type="button" onclick="setReaderTheme('sepia')" class="w-6 h-6 rounded-full bg-[#f4ecd8] border border-amber-300" title="Sepia Reading Mode"></button>
+        <button type="button" onclick="setReaderTheme('dark')" class="w-6 h-6 rounded-full bg-slate-900 border border-slate-500" title="Dark Mode"></button>
+        <button type="button" onclick="changeReaderFont(-2)" class="px-2 py-1 bg-white/15 rounded-lg text-xs font-extrabold ml-1">A-</button>
+        <button type="button" onclick="changeReaderFont(2)" class="px-2 py-1 bg-white/15 rounded-lg text-xs font-extrabold">A+</button>
+        <button type="button" onclick="$('sheet-reader-modal').classList.add('hidden')" class="px-2.5 py-1.5 bg-[#d8edb8] text-[#123e36] rounded-xl text-xs font-bold ml-1">← ফিরে যান</button>
+      </div>
     </div>
-    <div class="flex items-center gap-1.5 flex-shrink-0">
-      <button type="button" onclick="changeReaderFont(-2)" class="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg text-xs font-extrabold" title="লেখা ছোট করুন">A-</button>
-      <button type="button" onclick="changeReaderFont(2)" class="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 rounded-lg text-xs font-extrabold" title="লেখা বড় করুন">A+</button>
-      <button type="button" onclick="$('sheet-reader-modal').classList.add('hidden')" class="px-3 py-1.5 bg-[#d8edb8] text-[#123e36] rounded-xl text-xs font-bold ml-1">← ফিরে যান</button>
+    <!-- Reading Progress Bar -->
+    <div class="w-full h-1 bg-emerald-950/30">
+      <div id="reader-progress-bar" class="h-full bg-[#a3e635] transition-all duration-150" style="width: 0%"></div>
     </div>
   </div>
-  <div class="max-w-2xl mx-auto p-4">
-    <div class="bg-white p-5 rounded-3xl border border-[#e0e7dd] shadow-sm relative overflow-hidden">
-      <div class="pointer-events-none select-none fixed inset-0 flex items-center justify-center opacity-[0.04] -rotate-12 text-5xl font-extrabold text-[#123e36]">BankVerse</div>
-      <div id="reader-body" class="text-[#193c35] leading-8 relative z-10"></div>
+
+  <div class="max-w-2xl mx-auto p-4 space-y-3">
+    <!-- Reading Time & Search Bar inside Note -->
+    <div class="bg-white p-2.5 rounded-2xl border border-[#e0e7dd] flex flex-wrap items-center justify-between gap-2 shadow-xs">
+      <span id="reader-meta-info" class="text-[11px] font-bold text-emerald-800 px-1"></span>
+      <input type="search" id="reader-find-input" oninput="searchInsideNote()" placeholder="নোটের ভেতর শব্দ খুঁজুন..." class="px-3 py-1.5 bg-[#f5f7f3] border border-[#e0e7dd] rounded-xl text-xs focus:outline-none">
     </div>
+
+    <div id="reader-paper-card" class="bg-white p-5 rounded-3xl border border-[#e0e7dd] shadow-sm relative overflow-hidden transition-colors">
+      <div class="pointer-events-none select-none fixed inset-0 flex items-center justify-center opacity-[0.04] -rotate-12 text-5xl font-extrabold text-[#123e36]">BankVerse</div>
+      <div id="reader-body" class="rich-content text-[#193c35] leading-8 relative z-10"></div>
+    </div>
+
+    <button type="button" id="btn-mark-sheet-done" onclick="toggleSheetCompleted()" class="w-full py-3 rounded-2xl bg-[#edf4e9] text-[#123e36] font-bold text-xs">○ পড়া শেষ মার্ক করুন</button>
   </div>
 </div>
+
 <div id="edit-sheet-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/80 z-[96] flex items-center justify-center p-4 backdrop-blur-sm">
   <div class="bg-white rounded-3xl max-w-lg w-full p-5 space-y-3.5 shadow-2xl max-h-[90vh] overflow-y-auto">
     <div class="flex justify-between items-center border-b pb-3">
@@ -3336,13 +3510,25 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         <input type="url" id="edit-sheet-url" class="w-full p-2.5 border rounded-xl text-sm">
       </div>
       <div>
-        <label class="block text-xs font-bold text-slate-700 mb-1">নোটের লেখা (## দিয়ে হেডিং ও ** দিয়ে বোল্ড)</label>
-        <textarea id="edit-sheet-content" rows="7" class="w-full p-3 border rounded-xl text-sm leading-relaxed"></textarea>
+        <label class="block text-xs font-bold text-slate-700 mb-1">নোটের লেখা (ফরম্যাটিংসহ এডিট করুন)</label>
+        <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white">
+          <div class="flex flex-wrap items-center gap-1 p-2 bg-slate-100 border-b border-slate-200 text-xs">
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('bold')" class="px-2.5 py-1 bg-white border rounded-lg font-extrabold">B</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('italic')" class="px-2.5 py-1 bg-white border rounded-lg italic font-bold">I</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('underline')" class="px-2.5 py-1 bg-white border rounded-lg underline font-bold">U</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('formatBlock', 'H3')" class="px-2.5 py-1 bg-white border rounded-lg font-bold text-emerald-800">H</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2.5 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold">Highlight</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold">• List</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertOrderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold">1. List</button>
+          </div>
+          <div id="edit-sheet-content" contenteditable="true" class="rich-editor min-h-[180px] max-h-[320px] overflow-y-auto p-3 text-sm leading-relaxed focus:outline-none"></div>
+        </div>
       </div>
     </div>
     <button type="button" id="save-edit-sheet-btn" onclick="saveEditedSheet()" class="w-full py-3.5 bg-[#123e36] text-white font-bold rounded-xl text-sm shadow-lg">পরিবর্তন সেভ করুন</button>
   </div>
 </div>
+
 
 
 
