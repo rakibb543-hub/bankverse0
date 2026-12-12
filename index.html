@@ -184,8 +184,11 @@
           <h3>Daily Live Exam (12 AM – 12 AM)</h3>
           <span>প্রতিদিন ২৪ ঘণ্টা লাইভ · সময় শেষে Exam Zone-এ আর্কাইভ হয়</span>
         </div>
-        <button type="button" onclick="openLiveResultsHub()" class="px-3.5 py-2 bg-[#123e36] text-[#d8edb8] rounded-xl text-xs font-bold shadow-sm">📊 Result</button>
-      </div>
+                <button type="button" onclick="openLiveResultsHub()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#123e36] hover:bg-[#194d43] text-[#d8edb8] border border-[#246356] rounded-xl text-xs font-bold shadow-sm whitespace-nowrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Your Result</span>
+        </button>
+    </div>
 
       <label class="search-wrap"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input id="exam-search" type="search" aria-label="পরীক্ষার নাম লিখে খুঁজুন..." placeholder="পরীক্ষার নাম লিখে খুঁজুন..." oninput="filterExams()"></label>
       <div id="exams-list" class="space-y-3">
