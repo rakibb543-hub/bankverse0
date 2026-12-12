@@ -727,11 +727,12 @@
         if (authMode === 'signup') {
           const cred = await createUserWithEmailAndPassword(auth, email, password);
           await updateProfile(cred.user, { displayName: name });
-        } else {
+                } else {
           await signInWithEmailAndPassword(auth, email, password);
         }
+        $('auth-screen').classList.add('hidden');
       } catch (err) {
-        showAuthError(err.message);
+    showAuthError(err.message);
       }
     };
 
@@ -757,7 +758,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('profile-history').innerHTML='';$('profile-total').textContent='—';$('profile-average').textContent='—';
       $('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',!(user?.email===ADMIN_EMAIL&&!user.emailVerified));
       $('profile-logout').classList.toggle('hidden',!user);
-            $('user-greeting').textContent=user?(user.displayName||user.email):'Prepare Beyond Limits';
+            if ($('user-greeting')) $('user-greeting').textContent = user ? (user.displayName || user.email) : 'Prepare Beyond Limits';
+if (user) $('auth-screen').classList.add('hidden');
  loadCatalog();loadNotice();loadLegacySheets();
 
             if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}
