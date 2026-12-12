@@ -52,8 +52,17 @@
     .section-heading span { font-size:10px;color:#738479; }
     .content-card { background:#fff;border:1px solid #e6ebe3;padding:18px;border-radius:20px;box-shadow:0 6px 24px #1e473706;display:flex;align-items:center;gap:13px;transition:transform .2s,box-shadow .2s; }
     .content-card.hidden { display:none; }
-    .content-card:hover { transform:translateY(-2px);box-shadow:0 12px 28px #1e473712; }
-    .card-copy { flex:1;min-width:0; }
+        .content-card:hover { transform:translateY(-2px);box-shadow:0 12px 28px #1e473712; }
+    .content-card:active {
+      border: 1.5px solid #167460 !important;
+      background: #f0fdf4 !important;
+      transform: scale(.985);
+    }
+    .content-card:active .card-icon {
+      background: #123e36 !important;
+      color: #d8edb8 !important;
+    }
+ .card-copy { flex:1;min-width:0; }
     .card-copy h4 { overflow-wrap:anywhere;line-height:1.6; }
     .card-icon { width:43px;height:46px;border-radius:13px;background:#edf3e9;color:#34705c;display:grid;place-items:center;flex-shrink:0; }
     .card-kicker { color:#8b9c77;font-size:9px;letter-spacing:1px;font-weight:800; }
@@ -2727,13 +2736,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         crumb.textContent = '৭টি বিষয় অথবা Model Tests বেছে নিন';
         const icons = { Bangla: 'অ', English: 'En', Math: '∑', GK: '🌐', Finance: '৳', ICT: '💻', 'Analytical Ability': '🧩', 'Model Tests': '🏆' };
 
-        box.innerHTML = examZoneCategories.map(cat => {
+                box.innerHTML = examZoneCategories.map(cat => {
           const items = archivedItems.filter(x => x.ezCat === cat);
-          const isModel = cat === 'Model Tests';
           return `
-            <div onclick="ezOpenCategory('${escapeHTML(cat)}')" class="content-card cursor-pointer justify-between" style="${isModel ? 'border:1.5px solid #167460;background:#f0fdf4;' : ''}">
+            <div onclick="ezOpenCategory('${escapeHTML(cat)}')" class="content-card cursor-pointer justify-between">
               <div class="flex items-center gap-3.5">
-                <div class="card-icon font-extrabold text-base" style="${isModel ? 'background:#123e36;color:#d8edb8;' : ''}">${icons[cat] || '📝'}</div>
+                <div class="card-icon font-extrabold text-base">${icons[cat] || '📝'}</div>
                 <div>
                   <h4 class="font-bold text-base text-[#193c35]">${escapeHTML(cat)}</h4>
                   <p class="text-xs text-slate-500 mt-0.5">আর্কাইভ পরীক্ষা: ${items.length}টি</p>
@@ -2742,6 +2750,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
               <span class="card-action">প্রবেশ করুন →</span>
             </div>`;
         }).join('');
+
         return;
       }
 
