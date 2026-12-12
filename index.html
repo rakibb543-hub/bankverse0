@@ -115,6 +115,96 @@
 .rich-content th, .rich-content td, .rich-editor th, .rich-editor td { border: 1px solid #cbd5e1; padding: 7px 10px; text-align: left; }
 .rich-content th, .rich-editor th { background: #edf4e9; color: #123e36; font-weight: 700; }
 .rich-content blockquote, .rich-editor blockquote { border-left: 3px solid #167460; padding-left: 12px; margin: 8px 0; opacity: 0.9; }
+/* Book-like Typography & Components */
+.rich-content, .rich-editor {
+  font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+  line-height: 1.9;
+  letter-spacing: 0.1px;
+}
+.book-chapter-header {
+  background: linear-gradient(135deg, #123e36 0%, #1b5e50 100%);
+  color: #ffffff !important;
+  padding: 14px 16px;
+  border-radius: 14px;
+  margin: 18px 0 12px;
+  box-shadow: 0 4px 14px rgba(18, 62, 54, 0.15);
+  border-left: 6px solid #d8edb8;
+}
+.book-chapter-header small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #d8edb8;
+  font-weight: 700;
+}
+.book-chapter-header strong {
+  display: block;
+  font-size: 17px;
+  color: #ffffff !important;
+  margin-top: 2px;
+}
+.book-tip-box {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-left: 5px solid #16a34a;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin: 12px 0;
+  color: #14532d;
+}
+.book-alert-box {
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 5px solid #d97706;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin: 12px 0;
+  color: #78350f;
+}
+.book-quote-box {
+  background: #f8fafc;
+  border-left: 4px solid #6366f1;
+  padding: 10px 14px;
+  border-radius: 0 12px 12px 0;
+  margin: 10px 0;
+  font-style: italic;
+  color: #334155;
+}
+.book-divider {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #cbd5e1, transparent);
+  margin: 18px 0;
+}
+/* সরাসরি PDF প্রিন্ট ও ডাউনলোড লেআউট */
+@media print {
+  body * { visibility: hidden !important; }
+  #sheet-reader-modal, #sheet-reader-modal * { visibility: visible !important; }
+  #sheet-reader-modal {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .no-print { display: none !important; }
+  #reader-paper-card {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 10px !important;
+    background: #ffffff !important;
+  }
+  #reader-body { color: #000000 !important; font-size: 13pt !important; }
+  .print-only-header { display: block !important; }
+  .book-chapter-header, .book-tip-box, .book-alert-box, .rich-content h3 {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    break-inside: avoid;
+  }
+}
 
 
   </style>
@@ -406,26 +496,26 @@
         
         <!-- Rich Text Formatting Toolbar -->
         <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white">
-          <div class="flex flex-wrap items-center gap-1 p-2 bg-slate-100 border-b border-slate-200 text-xs">
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('bold')" class="px-2.5 py-1 bg-white border rounded-lg font-extrabold hover:bg-emerald-50">B</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('italic')" class="px-2.5 py-1 bg-white border rounded-lg italic font-bold hover:bg-emerald-50">I</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('underline')" class="px-2.5 py-1 bg-white border rounded-lg underline font-bold hover:bg-emerald-50">U</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('formatBlock', 'H3')" class="px-2.5 py-1 bg-white border rounded-lg font-bold text-emerald-800 hover:bg-emerald-50">H</button>
-                        <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#dc2626')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-red-600" title="লাল লেখা">A</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#167460')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-emerald-700" title="সবুজ লেখা">A</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#2563eb')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-blue-600" title="নীল লেখা">A</button>
-            <label class="px-2 py-1 bg-white border rounded-lg font-bold text-xs cursor-pointer flex items-center gap-1" title="যেকোনো রঙ বাছুন">🎨<input type="color" onchange="execNoteCmd('foreColor', this.value)" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"></label>
-                        <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#dc2626')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-red-600" title="লাল লেখা">A</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#167460')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-emerald-700" title="সবুজ লেখা">A</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#2563eb')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-blue-600" title="নীল লেখা">A</button>
-            <label class="px-2 py-1 bg-white border rounded-lg font-bold text-xs cursor-pointer flex items-center gap-1" title="যেকোনো রঙ বাছুন">🎨<input type="color" onchange="execNoteCmd('foreColor', this.value)" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"></label>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2.5 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold text-slate-900">Highlight</button>
-            <button type="button" onclick="autoColorNote('sheet-content')" class="px-2.5 py-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-bold shadow-xs">✨ Auto Color</button>
-
-       <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold hover:bg-emerald-50">• List</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertOrderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold hover:bg-emerald-50">1. List</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('removeFormat')" class="px-2 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[10px] font-bold ml-auto">Clear</button>
+              <div class="flex flex-wrap items-center gap-1 p-2 bg-slate-100 border-b border-slate-200 text-xs">
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('bold')" class="px-2.5 py-1 bg-white border rounded-lg font-extrabold">B</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('italic')" class="px-2.5 py-1 bg-white border rounded-lg italic font-bold">I</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('underline')" class="px-2.5 py-1 bg-white border rounded-lg underline font-bold">U</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('formatBlock', 'H3')" class="px-2.5 py-1 bg-white border rounded-lg font-bold text-emerald-800">H</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#dc2626')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-red-600">A</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#167460')" class="px-2.5 py-1 bg-white border rounded-lg font-extrabold text-emerald-700">A</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#2563eb')" class="px-2.5 py-1 bg-white border rounded-lg font-extrabold text-blue-600">A</button>
+            <label class="px-2 py-1 bg-white border rounded-lg font-bold text-xs cursor-pointer flex items-center gap-1">🎨<input type="color" onchange="execNoteCmd('foreColor', this.value)" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"></label>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold text-slate-900">Highlight</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2 py-1 bg-white border rounded-lg font-bold">• List</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertOrderedList')" class="px-2 py-1 bg-white border rounded-lg font-bold">1. List</button>
+            <div class="w-full h-px bg-slate-200 my-1"></div>
+            <button type="button" onclick="insertBookBlock('sheet-content', 'chapter')" class="px-2.5 py-1 bg-[#123e36] text-[#d8edb8] rounded-lg font-bold text-[11px]">📘 অধ্যায় হেডার</button>
+            <button type="button" onclick="insertBookBlock('sheet-content', 'tip')" class="px-2.5 py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg font-bold text-[11px]">💡 শর্টকাট বক্স</button>
+            <button type="button" onclick="insertBookBlock('sheet-content', 'alert')" class="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-lg font-bold text-[11px]">⚠️ পরীক্ষার তথ্য</button>
+            <button type="button" onclick="insertBookBlock('sheet-content', 'table')" class="px-2.5 py-1 bg-sky-100 text-sky-900 border border-sky-300 rounded-lg font-bold text-[11px]">📊 টেবিল যোগ</button>
+            <button type="button" onclick="autoColorNote('sheet-content')" class="px-2.5 py-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-bold text-[11px] ml-auto">✨ Auto Style</button>
           </div>
+
           <div id="sheet-content" contenteditable="true" data-placeholder="ChatGPT বা Gemini থেকে সরাসরি কপি করে এখানে পেস্ট করুন অথবা নিজের মতো সাজিয়ে লিখুন..." class="rich-editor min-h-[190px] max-h-[380px] overflow-y-auto p-3.5 text-sm leading-relaxed focus:outline-none"></div>
         </div>
         <button onclick="addNewSheet()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow">শিট পাবলিশ করুন</button>
@@ -1163,54 +1253,90 @@ if (user) $('auth-screen').classList.add('hidden');
             
 
 
-    window.applySheetFilters = () => {
+        window.applySheetFilters = () => {
       const term = $('sheet-search').value.toLocaleLowerCase().trim();
       const combined = [...allSheets, ...legacySheets];
+      const doneList = JSON.parse(localStorage.getItem('bv_read_sheets') || '[]');
       const list = combined.filter(s => (activeSheetCategory === 'All' || s.category === activeSheetCategory) && `${s.title} ${s.category}`.toLocaleLowerCase().includes(term));
       $('stat-sheets').textContent = combined.length;
       $('sheets-list').innerHTML = list.map(s => {
+        const isDone = s.id && doneList.includes(s.id);
         const actionBtn = s.content
           ? `<button type="button" onclick="openSheetReader('${s.id}')" class="card-action" style="background:#123e36;color:#d8edb8;">নোট পড়ুন 📖</button>`
           : `<a class="card-action" href="${safeSheetURL(s.url)}" target="_blank" rel="noopener noreferrer">PDF দেখুন ↗</a>`;
-                return `<article class="content-card justify-between flex-wrap"><div class="card-copy"><p class="card-kicker">${escapeHTML(s.category)}</p><h4 class="font-bold mt-1">${escapeHTML(s.title)}</h4></div><div class="flex items-center gap-2">${actionBtn}${isAdmin() && s.id ? `<button onclick="openEditSheet('${s.id}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button onclick="deleteSheet('${s.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}</div></article>`;
- }).join('') || '<div class="empty-state">কোনো শিট পাওয়া যায়নি।</div>';
+        return `<article class="content-card justify-between flex-wrap"><div class="card-copy"><p class="card-kicker">${escapeHTML(s.category)} ${isDone ? '<span class="ml-1.5 text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ পড়া সম্পন্ন</span>' : ''}</p><h4 class="font-bold mt-1">${escapeHTML(s.title)}</h4></div><div class="flex items-center gap-2">${actionBtn}${isAdmin() && s.id ? `<button onclick="openEditSheet('${s.id}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button onclick="deleteSheet('${s.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}</div></article>`;
+      }).join('') || '<div class="empty-state">কোনো শিট পাওয়া যায়নি।</div>';
     };
     window.deleteSheet = async (id) => { if (!confirm('এই শিটটি ডিলিট করতে চান?')) return; try { await deleteDoc(doc(db, 'sheets', id)); await loadLegacySheets(); await loadCatalog(); } catch (e) { alert('ডিলিট হয়নি: ' + e.message); } };
-        window.execNoteCmd = (cmd, val = null) => {
+    window.execNoteCmd = (cmd, val = null) => {
       document.execCommand(cmd, false, val);
     };
 
-    
-            window.autoColorNote = (editorId) => {
+    window.insertBookBlock = (editorId, type) => {
+      const box = $(editorId);
+      if (!box) return;
+      box.focus();
+      let snippet = '';
+      if (type === 'chapter') {
+        snippet = `<div class="book-chapter-header"><small>CHAPTER / TOPIC</small><strong>এখানে অধ্যায়ের শিরোনাম লিখুন</strong></div><p><br></p>`;
+      } else if (type === 'tip') {
+        snippet = `<div class="book-tip-box"><strong>💡 শর্টকাট ও মনে রাখার কৌশল:</strong> এখানে শর্টকাট টেকনিকটি লিখুন...</div><p><br></p>`;
+      } else if (type === 'alert') {
+        snippet = `<div class="book-alert-box"><strong>⚠️ পরীক্ষার জন্য অতি গুরুত্বপূর্ণ:</strong> বিগত ব্যাংক পরীক্ষায় আসা তথ্যটি লিখুন...</div><p><br></p>`;
+      } else if (type === 'table') {
+        snippet = `<table><thead><tr><th>বিষয় / মূল শব্দ</th><th>গুরুত্বপূর্ণ তথ্য / ব্যাখ্যা</th></tr></thead><tbody><tr><td>তথ্য ১</td><td>বিবরণ ১</td></tr><tr><td>তথ্য ২</td><td>বিবরণ ২</td></tr></tbody></table><p><br></p>`;
+      }
+      document.execCommand('insertHTML', false, snippet);
+    };
+
+    window.downloadNoteAsPDF = () => {
+      const title = $('reader-title')?.textContent || 'BankVerse Lecture Sheet';
+      const cat = $('reader-cat')?.textContent || 'Study Note';
+      if ($('print-sheet-heading')) $('print-sheet-heading').textContent = title;
+      if ($('print-sheet-cat')) $('print-sheet-cat').textContent = cat;
+      setReaderTheme('light');
+      setTimeout(() => window.print(), 150);
+    };
+
+    window.autoColorNote = (editorId) => {
       const box = $(editorId);
       if (!box || !box.innerText.trim()) {
         alert('আগে নোটের লেখাটি পেস্ট করুন বা লিখুন!');
         return;
       }
 
-      // ১. সব Bold (<strong> / <b>) লেখাগুলোকে স্মার্ট কালার দেওয়া
+      box.querySelectorAll('h1, h2').forEach(h => {
+        const div = document.createElement('div');
+        div.className = 'book-chapter-header';
+        div.innerHTML = `<small>CHAPTER OVERVIEW</small><strong>${h.innerHTML}</strong>`;
+        h.replaceWith(div);
+      });
+
+      box.querySelectorAll('blockquote').forEach(bq => {
+        bq.className = 'book-quote-box';
+      });
+
       box.querySelectorAll('strong, b').forEach(el => {
+        if (el.closest('.book-chapter-header')) return;
         const txt = el.textContent.trim();
         if (/^(প্রশ্ন|Question|Q[\.\d])/i.test(txt)) {
-          el.style.color = '#1d4ed8'; // প্রশ্ন হলে গাঢ় নীল
+          el.style.color = '#1d4ed8';
         } else if (/^(উত্তর|Ans|Answer)/i.test(txt)) {
-          el.style.color = '#047857'; // উত্তর হলে গাঢ় সবুজ
+          el.style.color = '#047857';
           el.style.backgroundColor = '#d1fae5';
           el.style.padding = '1px 6px';
           el.style.borderRadius = '6px';
         } else if (/^(নোট|Note|টিপস|Tips|বিঃদ্রঃ|মনে রাখার কৌশল)/i.test(txt)) {
-          el.style.color = '#b91c1c'; // গুরুত্বপূর্ণ টিপস হলে লাল
+          el.style.color = '#b91c1c';
         } else {
-          el.style.color = '#167460'; // বাকি গুরুত্বপূর্ণ শব্দগুলো BankVerse সবুজ
+          el.style.color = '#167460';
         }
       });
 
-      // ২. বাঁকা লেখা (Italic / <em> / <i>) যেমন বই বা কবিতার নাম বেগুনি করা
       box.querySelectorAll('em, i').forEach(el => {
         el.style.color = '#7e22ce';
       });
 
-      // ৩. প্রতিটি বুলেট পয়েন্টের শুরুতে থাকা অংশ হাইলাইট করা
       box.querySelectorAll('li').forEach(li => {
         const firstStrong = li.querySelector('strong, b');
         if (firstStrong && !firstStrong.style.backgroundColor) {
@@ -1218,6 +1344,7 @@ if (user) $('auth-screen').classList.add('hidden');
         }
       });
     };
+
 
 
     function sanitizeNoteHTML(rawHtml) {
@@ -3494,42 +3621,53 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
   </div>
 </div>
 <div id="sheet-reader-modal" onscroll="updateReaderScroll()" class="hidden fixed inset-0 bg-[#f5f7f3] z-[95] overflow-y-auto pb-24">
-  <div class="sticky top-0 z-20 shadow-md">
+  <div class="sticky top-0 z-20 shadow-md no-print">
     <div class="bg-[#123e36] text-white px-4 py-3.5 flex items-center justify-between gap-2">
       <div class="min-w-0 flex-1">
         <p id="reader-cat" class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider"></p>
         <h2 id="reader-title" class="font-bold text-sm truncate">Lecture Sheet</h2>
       </div>
       <div class="flex items-center gap-1 flex-shrink-0">
-        <button type="button" onclick="setReaderTheme('light')" class="w-6 h-6 rounded-full bg-white border border-slate-300" title="Light Mode"></button>
-        <button type="button" onclick="setReaderTheme('sepia')" class="w-6 h-6 rounded-full bg-[#f4ecd8] border border-amber-300" title="Sepia Reading Mode"></button>
-        <button type="button" onclick="setReaderTheme('dark')" class="w-6 h-6 rounded-full bg-slate-900 border border-slate-500" title="Dark Mode"></button>
+        <button type="button" onclick="downloadNoteAsPDF()" class="px-2.5 py-1.5 bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold shadow-xs" title="PDF সেভ করুন">📄 PDF</button>
+        <button type="button" onclick="setReaderTheme('light')" class="w-5 h-5 rounded-full bg-white border border-slate-300 ml-1" title="Light"></button>
+        <button type="button" onclick="setReaderTheme('sepia')" class="w-5 h-5 rounded-full bg-[#f4ecd8] border border-amber-300" title="Sepia"></button>
+        <button type="button" onclick="setReaderTheme('dark')" class="w-5 h-5 rounded-full bg-slate-900 border border-slate-500" title="Dark"></button>
         <button type="button" onclick="changeReaderFont(-2)" class="px-2 py-1 bg-white/15 rounded-lg text-xs font-extrabold ml-1">A-</button>
         <button type="button" onclick="changeReaderFont(2)" class="px-2 py-1 bg-white/15 rounded-lg text-xs font-extrabold">A+</button>
         <button type="button" onclick="$('sheet-reader-modal').classList.add('hidden')" class="px-2.5 py-1.5 bg-[#d8edb8] text-[#123e36] rounded-xl text-xs font-bold ml-1">← ফিরে যান</button>
       </div>
     </div>
-    <!-- Reading Progress Bar -->
     <div class="w-full h-1 bg-emerald-950/30">
       <div id="reader-progress-bar" class="h-full bg-[#a3e635] transition-all duration-150" style="width: 0%"></div>
     </div>
   </div>
 
   <div class="max-w-2xl mx-auto p-4 space-y-3">
-    <!-- Reading Time & Search Bar inside Note -->
-    <div class="bg-white p-2.5 rounded-2xl border border-[#e0e7dd] flex flex-wrap items-center justify-between gap-2 shadow-xs">
+    <div class="no-print bg-white p-2.5 rounded-2xl border border-[#e0e7dd] flex flex-wrap items-center justify-between gap-2 shadow-xs">
       <span id="reader-meta-info" class="text-[11px] font-bold text-emerald-800 px-1"></span>
       <input type="search" id="reader-find-input" oninput="searchInsideNote()" placeholder="নোটের ভেতর শব্দ খুঁজুন..." class="px-3 py-1.5 bg-[#f5f7f3] border border-[#e0e7dd] rounded-xl text-xs focus:outline-none">
     </div>
 
-    <div id="reader-paper-card" class="bg-white p-5 rounded-3xl border border-[#e0e7dd] shadow-sm relative overflow-hidden transition-colors">
-      <div class="pointer-events-none select-none fixed inset-0 flex items-center justify-center opacity-[0.04] -rotate-12 text-5xl font-extrabold text-[#123e36]">BankVerse</div>
+    <div id="reader-paper-card" class="bg-white p-5 sm:p-7 rounded-3xl border border-[#e0e7dd] shadow-sm relative overflow-hidden transition-colors">
+      <!-- PDF প্রিন্ট করার সময় প্রিমিয়াম হেডার দেখাবে -->
+      <div class="print-only-header hidden border-b-2 border-[#123e36] pb-3 mb-5">
+        <div class="flex justify-between items-center">
+          <div>
+            <span class="text-xs font-extrabold tracking-widest uppercase text-[#167460]">BANKVERSE EXCLUSIVE LECTURE SHEET</span>
+            <h1 id="print-sheet-heading" class="text-xl font-extrabold text-[#123e36] mt-0.5"></h1>
+          </div>
+          <span id="print-sheet-cat" class="px-3 py-1 bg-[#edf4e9] text-[#123e36] font-bold text-xs rounded-lg"></span>
+        </div>
+      </div>
+
+      <div class="pointer-events-none select-none fixed inset-0 flex items-center justify-center opacity-[0.045] -rotate-12 text-5xl font-extrabold text-[#123e36]">BankVerse</div>
       <div id="reader-body" class="rich-content text-[#193c35] leading-8 relative z-10"></div>
     </div>
 
-    <button type="button" id="btn-mark-sheet-done" onclick="toggleSheetCompleted()" class="w-full py-3 rounded-2xl bg-[#edf4e9] text-[#123e36] font-bold text-xs">○ পড়া শেষ মার্ক করুন</button>
+    <button type="button" id="btn-mark-sheet-done" onclick="toggleSheetCompleted()" class="no-print w-full py-3 rounded-2xl bg-[#edf4e9] text-[#123e36] font-bold text-xs">○ পড়া শেষ মার্ক করুন</button>
   </div>
 </div>
+
 
 <div id="edit-sheet-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/80 z-[96] flex items-center justify-center p-4 backdrop-blur-sm">
   <div class="bg-white rounded-3xl max-w-lg w-full p-5 space-y-3.5 shadow-2xl max-h-[90vh] overflow-y-auto">
@@ -3572,11 +3710,16 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#2563eb')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-blue-600" title="নীল লেখা">A</button>
             <label class="px-2 py-1 bg-white border rounded-lg font-bold text-xs cursor-pointer flex items-center gap-1" title="যেকোনো রঙ বাছুন">🎨<input type="color" onchange="execNoteCmd('foreColor', this.value)" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"></label>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2.5 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold text-slate-900">Highlight</button>
-            <button type="button" onclick="autoColorNote('edit-sheet-content')" class="px-2.5 py-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-bold shadow-xs">✨ Auto Color</button>
-
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold">• List</button>
+                        <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold">• List</button>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertOrderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold">1. List</button>
+            <div class="w-full h-px bg-slate-200 my-1"></div>
+            <button type="button" onclick="insertBookBlock('edit-sheet-content', 'chapter')" class="px-2.5 py-1 bg-[#123e36] text-[#d8edb8] rounded-lg font-bold text-[11px]">📘 অধ্যায় হেডার</button>
+            <button type="button" onclick="insertBookBlock('edit-sheet-content', 'tip')" class="px-2.5 py-1 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg font-bold text-[11px]">💡 শর্টকাট বক্স</button>
+            <button type="button" onclick="insertBookBlock('edit-sheet-content', 'alert')" class="px-2.5 py-1 bg-amber-100 text-amber-900 border border-amber-300 rounded-lg font-bold text-[11px]">⚠️ পরীক্ষার তথ্য</button>
+            <button type="button" onclick="insertBookBlock('edit-sheet-content', 'table')" class="px-2.5 py-1 bg-sky-100 text-sky-900 border border-sky-300 rounded-lg font-bold text-[11px]">📊 টেবিল যোগ</button>
+            <button type="button" onclick="autoColorNote('edit-sheet-content')" class="px-2.5 py-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-bold text-[11px] ml-auto">✨ Auto Style</button>
           </div>
+
           <div id="edit-sheet-content" contenteditable="true" class="rich-editor min-h-[180px] max-h-[320px] overflow-y-auto p-3 text-sm leading-relaxed focus:outline-none"></div>
         </div>
       </div>
