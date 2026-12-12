@@ -1536,7 +1536,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       const ansWrap = $('answer-sheet-wrapper');
       const mainTabs = $('result-main-tabs');
 
-            const isLocked = examObj && (examObj.kind === 'live' || examObj.isFacultyLive) && !examObj.published && +new Date(examObj.publishAt) > Date.now();
+            const isLocked = examObj && examObj.kind === 'live' && !examObj.published && +new Date(examObj.publishAt) > Date.now();
 
       const heading = $('res-score').closest('.text-center');
       heading.classList.toggle('hidden', isLocked);
@@ -1859,8 +1859,8 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     // লক চেক করার হেল্পার ফাংশন (সময় বাকি থাকলে রেজাল্ট লক থাকবে)
     const checkLocked = (examObj) => {
       if (!examObj) return false;
-      const isLiveType = examObj.kind === 'live' || examObj.isFacultyLive === true;
-      const timeRemaining = examObj.publishAt && (+new Date(examObj.publishAt) > Date.now());
+      const isLiveType = examObj.kind === 'live';
+ const timeRemaining = examObj.publishAt && (+new Date(examObj.publishAt) > Date.now());
       return isLiveType && timeRemaining;
     };
 
