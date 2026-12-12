@@ -411,8 +411,18 @@
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('italic')" class="px-2.5 py-1 bg-white border rounded-lg italic font-bold hover:bg-emerald-50">I</button>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('underline')" class="px-2.5 py-1 bg-white border rounded-lg underline font-bold hover:bg-emerald-50">U</button>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('formatBlock', 'H3')" class="px-2.5 py-1 bg-white border rounded-lg font-bold text-emerald-800 hover:bg-emerald-50">H</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2.5 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold">Highlight</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold hover:bg-emerald-50">• List</button>
+                        <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#dc2626')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-red-600" title="লাল লেখা">A</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#167460')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-emerald-700" title="সবুজ লেখা">A</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#2563eb')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-blue-600" title="নীল লেখা">A</button>
+            <label class="px-2 py-1 bg-white border rounded-lg font-bold text-xs cursor-pointer flex items-center gap-1" title="যেকোনো রঙ বাছুন">🎨<input type="color" onchange="execNoteCmd('foreColor', this.value)" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"></label>
+                        <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#dc2626')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-red-600" title="লাল লেখা">A</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#167460')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-emerald-700" title="সবুজ লেখা">A</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#2563eb')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-blue-600" title="নীল লেখা">A</button>
+            <label class="px-2 py-1 bg-white border rounded-lg font-bold text-xs cursor-pointer flex items-center gap-1" title="যেকোনো রঙ বাছুন">🎨<input type="color" onchange="execNoteCmd('foreColor', this.value)" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"></label>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2.5 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold text-slate-900">Highlight</button>
+            <button type="button" onclick="autoColorNote('sheet-content')" class="px-2.5 py-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-bold shadow-xs">✨ Auto Color</button>
+
+       <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold hover:bg-emerald-50">• List</button>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertOrderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold hover:bg-emerald-50">1. List</button>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('removeFormat')" class="px-2 py-1 bg-red-50 text-red-600 border border-red-200 rounded-lg text-[10px] font-bold ml-auto">Clear</button>
           </div>
@@ -1169,6 +1179,46 @@ if (user) $('auth-screen').classList.add('hidden');
         window.execNoteCmd = (cmd, val = null) => {
       document.execCommand(cmd, false, val);
     };
+
+    
+            window.autoColorNote = (editorId) => {
+      const box = $(editorId);
+      if (!box || !box.innerText.trim()) {
+        alert('আগে নোটের লেখাটি পেস্ট করুন বা লিখুন!');
+        return;
+      }
+
+      // ১. সব Bold (<strong> / <b>) লেখাগুলোকে স্মার্ট কালার দেওয়া
+      box.querySelectorAll('strong, b').forEach(el => {
+        const txt = el.textContent.trim();
+        if (/^(প্রশ্ন|Question|Q[\.\d])/i.test(txt)) {
+          el.style.color = '#1d4ed8'; // প্রশ্ন হলে গাঢ় নীল
+        } else if (/^(উত্তর|Ans|Answer)/i.test(txt)) {
+          el.style.color = '#047857'; // উত্তর হলে গাঢ় সবুজ
+          el.style.backgroundColor = '#d1fae5';
+          el.style.padding = '1px 6px';
+          el.style.borderRadius = '6px';
+        } else if (/^(নোট|Note|টিপস|Tips|বিঃদ্রঃ|মনে রাখার কৌশল)/i.test(txt)) {
+          el.style.color = '#b91c1c'; // গুরুত্বপূর্ণ টিপস হলে লাল
+        } else {
+          el.style.color = '#167460'; // বাকি গুরুত্বপূর্ণ শব্দগুলো BankVerse সবুজ
+        }
+      });
+
+      // ২. বাঁকা লেখা (Italic / <em> / <i>) যেমন বই বা কবিতার নাম বেগুনি করা
+      box.querySelectorAll('em, i').forEach(el => {
+        el.style.color = '#7e22ce';
+      });
+
+      // ৩. প্রতিটি বুলেট পয়েন্টের শুরুতে থাকা অংশ হাইলাইট করা
+      box.querySelectorAll('li').forEach(li => {
+        const firstStrong = li.querySelector('strong, b');
+        if (firstStrong && !firstStrong.style.backgroundColor) {
+          firstStrong.style.color = '#0f766e';
+        }
+      });
+    };
+
 
     function sanitizeNoteHTML(rawHtml) {
       const temp = document.createElement('div');
@@ -3517,7 +3567,13 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('italic')" class="px-2.5 py-1 bg-white border rounded-lg italic font-bold">I</button>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('underline')" class="px-2.5 py-1 bg-white border rounded-lg underline font-bold">U</button>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('formatBlock', 'H3')" class="px-2.5 py-1 bg-white border rounded-lg font-bold text-emerald-800">H</button>
-            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2.5 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold">Highlight</button>
+                  <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#dc2626')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-red-600" title="লাল লেখা">A</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#167460')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-emerald-700" title="সবুজ লেখা">A</button>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('foreColor', '#2563eb')" class="px-2 py-1 bg-white border rounded-lg font-extrabold text-blue-600" title="নীল লেখা">A</button>
+            <label class="px-2 py-1 bg-white border rounded-lg font-bold text-xs cursor-pointer flex items-center gap-1" title="যেকোনো রঙ বাছুন">🎨<input type="color" onchange="execNoteCmd('foreColor', this.value)" class="w-4 h-4 border-0 p-0 bg-transparent cursor-pointer"></label>
+            <button type="button" onmousedown="event.preventDefault(); execNoteCmd('hiliteColor', '#fef08a')" class="px-2.5 py-1 bg-yellow-200 border border-yellow-400 rounded-lg font-bold text-slate-900">Highlight</button>
+            <button type="button" onclick="autoColorNote('edit-sheet-content')" class="px-2.5 py-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-bold shadow-xs">✨ Auto Color</button>
+
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertUnorderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold">• List</button>
             <button type="button" onmousedown="event.preventDefault(); execNoteCmd('insertOrderedList')" class="px-2.5 py-1 bg-white border rounded-lg font-bold">1. List</button>
           </div>
