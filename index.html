@@ -3715,8 +3715,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         <h2 id="reader-title" class="font-bold text-sm truncate">Lecture Sheet</h2>
       </div>
       <div class="flex items-center gap-1 flex-shrink-0">
-        <button type="button" onclick="downloadNoteAsPDF()" class="px-2.5 py-1.5 bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold shadow-xs" title="PDF সেভ করুন">📄 PDF</button>
-        <button type="button" onclick="setReaderTheme('light')" class="w-5 h-5 rounded-full bg-white border border-slate-300 ml-1" title="Light"></button>
+              <button type="button" onclick="setReaderTheme('light')" class="w-5 h-5 rounded-full bg-white border border-slate-300 ml-1" title="Light"></button>
         <button type="button" onclick="setReaderTheme('sepia')" class="w-5 h-5 rounded-full bg-[#f4ecd8] border border-amber-300" title="Sepia"></button>
         <button type="button" onclick="setReaderTheme('dark')" class="w-5 h-5 rounded-full bg-slate-900 border border-slate-500" title="Dark"></button>
         <button type="button" onclick="changeReaderFont(-2)" class="px-2 py-1 bg-white/15 rounded-lg text-xs font-extrabold ml-1">A-</button>
@@ -3751,7 +3750,10 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       <div id="reader-body" class="rich-content text-[#193c35] leading-8 relative z-10"></div>
     </div>
 
-    <button type="button" id="btn-mark-sheet-done" onclick="toggleSheetCompleted()" class="no-print w-full py-3 rounded-2xl bg-[#edf4e9] text-[#123e36] font-bold text-xs">○ পড়া শেষ মার্ক করুন</button>
+        <button type="button" onclick="downloadNoteAsPDF()" class="no-print w-full py-3.5 rounded-2xl bg-[#123e36] hover:bg-[#194d43] text-[#d8edb8] font-bold text-sm shadow-lg flex items-center justify-center gap-2">
+      <span>📥</span>
+      <span>PDF ডাউনলোড করুন</span>
+    </button>
   </div>
 </div>
 
