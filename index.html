@@ -135,13 +135,12 @@
 
   <!-- Main App Container -->
   <div id="main-app" class="pb-24 max-w-2xl mx-auto min-h-screen bg-slate-50 shadow-2xl">
-        <header class="bg-slate-900 text-white px-4 py-3.5 sticky top-0 z-30 grid grid-cols-3 items-center gap-2 shadow-lg">
-      <!-- বামপাশে: App ডাউনলোড বাটন -->
+     <header class="bg-slate-900 text-white px-4 py-3.5 sticky top-0 z-30 grid grid-cols-3 items-center gap-2 shadow-lg">
+      <!-- বামপাশে: Menu বাটন -->
       <div class="justify-self-start">
-        <a id="header-app-btn" href="https://github.com" download="BankVerse.apk" class="inline-flex items-center gap-1 px-2.5 py-2 bg-[#123e36] text-[#d8edb8] border border-[#246356] rounded-xl text-[11px] font-bold shadow-sm whitespace-nowrap">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>App</span>
-        </a>
+        <button type="button" onclick="document.getElementById('side-menu').classList.remove('hidden')" aria-label="মেনু খুলুন" class="p-2.5 rounded-xl flex items-center justify-center">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
       </div>
 
       <!-- মাঝখানে: BankVerse লোগো ও নাম -->
@@ -158,6 +157,8 @@
         <button id="header-profile" onclick="headerProfile()" class="text-xs rounded-xl font-bold whitespace-nowrap">লগইন / প্রোফাইল</button>
       </div>
     </header>
+
+
 
 
     <!-- View 1: Live Exams -->
@@ -3140,18 +3141,54 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     </div>
   </div>
 </div>
-<script>
-  (function() {
-    const isApkOrApp = navigator.userAgent.includes('wv') || 
-                       window.matchMedia('(display-mode: standalone)').matches || 
-                       Boolean(window.Android) || 
-                       document.referrer.startsWith('android-app://');
-    if (isApkOrApp) {
-      const appBtn = document.getElementById('header-app-btn');
-      if (appBtn) appBtn.style.display = 'none';
-    }
-  })();
-</script>
+<!-- বামপাশের সাইড মেনু (Side Drawer) -->
+<div id="side-menu" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/75 z-[95] flex backdrop-blur-xs">
+  <div class="bg-[#f5f7f3] w-72 max-w-[82vw] h-full p-5 flex flex-col justify-between shadow-2xl overflow-y-auto">
+    <div class="space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3.5">
+        <div class="flex items-center gap-2.5">
+          <img src="4969.png" alt="BankVerse" class="w-9 h-9 rounded-xl object-cover">
+          <div>
+            <h3 class="font-bold text-base text-[#123e36] leading-none">BankVerse</h3>
+            <span class="text-[10px] text-slate-500">মেনু ও নেভিগেশন</span>
+          </div>
+        </div>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden')" class="px-2.5 py-1 bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">×</button>
+      </div>
+
+      <nav class="space-y-1.5 text-sm font-bold text-[#193c35]">
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('exams');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
+          <span>🏠</span><span>হোম ও লাইভ পরীক্ষা</span>
+        </button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openAllCoursesModal();" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
+          <span>🎓</span><span>প্রিমিয়াম কোর্সসমূহ</span>
+        </button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('subject');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
+          <span>📚</span><span>বিষয়ভিত্তিক প্রশ্নব্যাংক</span>
+        </button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('faculty');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
+          <span>🏛️</span><span>ফ্যাকাল্টিভিত্তিক সমাধান</span>
+        </button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('sheets');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
+          <span>📄</span><span>লেকচার শিট লাইব্রেরি</span>
+        </button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('examzone');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
+          <span>🏆</span><span>Exam Zone (আর্কাইভ)</span>
+        </button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openLiveResultsHub();" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
+          <span>📊</span><span>Your Result</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="pt-4 border-t border-slate-200 space-y-2">
+      <a href="https://github.com" download="BankVerse.apk" class="w-full flex items-center justify-center gap-2 py-3 bg-[#123e36] text-[#d8edb8] rounded-xl text-xs font-bold shadow">
+        <span>📲</span><span>অ্যাপ ডাউনলোড (.apk)</span>
+      </a>
+    </div>
+  </div>
+</div>
+
 
 </body>
 </html>
