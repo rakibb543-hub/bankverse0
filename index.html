@@ -492,7 +492,18 @@
           <option value="Math">Math (গণিত)</option>
           <option value="GK">GK & Banking (সাধারণ জ্ঞান)</option>
         </select>
-        <input type="url" id="sheet-url" aria-label="PDF লিংক" placeholder="PDF লিংক (সরাসরি নিচে নোট লিখলে এটি খালি রাখুন)" class="w-full p-2.5 border rounded-xl text-sm">
+                <input type="url" id="sheet-url" aria-label="PDF লিংক" placeholder="PDF লিংক (সরাসরি নিচে নোট লিখলে এটি খালি রাখুন)" class="w-full p-2.5 border rounded-xl text-sm">
+        
+        <!-- AI JSON Import Box -->
+        <div class="p-3 bg-emerald-50/80 border border-emerald-200 rounded-2xl space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-emerald-950">🤖 AI JSON নোট ইম্পোর্ট (ফাইল বা কোড)</label>
+            <input type="file" id="sheet-json-file" accept=".json,application/json" onchange="handleSheetJsonFile(event)" class="text-[11px] max-w-[165px]">
+          </div>
+          <textarea id="sheet-json-paste" rows="3" placeholder='AI থেকে পাওয়া JSON কোড এখানে পেস্ট করুন...' class="w-full p-2 border border-emerald-200 rounded-xl text-xs bg-white font-mono"></textarea>
+          <button type="button" onclick="importNoteFromJson()" class="w-full py-2 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow-xs">⚡ JSON থেকে নোট লোড / পাবলিশ করুন</button>
+        </div>
+
         
         <!-- Rich Text Formatting Toolbar -->
         <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white">
@@ -1518,6 +1529,82 @@ if (user) $('auth-screen').classList.add('hidden');
 
     window.filterSheets = cat => { activeSheetCategory = cat; document.querySelectorAll('.sheet-filter').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.category === cat))); applySheetFilters(); };
     window.reloadSheets = loadCatalog;
+        window.handleSheetJsonFile = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      $('sheet-json-paste').value = await file.text();
+    };
+
+    function buildHtmlFromJsonBlocks(blocks) {
+      return (blocks || []).map(b => {
+        if (b.type === 'chapter') {
+          return `<div class="book-chapter-header"><small>${escapeHTML(b.label || 'CHAPTER')}</small><strong>${escapeHTML(b.title)}</strong></div>`;
+        }
+        if (b.type === 'heading') {
+          return `<h3>${escapeHTML(b.text)}</h3>`;
+        }
+        if (b.type === 'tip') {
+          return `<div class="book-tip-box"><strong>💡 ${escapeHTML(b.title || 'শর্টকাট ও মনে রাখার কৌশল')}:</strong> ${escapeHTML(b.text)}</div>`;
+        }
+        if (b.type === 'alert') {
+          return `<div class="book-alert-box"><strong>⚠️ ${escapeHTML(b.title || 'পরীক্ষার জন্য অতি গুরুত্বপূর্ণ')}:</strong> ${escapeHTML(b.text)}</div>`;
+        }
+        if (b.type === 'quote') {
+          return `<div class="book-quote-box">${escapeHTML(b.text)}</div>`;
+        }
+        if (b.type === 'list') {
+          const items = (b.items || []).map(it => `<li>${escapeHTML(it).replace(/^([^:]+:)/, '<strong>$1</strong>')}</li>`).join('');
+          return `<ul>${items}</ul>`;
+        }
+        if (b.type === 'table') {
+          const ths = (b.headers || []).map(h => `<th>${escapeHTML(h)}</th>`).join('');
+          const trs = (b.rows || []).map(r => `<tr>${r.map(c => `<td>${escapeHTML(c)}</td>`).join('')}</tr>`).join('');
+          return `<table><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+        }
+        return `<p>${escapeHTML(b.text || '')}</p>`;
+      }).join('');
+    }
+
+    window.importNoteFromJson = async () => {
+      if (!isAdmin()) return;
+      const raw = $('sheet-json-paste').value.trim();
+      if (!raw) { alert('আগে JSON কোড পেস্ট করুন অথবা ফাইল সিলেক্ট করুন।'); return; }
+      try {
+        const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const data = JSON.parse(cleaned);
+        const notes = Array.isArray(data) ? data : [data];
+
+        // ১টি নোট থাকলে এডিটরে প্রিভিউ দেখাবে, একাধিক থাকলে সরাসরি পাবলিশ করবে
+        if (notes.length === 1) {
+          const n = notes[0];
+          $('sheet-title').value = n.title || '';
+          if (n.category && subjects.includes(n.category)) $('sheet-category').value = n.category;
+          $('sheet-content').innerHTML = n.html ? sanitizeNoteHTML(n.html) : buildHtmlFromJsonBlocks(n.blocks);
+          autoColorNote('sheet-content');
+          $('sheet-json-paste').value = '';
+          $('admin-status').textContent = '✓ JSON নোট লোড হয়েছে! নিচে দেখে "শিট পাবলিশ করুন" বাটনে চাপুন।';
+        } else {
+          for (const n of notes) {
+            const html = n.html ? sanitizeNoteHTML(n.html) : buildHtmlFromJsonBlocks(n.blocks);
+            await addDoc(collection(db, 'sheets'), {
+              title: n.title || 'Untitled Note',
+              category: subjects.includes(n.category) ? n.category : 'GK',
+              url: '',
+              content: html,
+              createdAt: new Date().toISOString()
+            });
+          }
+          $('sheet-json-paste').value = '';
+          $('admin-status').textContent = `✓ একসাথে ${notes.length}টি নোট সরাসরি পাবলিশ হয়েছে!`;
+          await loadLegacySheets();
+        }
+      } catch (err) {
+        alert('JSON ফরম্যাটে ভুল আছে: ' + err.message);
+      }
+    };
+
+    
+    
     window.addNewSheet = async () => {
       if (!isAdmin()) return;
       const title = $('sheet-title').value.trim();
