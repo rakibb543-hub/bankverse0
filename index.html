@@ -419,8 +419,7 @@
         <label id="publish-field" class="block text-xs font-bold">পরীক্ষা শেষ ও ফল প্রকাশের সময় (কতক্ষণ চলবে?)<input type="datetime-local" id="exam-publish" class="block w-full p-3 mt-1 border rounded-xl"><span class="block text-slate-500 mt-1">এই সময় শেষ হলে পরীক্ষাটি অটোমেটিক Exam Zone-এ আর্কাইভ হয়ে যাবে।</span></label>
 
 
-        <label id="publish-field" class="block text-xs font-bold">ফল প্রকাশের তারিখ ও সময় (আপনার স্থানীয় সময়)<input type="datetime-local" id="exam-publish" class="block w-full p-3 border rounded-xl"><span class="block text-slate-500 mt-2">লাইভ পরীক্ষা এখন থেকে এই সময় পর্যন্ত খোলা থাকবে। ডিফল্ট সময় ২৪ ঘণ্টা পরে।</span></label>
-                     <div id="live-archive-field" class="space-y-2 p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
+                      <div id="live-archive-field" class="space-y-2 p-3 bg-amber-50/70 border border-amber-200 rounded-xl">
           <p class="text-xs font-bold text-amber-900">রাত ১২টার পর এই লাইভ পরীক্ষা কোথায় আর্কাইভ হবে?</p>
           <div class="grid grid-cols-2 gap-2">
             <select id="live-archive-cat" onchange="updateLiveArchiveTopics()" class="p-2.5 border rounded-xl bg-white text-xs font-bold">
@@ -1430,12 +1429,14 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             status.textContent = `নতুন সাবটপিকে ${taggedQs.length}টি প্রশ্ন যুক্ত হয়েছে!`;
           }
         } else {
-                    if (hasLiveWindow) {
-            body.publishAt = new Date($('exam-publish').value).toISOString();
+                              if (hasLiveWindow) {
+            const pubVal = $('exam-publish')?.value;
+            if (!pubVal) throw new Error('পরীক্ষা শেষ হওয়ার তারিখ ও সময় নির্বাচন করুন।');
+            body.publishAt = new Date(pubVal).toISOString();
             const startVal = $('exam-start')?.value;
             body.startAt = startVal ? new Date(startVal).toISOString() : new Date().toISOString();
           }
-      const docRef = await addDoc(collection(db, 'exams'), { ...body, questions: [], total: questions.length, published: !hasLiveWindow, createdAt: new Date().toISOString() });
+    const docRef = await addDoc(collection(db, 'exams'), { ...body, questions: [], total: questions.length, published: !hasLiveWindow, createdAt: new Date().toISOString() });
           await setDoc(doc(db, 'exam_questions', docRef.id), { questions });
           status.textContent = hasLiveWindow ? 'লাইভ পরীক্ষা হিসেবে পাবলিশ হয়েছে!' : 'পরীক্ষা পাবলিশ হয়েছে!';
         }
