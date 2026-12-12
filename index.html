@@ -78,6 +78,14 @@
     @keyframes pulse { to { opacity:.4; } }
     @media(max-width:380px) { #main-app>main { padding:18px 14px; } .content-card{padding:14px;gap:9px}.card-icon{display:none}.study-hero{padding:21px} }
     @media(prefers-reduced-motion:reduce) { *,*:before,*:after { animation:none!important;transition:none!important;scroll-behavior:auto!important; } }
+    @keyframes marqueeScroll {
+  0% { transform: translateX(100%); }
+  100% { transform: translateX(-100%); }
+}
+.animate-marquee {
+  animation: marqueeScroll 6s linear infinite;
+}
+
   </style>
 <link rel="manifest" href="https://github.io">
 
@@ -148,7 +156,10 @@
         <img src="4969.png" alt="BankVerse Logo" class="w-9 h-9 rounded-xl object-cover shadow-sm flex-shrink-0">
         <div class="text-left">
           <h1 class="font-bold text-base leading-none tracking-tight">BankVerse</h1>
-          <span class="text-[10px] text-blue-300 block truncate max-w-[95px]" id="user-greeting">স্বাগতম!</span>
+                    <div class="w-[105px] overflow-hidden whitespace-nowrap">
+            <span class="text-[10px] text-blue-300 inline-block animate-marquee font-medium">Prepare Beyond Limits • </span>
+          </div>
+
         </div>
       </div>
 
