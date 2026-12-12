@@ -795,7 +795,8 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    let authMode='login', currentUser=null, currentExam=null, userAnswers={}, timerInterval, submitting=false, pendingExam=null;
+        let authMode='login', currentUser=null, currentExam=null, userAnswers={}, timerInterval, submitting=false, pendingExam=null, pendingSheet=null;
+
         let catalog=[], allSheets=[], legacySheets=[], legacyExams=[], activeSheetCategory='All';
     let allPackages=[], myPurchases=[], activeBuyPkg=null;
 
@@ -830,7 +831,8 @@
 
     let authReturnFocus;
     function openAuth(){authReturnFocus=document.activeElement;$('auth-screen').classList.remove('hidden');$('auth-email').focus();}
-    window.closeAuth=()=>{$('auth-screen').classList.add('hidden');pendingExam=null;authReturnFocus?.focus();};
+        window.closeAuth=()=>{$('auth-screen').classList.add('hidden');pendingExam=null;pendingSheet=null;authReturnFocus?.focus();};
+
     $('auth-screen').addEventListener('keydown',e=>{
       if(e.key==='Escape')closeAuth();
       if(e.key==='Tab'){
@@ -926,7 +928,9 @@ if (user) $('auth-screen').classList.add('hidden');
         switchTab(savedTab, true);
         renderCatalog();
         applySheetFilters();
-        if(pendingExam){const id=pendingExam;pendingExam=null;startExam(id);}
+                if(pendingExam){const id=pendingExam;pendingExam=null;startExam(id);}
+        if(pendingSheet){const sid=pendingSheet;pendingSheet=null;openSheetReader(sid);}
+
       }
 
     });
@@ -1454,9 +1458,15 @@ if (user) $('auth-screen').classList.add('hidden');
       });
     };
 
-    window.openSheetReader = (id) => {
+        window.openSheetReader = (id) => {
+      if (!currentUser) {
+        pendingSheet = id;
+        openAuth();
+        return;
+      }
       const sheet = [...allSheets, ...legacySheets].find(x => x.id === id);
       if (!sheet) return;
+
       activeReaderSheetId = id;
       $('reader-cat').textContent = sheet.category;
       $('reader-title').textContent = sheet.title;
