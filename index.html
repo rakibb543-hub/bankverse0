@@ -310,6 +310,16 @@
         </div>
         <span class="card-action" style="background:#d8edb8; color:#123e36;">পরীক্ষা খুঁজুন ↗</span>
       </div>
+            <!-- 60-Second Rapid-Fire Speed Drill বাটন -->
+      <div onclick="startRapidFireDrill()" class="content-card cursor-pointer justify-between" style="background:linear-gradient(135deg,#b45309,#d97706); color:#fff; border:0;">
+        <div class="card-copy">
+          <p class="card-kicker" style="color:#fde68a;">SPEED & ACCURACY CHALLENGE</p>
+          <h4 class="font-bold text-base mt-0.5 text-white">⚡ 60-Second Rapid-Fire Drill</h4>
+          <p class="text-xs text-amber-100 mt-0.5">সঠিক উত্তরে +২ সেকেন্ড বোনাস! ৬০ সেকেন্ডে সর্বোচ্চ স্কোর করুন</p>
+        </div>
+        <span class="card-action" style="background:#fef3c7; color:#92400e;">খেলুন →</span>
+      </div>
+
       <!-- স্মার্ট ফ্ল্যাশকার্ড বাটন -->
       <div onclick="openFlashcardsModal()" class="content-card cursor-pointer justify-between" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8); color:#fff; border:0;">
         <div class="card-copy">
@@ -339,6 +349,16 @@
     </div>
   </div>
   <span id="streak-badge" class="px-3 py-1 bg-amber-500 text-white font-extrabold rounded-full text-xs">০ দিন</span>
+</div>
+<div id="srs-due-card" onclick="openSpacedRevision()" class="hidden cursor-pointer flex items-center justify-between bg-purple-50 border border-purple-200 rounded-2xl px-4 py-3 shadow-xs">
+  <div class="flex items-center gap-3">
+    <span class="text-2xl">🧠</span>
+    <div>
+      <h4 class="font-bold text-sm text-purple-950">আজকের Spaced Revision বাকি আছে!</h4>
+      <p id="srs-due-sub" class="text-[11px] text-purple-800">ভুলে যাওয়ার আগেই ভুল প্রশ্নগুলো ঝালিয়ে নিন</p>
+    </div>
+  </div>
+  <span id="srs-due-badge" class="px-3 py-1 bg-purple-700 text-white font-extrabold rounded-full text-xs">রিভিশন →</span>
 </div>
 
       <div class="overview">
@@ -395,7 +415,12 @@
       </div>
       <div class="profile-heading">
 
-<div id="profile-avatar" class="profile-avatar"></div><h3 id="profile-name" class="text-xl font-bold"></h3><p id="profile-email" class="text-xs text-slate-500 mt-2 break-all"></p><span class="inline-block text-[10px] bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full mt-4">BankVerse শিক্ষার্থী</span></div>
+<div id="profile-avatar" class="profile-avatar"></div><h3 id="profile-name" class="text-xl font-bold"></h3><p id="profile-email" class="text-xs text-slate-500 mt-2 break-all"></p>
+<div class="flex items-center justify-center gap-2 mt-4">
+  <span id="profile-rank-badge" class="text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-3 py-1 rounded-full">🌱 Beginner</span>
+  <span id="profile-xp-badge" class="text-xs font-extrabold bg-[#123e36] text-[#d8edb8] px-3 py-1 rounded-full">⚡ 0 XP</span>
+</div></div>
+
       <div class="grid grid-cols-2 gap-3"><div class="bg-white border rounded-2xl p-5"><p class="eyebrow text-slate-400">EXAMS TAKEN</p><strong id="profile-total" class="block text-3xl mt-2">—</strong><p class="text-xs text-slate-500 mt-1">সম্পন্ন পরীক্ষা</p></div><div class="bg-white border rounded-2xl p-5"><p class="eyebrow text-slate-400">AVERAGE SCORE</p><strong id="profile-average" class="block text-3xl mt-2">—</strong><p class="text-xs text-slate-500 mt-1">গড় প্রাপ্ত নম্বর</p></div></div>
             <div class="grid grid-cols-2 gap-3">
         <button type="button" onclick="openSavedBank('bookmarks')" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left shadow-xs">
@@ -2127,6 +2152,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         const ref=await addDoc(collection(db,'attempts'),attemptData);
         if(owner!==currentUser)return;
            saveMistakeQuestions(solutions);
+                   addXP(50);
+
         $('exam-room').classList.add('hidden');updateStudyStreak(true);renderResult({id:ref.id,...attemptData},sitting);currentExam=null;
 
       }catch(e){if(owner===currentUser){submitting=false;alert('সাবমিট হয়নি: '+e.message);}}
@@ -2944,7 +2971,8 @@ function saveMistakeQuestions(solutions) {
       }
     }
   });
-  localStorage.setItem('bv_mistakes', JSON.stringify(mistakes.slice(0, 200)));
+    localStorage.setItem('bv_mistakes', JSON.stringify(mistakes.slice(0, 200)));
+  scheduleSpacedRepetition(solutions);
 }
 
 window.openSavedBank = (type) => {
@@ -3872,6 +3900,8 @@ window.flipFlashcard = () => {
 
 window.nextFlashcard = (mastered) => {
   if (!filteredFlashcards.length) return;
+    if (mastered) addXP(2);
+
   if (!mastered) {
     filteredFlashcards.push(filteredFlashcards[fcIndex]);
   }
@@ -3879,6 +3909,235 @@ window.nextFlashcard = (mastered) => {
   fcFlipped = false;
   renderCurrentFlashcard();
 };
+let isSpeakingNote = false;
+window.toggleReadAloud = () => {
+  if (!('speechSynthesis' in window)) {
+    alert('আপনার ব্রাউজারে অডিও রিডার সাপোর্ট করছে না।');
+    return;
+  }
+  const btn = $('btn-listen-note');
+  if (isSpeakingNote) {
+    stopReadAloud();
+    return;
+  }
+  const text = ($('reader-body')?.innerText || '').trim();
+  if (!text) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = /[\u0980-\u09FF]/.test(text) ? 'bn-BD' : 'en-US';
+  utter.rate = 0.95;
+  utter.onend = () => { isSpeakingNote = false; if (btn) btn.textContent = '🔊 শুনুন'; };
+  utter.onerror = () => { isSpeakingNote = false; if (btn) btn.textContent = '🔊 শুনুন'; };
+  isSpeakingNote = true;
+  if (btn) btn.textContent = '⏹️ থামান';
+  window.speechSynthesis.speak(utter);
+};
+
+window.stopReadAloud = () => {
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  isSpeakingNote = false;
+  if ($('btn-listen-note')) $('btn-listen-note').textContent = '🔊 শুনুন';
+};
+let pomoSeconds = 25 * 60, pomoTimer = null, pomoRunning = false;
+
+window.openPomodoroModal = () => {
+  updatePomoTodayUI();
+  $('pomodoro-modal').classList.remove('hidden');
+};
+
+function updatePomoTodayUI() {
+  const today = new Date().toISOString().slice(0, 10);
+  const saved = JSON.parse(localStorage.getItem('bv_pomo') || '{"date":"","mins":0}');
+  const mins = saved.date === today ? saved.mins : 0;
+  const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  if ($('pomo-today-mins')) $('pomo-today-mins').textContent = bn(mins);
+}
+
+window.togglePomodoro = () => {
+  const btn = $('pomo-start-btn');
+  if (pomoRunning) {
+    clearInterval(pomoTimer);
+    pomoRunning = false;
+    btn.textContent = '▶ আবার শুরু';
+    return;
+  }
+  pomoRunning = true;
+  btn.textContent = '⏸ বিরতি (Pause)';
+  pomoTimer = setInterval(() => {
+    pomoSeconds--;
+    const m = String(Math.floor(pomoSeconds / 60)).padStart(2, '0');
+    const s = String(pomoSeconds % 60).padStart(2, '0');
+    $('pomo-display').textContent = `${m}:${s}`;
+    if (pomoSeconds <= 0) {
+      clearInterval(pomoTimer);
+      pomoRunning = false;
+      const today = new Date().toISOString().slice(0, 10);
+      const saved = JSON.parse(localStorage.getItem('bv_pomo') || '{"date":"","mins":0}');
+      const newMins = (saved.date === today ? saved.mins : 0) + 25;
+      localStorage.setItem('bv_pomo', JSON.stringify({ date: today, mins: newMins }));
+      updatePomoTodayUI();
+      alert('🎉 দারুণ! আপনি ২৫ মিনিটের ফোকাস সেশন সম্পন্ন করেছেন!');
+      resetPomodoro();
+    }
+  }, 1000);
+};
+
+window.resetPomodoro = () => {
+  clearInterval(pomoTimer);
+  pomoRunning = false;
+  pomoSeconds = 25 * 60;
+  if ($('pomo-display')) $('pomo-display').textContent = '25:00';
+  if ($('pomo-start-btn')) $('pomo-start-btn').textContent = '▶ শুরু করুন';
+};
+let rfPool = [], rfTime = 60, rfScore = 0, rfInterval = null, rfCurrentQ = null;
+
+window.startRapidFireDrill = async () => {
+  $('rapid-fire-modal').classList.remove('hidden');
+  $('rf-play-area').classList.remove('hidden');
+  $('rf-over-area').classList.add('hidden');
+  $('rf-question').textContent = 'প্রশ্ন প্রস্তুত হচ্ছে...';
+  $('rf-options').innerHTML = '';
+
+  if (!rfPool.length) {
+    for (const ex of catalog.slice(0, 15)) {
+      const qs = await getExamQuestions(ex);
+      rfPool.push(...qs);
+    }
+  }
+  if (!rfPool.length) {
+    $('rf-question').textContent = 'এখনো কোনো প্রশ্ন যুক্ত করা হয়নি।';
+    return;
+  }
+
+  rfTime = 60;
+  rfScore = 0;
+  $('rf-score').textContent = '0';
+  $('rf-timer').textContent = '60';
+  $('rf-feedback').textContent = '';
+
+  clearInterval(rfInterval);
+  rfInterval = setInterval(() => {
+    rfTime--;
+    $('rf-timer').textContent = Math.max(0, rfTime);
+    if (rfTime <= 0) finishRapidFire();
+  }, 1000);
+
+  nextRapidFireQuestion();
+};
+
+function nextRapidFireQuestion() {
+  rfCurrentQ = rfPool[Math.floor(Math.random() * rfPool.length)];
+  $('rf-question').textContent = rfCurrentQ.text;
+  const letters = ['ক', 'খ', 'গ', 'ঘ'];
+  $('rf-options').innerHTML = (rfCurrentQ.options || []).map((opt, idx) => `
+    <button type="button" onclick="answerRapidFire(${idx})" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-medium text-xs text-slate-800 transition">
+      <strong>${letters[idx]})</strong> ${escapeHTML(opt)}
+    </button>`).join('');
+}
+
+window.answerRapidFire = (idx) => {
+  if (!rfCurrentQ || rfTime <= 0) return;
+  const fb = $('rf-feedback');
+  if (idx === rfCurrentQ.answer) {
+    rfScore++;
+    rfTime += 2;
+    $('rf-score').textContent = rfScore;
+    fb.textContent = '✓ সঠিক! (+২ সেকেন্ড বোনাস)';
+    fb.className = 'text-center text-xs font-bold h-4 text-emerald-600';
+  } else {
+    rfTime = Math.max(0, rfTime - 2);
+    fb.textContent = '✗ ভুল উত্তর! (-২ সেকেন্ড)';
+    fb.className = 'text-center text-xs font-bold h-4 text-red-600';
+  }
+  $('rf-timer').textContent = rfTime;
+  if (rfTime <= 0) finishRapidFire();
+  else nextRapidFire();
+};
+
+function finishRapidFire() {
+  clearInterval(rfInterval);
+  $('rf-play-area').classList.add('hidden');
+  $('rf-over-area').classList.remove('hidden');
+  $('rf-final-score').textContent = rfScore;
+  const best = Math.max(rfScore, Number(localStorage.getItem('bv_rf_best') || 0));
+  localStorage.setItem('bv_rf_best', best);
+  $('rf-best-score').textContent = best;
+  if (typeof addXP === 'function') addXP(rfScore * 5);
+}
+
+window.stopRapidFire = () => {
+  clearInterval(rfInterval);
+  $('rapid-fire-modal').classList.add('hidden');
+};
+window.addXP = (points) => {
+  if (!points || points <= 0) return;
+  const current = Number(localStorage.getItem('bv_xp') || 0) + points;
+  localStorage.setItem('bv_xp', current);
+  updateXPBadgeUI();
+};
+
+function updateXPBadgeUI() {
+  const xp = Number(localStorage.getItem('bv_xp') || 0);
+  let rank = '🌱 Beginner';
+  if (xp >= 2000) rank = '👑 Officer Legend';
+  else if (xp >= 800) rank = '🏅 Bank Pro';
+  else if (xp >= 250) rank = '📘 Rising Scholar';
+
+  if ($('profile-xp-badge')) $('profile-xp-badge').textContent = `⚡ ${xp} XP`;
+  if ($('profile-rank-badge')) $('profile-rank-badge').textContent = rank;
+}
+updateXPBadgeUI();
+function scheduleSpacedRepetition(solutions) {
+  let srs = JSON.parse(localStorage.getItem('bv_srs_queue') || '[]');
+  const tomorrow = Date.now() + 86400000;
+  (solutions || []).forEach(q => {
+    if (q.chosen !== null && q.chosen !== undefined && q.chosen !== q.answer) {
+      if (!srs.some(x => x.text === q.text)) {
+        srs.push({ text: q.text, options: q.options, answer: q.answer, explanation: q.explanation || '', ref: q.ref || '', stage: 1, nextReview: tomorrow });
+      }
+    }
+  });
+  localStorage.setItem('bv_srs_queue', JSON.stringify(srs.slice(0, 200)));
+  checkSpacedRepetitionDue();
+}
+
+function checkSpacedRepetitionDue() {
+  const srs = JSON.parse(localStorage.getItem('bv_srs_queue') || '[]');
+  const due = srs.filter(x => x.nextReview <= Date.now());
+  const card = $('srs-due-card');
+  if (!card) return;
+  if (due.length > 0) {
+    card.classList.remove('hidden');
+    if ($('srs-due-sub')) $('srs-due-sub').textContent = `ভুলে যাওয়ার আগেই ${due.length}টি প্রশ্ন রিভিশন দিন (+৩০ XP)`;
+  } else {
+    card.classList.add('hidden');
+  }
+}
+
+window.openSpacedRevision = () => {
+  let srs = JSON.parse(localStorage.getItem('bv_srs_queue') || '[]');
+  const due = srs.filter(x => x.nextReview <= Date.now());
+  if (!due.length) return;
+
+  const nextDays = { 1: 3, 2: 7, 3: 30 };
+  srs = srs.map(item => {
+    if (item.nextReview <= Date.now()) {
+      const days = nextDays[item.stage] || 30;
+      return { ...item, stage: (item.stage || 1) + 1, nextReview: Date.now() + days * 86400000 };
+    }
+    return item;
+  });
+  localStorage.setItem('bv_srs_queue', JSON.stringify(srs));
+  checkSpacedRepetitionDue();
+  if (typeof addXP === 'function') addXP(30);
+
+  openJobSolution({
+    category: 'SPACED REPETITION (ANKI MODE)',
+    title: `আজকের রিভিশন সেশন (${due.length}টি প্রশ্ন)`,
+    questions: due
+  });
+};
+checkSpacedRepetitionDue();
 
 
   </script>
@@ -4147,6 +4406,10 @@ window.nextFlashcard = (mastered) => {
           <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           <span>Your Result</span>
         </button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openPomodoroModal();" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-slate-100 text-left">
+          <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></svg>
+          <span>Focus Timer (25 Min)</span>
+        </button>
 
         <div class="my-2 border-t border-slate-100"></div>
 
@@ -4210,7 +4473,8 @@ window.nextFlashcard = (mastered) => {
         <button type="button" onclick="setReaderTheme('dark')" class="w-5 h-5 rounded-full bg-slate-900 border border-slate-500" title="Dark"></button>
         <button type="button" onclick="changeReaderFont(-2)" class="px-2 py-1 bg-white/15 rounded-lg text-xs font-extrabold ml-1">A-</button>
         <button type="button" onclick="changeReaderFont(2)" class="px-2 py-1 bg-white/15 rounded-lg text-xs font-extrabold">A+</button>
-        <button type="button" onclick="$('sheet-reader-modal').classList.add('hidden')" class="px-2.5 py-1.5 bg-[#d8edb8] text-[#123e36] rounded-xl text-xs font-bold ml-1">← ফিরে যান</button>
+                <button type="button" onclick="stopReadAloud(); $('sheet-reader-modal').classList.add('hidden')" class="px-2.5 py-1.5 bg-[#d8edb8] text-[#123e36] rounded-xl text-xs font-bold ml-1">← ফিরে যান</button>
+
       </div>
     </div>
     <div class="w-full h-1 bg-emerald-950/30">
@@ -4219,10 +4483,14 @@ window.nextFlashcard = (mastered) => {
   </div>
 
   <div class="max-w-2xl mx-auto p-4 space-y-3">
-    <div class="no-print bg-white p-2.5 rounded-2xl border border-[#e0e7dd] flex flex-wrap items-center justify-between gap-2 shadow-xs">
-      <span id="reader-meta-info" class="text-[11px] font-bold text-emerald-800 px-1"></span>
+        <div class="no-print bg-white p-2.5 rounded-2xl border border-[#e0e7dd] flex flex-wrap items-center justify-between gap-2 shadow-xs">
+      <div class="flex items-center gap-2">
+        <span id="reader-meta-info" class="text-[11px] font-bold text-emerald-800 px-1"></span>
+        <button type="button" id="btn-listen-note" onclick="toggleReadAloud()" class="px-2.5 py-1 bg-[#123e36] text-[#d8edb8] rounded-xl text-[11px] font-bold shadow-xs">🔊 শুনুন</button>
+      </div>
       <input type="search" id="reader-find-input" oninput="searchInsideNote()" placeholder="নোটের ভেতর শব্দ খুঁজুন..." class="px-3 py-1.5 bg-[#f5f7f3] border border-[#e0e7dd] rounded-xl text-xs focus:outline-none">
     </div>
+
 
     <div id="reader-paper-card" class="bg-white p-5 sm:p-7 rounded-3xl border border-[#e0e7dd] shadow-sm relative overflow-hidden transition-colors">
       <!-- PDF প্রিন্ট করার সময় প্রিমিয়াম হেডার দেখাবে -->
@@ -4346,7 +4614,55 @@ window.nextFlashcard = (mastered) => {
     </div>
   </div>
 </div>
+<!-- Pomodoro Focus Timer মডাল -->
+<div id="pomodoro-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/85 z-[96] flex items-center justify-center p-4 backdrop-blur-xs">
+  <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
+    <div class="flex justify-between items-center border-b pb-3">
+      <span class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full">DEEP FOCUS MODE</span>
+      <button type="button" onclick="$('pomodoro-modal').classList.add('hidden')" class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-bold">বন্ধ ×</button>
+    </div>
 
+    <div>
+      <p id="pomo-status-lbl" class="text-xs font-bold text-slate-500">২৫ মিনিট একটানা মনোযোগ দিয়ে পড়ুন</p>
+      <div id="pomo-display" class="text-5xl font-mono font-extrabold text-[#123e36] my-4 tracking-wider">25:00</div>
+      <div class="inline-block bg-amber-50 border border-amber-200 px-3 py-1 rounded-full text-xs font-bold text-amber-900">
+        ⏱️ আজকের মোট ফোকাস: <span id="pomo-today-mins">০</span> মিনিট
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2.5 pt-2">
+      <button type="button" id="pomo-start-btn" onclick="togglePomodoro()" class="py-3.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-2xl text-xs shadow">▶ শুরু করুন</button>
+      <button type="button" onclick="resetPomodoro()" class="py-3.5 bg-slate-100 text-slate-700 font-bold rounded-2xl text-xs">↺ রিসেট</button>
+    </div>
+  </div>
+</div>
+
+<!-- 60-Second Rapid-Fire মডাল -->
+<div id="rapid-fire-modal" class="hidden fixed inset-0 bg-slate-950/95 z-[97] overflow-y-auto p-4 flex flex-col justify-center">
+  <div class="bg-white rounded-3xl max-w-md w-full mx-auto p-5 space-y-4 shadow-2xl">
+    <div class="flex justify-between items-center border-b pb-3">
+      <div class="flex items-center gap-2">
+        <span class="px-3 py-1 bg-amber-100 text-amber-900 font-extrabold rounded-full text-xs">⚡ স্কোর: <span id="rf-score">0</span></span>
+        <span class="px-3 py-1 bg-red-600 text-white font-mono font-extrabold rounded-full text-xs">⏱️ <span id="rf-timer">60</span>s</span>
+      </div>
+      <button type="button" onclick="stopRapidFire()" class="px-3 py-1 bg-slate-100 rounded-xl text-xs font-bold">বন্ধ ×</button>
+    </div>
+
+    <div id="rf-play-area" class="space-y-3">
+      <p id="rf-feedback" class="text-center text-xs font-bold h-4"></p>
+      <h4 id="rf-question" class="font-bold text-base text-slate-900 leading-relaxed min-h-[56px]">প্রশ্ন লোড হচ্ছে...</h4>
+      <div id="rf-options" class="space-y-2"></div>
+    </div>
+
+    <div id="rf-over-area" class="hidden text-center py-4 space-y-3">
+      <span class="text-4xl">🏁</span>
+      <h3 class="text-xl font-extrabold text-slate-900">সময় শেষ!</h3>
+      <p class="text-sm text-slate-600">আপনার মোট স্কোর: <strong id="rf-final-score" class="text-2xl text-emerald-700">0</strong></p>
+      <p class="text-xs text-amber-800 font-bold">🏆 সর্বোচ্চ রেকর্ড: <span id="rf-best-score">0</span></p>
+      <button type="button" onclick="startRapidFireDrill()" class="w-full py-3.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-2xl text-xs shadow">🔄 আবার খেলুন</button>
+    </div>
+  </div>
+</div>
 
 
 
