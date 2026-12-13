@@ -3487,7 +3487,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         isAdmin() || myPurchases.some(p => p.packageId === pkg.id && (p.status === 'approved' || p.status === 'pending'))
       );
 
+       if ($('merit-modal-badge')) {
+        $('merit-modal-badge').textContent = 'MY ACADEMY';
+        $('merit-modal-badge').className = 'text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full';
+      }
       $('merit-modal-title').textContent = '🎓 Your Enrolled Courses';
+
 
       if (!myCoursesList.length) {
         $('admin-merit-list').innerHTML = `
@@ -3541,10 +3546,11 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
 
     <div class="bg-white rounded-3xl max-w-xl mx-auto p-5 space-y-4 my-4 shadow-2xl">
       <div class="flex justify-between items-center border-b pb-3">
-        <div>
-          <span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">ADMIN ONLY</span>
+         <div>
+          <span id="merit-modal-badge" class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">ADMIN ONLY</span>
           <h3 id="merit-modal-title" class="font-bold text-base text-slate-900 mt-1">মেধাতালিকা</h3>
         </div>
+
         <button onclick="document.getElementById('admin-merit-modal').classList.add('hidden')" class="px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-bold">বন্ধ করুন ×</button>
       </div>
       <div id="admin-merit-list" class="space-y-2 max-h-[65vh] overflow-y-auto text-xs"></div>
