@@ -3992,7 +3992,7 @@ window.resetPomodoro = () => {
   if ($('pomo-display')) $('pomo-display').textContent = '25:00';
   if ($('pomo-start-btn')) $('pomo-start-btn').textContent = '▶ শুরু করুন';
 };
-let rfPool = [], rfTime = 60, rfScore = 0, rfInterval = null, rfCurrentQ = null;
+let rfPool = [], rfTime = 60, rfScore = 0, rfInterval = null, rfCurrentQ = null, rfUsedIndices = new Set();
 
 window.startRapidFireDrill = async () => {
   $('rapid-fire-modal').classList.remove('hidden');
@@ -4002,11 +4002,14 @@ window.startRapidFireDrill = async () => {
   $('rf-options').innerHTML = '';
 
   if (!rfPool.length) {
-    for (const ex of catalog.slice(0, 15)) {
+    for (const ex of catalog) {
       const qs = await getExamQuestions(ex);
-      rfPool.push(...qs);
+      if (Array.isArray(qs)) {
+        rfPool.push(...qs.filter(q => q && q.text && Array.isArray(q.options) && q.options.length >= 2));
+      }
     }
   }
+
   if (!rfPool.length) {
     $('rf-question').textContent = 'এখনো কোনো প্রশ্ন যুক্ত করা হয়নি।';
     return;
@@ -4014,6 +4017,7 @@ window.startRapidFireDrill = async () => {
 
   rfTime = 60;
   rfScore = 0;
+  rfUsedIndices.clear();
   $('rf-score').textContent = '0';
   $('rf-timer').textContent = '60';
   $('rf-feedback').textContent = '';
@@ -4029,14 +4033,26 @@ window.startRapidFireDrill = async () => {
 };
 
 function nextRapidFireQuestion() {
-  rfCurrentQ = rfPool[Math.floor(Math.random() * rfPool.length)];
+  if (!rfPool.length) return;
+  if (rfUsedIndices.size >= rfPool.length) rfUsedIndices.clear();
+
+  let randomIdx, attempts = 0;
+  do {
+    randomIdx = Math.floor(Math.random() * rfPool.length);
+    attempts++;
+  } while (rfUsedIndices.has(randomIdx) && attempts < 50);
+
+  rfUsedIndices.add(randomIdx);
+  rfCurrentQ = rfPool[randomIdx];
+
   $('rf-question').textContent = rfCurrentQ.text;
   const letters = ['ক', 'খ', 'গ', 'ঘ'];
   $('rf-options').innerHTML = (rfCurrentQ.options || []).map((opt, idx) => `
-    <button type="button" onclick="answerRapidFire(${idx})" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-slate-50 font-medium text-xs text-slate-800 transition">
-      <strong>${letters[idx]})</strong> ${escapeHTML(opt)}
+    <button type="button" onclick="answerRapidFire(${idx})" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-slate-50 active:bg-slate-100 font-medium text-xs text-slate-800 transition">
+      <strong>${letters[idx] || (idx + 1)})</strong> ${escapeHTML(opt)}
     </button>`).join('');
 }
+
 
 window.answerRapidFire = (idx) => {
   if (!rfCurrentQ || rfTime <= 0) return;
