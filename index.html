@@ -3480,6 +3480,50 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       $('info-popup-body').innerHTML = item.html;
       $('info-popup-modal').classList.remove('hidden');
     };
+        window.openEnrolledCoursesModal = () => {
+      if (!currentUser) { openAuth(); return; }
+
+      const myCoursesList = allPackages.filter(pkg =>
+        isAdmin() || myPurchases.some(p => p.packageId === pkg.id && (p.status === 'approved' || p.status === 'pending'))
+      );
+
+      $('merit-modal-title').textContent = '🎓 Your Enrolled Courses';
+
+      if (!myCoursesList.length) {
+        $('admin-merit-list').innerHTML = `
+          <div class="text-center py-6 space-y-3">
+            <p class="text-slate-500">আপনি এখনো কোনো প্রিমিয়াম কোর্সে এনরোল করেননি।</p>
+            <button type="button" onclick="$('admin-merit-modal').classList.add('hidden'); openAllCoursesModal();" class="px-4 py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs">কোর্সসমূহ দেখুন →</button>
+          </div>`;
+      } else {
+        $('admin-merit-list').innerHTML = myCoursesList.map((pkg, i) => {
+          const purchase = myPurchases.find(p => p.packageId === pkg.id);
+          const isApproved = isAdmin() || purchase?.status === 'approved';
+
+          if (isApproved) {
+            return `
+              <div class="flex justify-between items-center p-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 gap-2">
+                <div class="min-w-0">
+                  <strong class="block text-slate-900 text-sm truncate">${i + 1}. ${escapeHTML(pkg.title)}</strong>
+                  <span class="text-[11px] text-emerald-700 font-bold">✓ Enrolled · ${pkg.videos?.length || 0}টি ভিডিও · ${pkg.examCount || 0}টি পরীক্ষা</span>
+                </div>
+                <button type="button" onclick="clickSingleCourse('${pkg.id}')" class="px-3 py-2 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs whitespace-nowrap">প্রবেশ করুন →</button>
+              </div>`;
+          } else {
+            return `
+              <div class="flex justify-between items-center p-3.5 rounded-2xl border border-amber-200 bg-amber-50/60 gap-2">
+                <div class="min-w-0">
+                  <strong class="block text-slate-900 text-sm truncate">${i + 1}. ${escapeHTML(pkg.title)}</strong>
+                  <span class="text-[11px] text-amber-800 font-bold block mt-0.5">⏳ পেমেন্ট যাচাই চলছে (TrxID: ${escapeHTML(purchase?.trxId || '')})</span>
+                </div>
+                <span class="px-2.5 py-1.5 bg-amber-200/70 text-amber-900 font-bold rounded-xl text-[11px] whitespace-nowrap">Pending</span>
+              </div>`;
+          }
+        }).join('');
+      }
+      $('admin-merit-modal').classList.remove('hidden');
+    };
+
 
   </script>
 
@@ -3735,16 +3779,11 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center">×</button>
       </div>
 
-      <!-- ২. প্রধান মেনু আইটেমগুলো -->
+            <!-- ২. প্রধান মেনু আইটেমগুলো -->
       <div class="p-3 space-y-1 text-sm font-medium text-slate-800">
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('profile');" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-slate-100 text-left">
-          <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18M6 16v-4M10 16V8M14 16v-6M18 16V4"/></svg>
-          <span>Performance</span>
-        </button>
-
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openAllCoursesModal();" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-slate-100 text-left">
-          <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
-          <span>Packages / Courses</span>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openEnrolledCoursesModal();" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-slate-100 text-left">
+          <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span>Your Enrolled Courses</span>
         </button>
 
         <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openLiveResultsHub();" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-slate-100 text-left">
@@ -3762,7 +3801,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       </div>
     </div>
 
-    <!-- ৪. নিচের অংশ: Dark Mode সুইচ, Logout ও ভার্সন -->
+    <!-- ৪. নিচের অংশ: Dark Mode সুইচ, Logout ও ভার্সন (Download বাদ দেওয়া হয়েছে) -->
     <div class="p-4 border-t border-slate-200 space-y-3">
       <div class="flex items-center justify-between px-2 py-1">
         <div class="flex items-center gap-3 text-sm font-medium text-slate-800">
@@ -3782,7 +3821,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
 
       <div class="px-2 pt-1 text-[11px] text-slate-400 space-y-0.5">
         <p>© BankVerse. All rights reserved.</p>
-        <p>Version: 1.0.2 · <a href="https://github.com" download="BankVerse.apk" class="underline text-emerald-700 font-bold">Download APK</a></p>
+        <p>Version: 1.0.2</p>
       </div>
     </div>
 
