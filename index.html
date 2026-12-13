@@ -321,6 +321,16 @@
   </div>
   <span class="card-action" style="background:#d8edb8; color:#123e36;">কোর্স দেখুন →</span>
 </div>
+<div id="streak-card" class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 shadow-xs">
+  <div class="flex items-center gap-3">
+    <span class="text-2xl">🔥</span>
+    <div>
+      <h4 id="streak-title" class="font-bold text-sm text-amber-950">আজকের প্রস্তুতি শুরু করুন!</h4>
+      <p id="streak-sub" class="text-[11px] text-amber-800">প্রতিদিন অন্তত ১টি পরীক্ষা বা শিট পড়ুন</p>
+    </div>
+  </div>
+  <span id="streak-badge" class="px-3 py-1 bg-amber-500 text-white font-extrabold rounded-full text-xs">০ দিন</span>
+</div>
 
       <div class="overview">
         <div><strong id="stat-exams">0</strong><small>মোট পরীক্ষা</small></div>
@@ -378,6 +388,19 @@
 
 <div id="profile-avatar" class="profile-avatar"></div><h3 id="profile-name" class="text-xl font-bold"></h3><p id="profile-email" class="text-xs text-slate-500 mt-2 break-all"></p><span class="inline-block text-[10px] bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full mt-4">BankVerse শিক্ষার্থী</span></div>
       <div class="grid grid-cols-2 gap-3"><div class="bg-white border rounded-2xl p-5"><p class="eyebrow text-slate-400">EXAMS TAKEN</p><strong id="profile-total" class="block text-3xl mt-2">—</strong><p class="text-xs text-slate-500 mt-1">সম্পন্ন পরীক্ষা</p></div><div class="bg-white border rounded-2xl p-5"><p class="eyebrow text-slate-400">AVERAGE SCORE</p><strong id="profile-average" class="block text-3xl mt-2">—</strong><p class="text-xs text-slate-500 mt-1">গড় প্রাপ্ত নম্বর</p></div></div>
+            <div class="grid grid-cols-2 gap-3">
+        <button type="button" onclick="openSavedBank('bookmarks')" class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-left shadow-xs">
+          <span class="text-lg">⭐</span>
+          <h4 class="font-bold text-sm text-amber-950 mt-1">Saved Questions</h4>
+          <p id="bookmark-count-lbl" class="text-[11px] text-amber-800">সেভ করা প্রশ্ন দেখুন</p>
+        </button>
+        <button type="button" onclick="openSavedBank('mistakes')" class="bg-red-50 border border-red-200 rounded-2xl p-4 text-left shadow-xs">
+          <span class="text-lg">🎯</span>
+          <h4 class="font-bold text-sm text-red-950 mt-1">Mistake Bank</h4>
+          <p id="mistake-count-lbl" class="text-[11px] text-red-800">ভুল প্রশ্নগুলো রিভিশন দিন</p>
+        </button>
+      </div>
+
       <div id="verify-admin" class="hidden notice"><p>অ্যাডমিন পরিচয় নিশ্চিত করতে ইমেইল যাচাই করুন।</p><button onclick="verifyAdminEmail()" class="card-action">যাচাই লিংক</button><button onclick="refreshIdentity()" class="card-action">যাচাই করেছি</button></div><div class="section-heading"><h3>পরীক্ষার ইতিহাস</h3><button onclick="loadProfile()" class="text-xs text-emerald-700 px-2 py-2">রিফ্রেশ</button></div>
       <p class="text-xs text-slate-400 leading-relaxed">লাইভ পরীক্ষার নম্বর ফল প্রকাশের পর গড়ের সঙ্গে যুক্ত হবে। অসমাপ্ত পরীক্ষায় মূল সময়সীমার মধ্যে আবার প্রবেশ করতে পারবেন।</p>
       <div id="profile-history" class="space-y-3" aria-live="polite"></div>
@@ -452,6 +475,18 @@
         <button id="notice-save" type="submit" class="w-full py-3 bg-emerald-700 text-white font-bold rounded-xl text-sm">নোটিশ আপডেট করুন</button>
         <p id="notice-status" class="text-xs text-slate-500" role="status"></p>
       </form>
+            <!-- শিক্ষার্থীদের প্রশ্ন রিপোর্ট বক্স -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-red-200 space-y-3">
+        <div class="flex justify-between items-center border-b pb-2">
+          <h3 class="font-bold text-red-800 text-sm">🚩 প্রশ্নের ভুল রিপোর্টসমূহ</h3>
+          <button type="button" onclick="loadAdminReports()" class="text-xs font-bold text-red-700 bg-red-50 px-2.5 py-1 rounded-lg">রিফ্রেশ</button>
+        </div>
+        <div id="admin-reports-list" class="space-y-2 max-h-60 overflow-y-auto text-xs">
+          <p class="text-slate-400">রিফ্রেশ বাটনে চাপুন...</p>
+        </div>
+      </div>
+
+
       <!-- পেমেন্ট রিকোয়েস্ট অ্যাপ্রুভাল -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-amber-200 space-y-3">
         <div class="flex justify-between items-center border-b pb-2">
@@ -528,7 +563,10 @@
           </div>
 
           <div id="sheet-content" contenteditable="true" data-placeholder="ChatGPT বা Gemini থেকে সরাসরি কপি করে এখানে পেস্ট করুন অথবা নিজের মতো সাজিয়ে লিখুন..." class="rich-editor min-h-[190px] max-h-[380px] overflow-y-auto p-3.5 text-sm leading-relaxed focus:outline-none"></div>
-        </div>
+        </div>        <select id="sheet-quiz-exam" class="w-full p-2.5 border border-emerald-300 rounded-xl text-xs font-bold bg-emerald-50/40 text-emerald-950">
+          <option value="">📝 এই শিটের সাথে মিনি কুইজ যুক্ত করুন (ঐচ্ছিক)</option>
+        </select>
+
         <button onclick="addNewSheet()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow">শিট পাবলিশ করুন</button>
       </div>
 
@@ -1499,11 +1537,21 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       const readMins = Math.max(1, Math.ceil(wordCount / 180));
       if ($('reader-meta-info')) $('reader-meta-info').textContent = `⏱️ আনুমানিক পড়ার সময়: ${readMins} মিনিট (${wordCount} শব্দ)`;
 
-      setReaderTheme('light');
+      setReaderTheme('light');      const quizBtn = $('btn-sheet-mini-quiz');
+      if (quizBtn) {
+        if (sheet.quizExamId) {
+          quizBtn.classList.remove('hidden');
+          quizBtn.onclick = () => { $('sheet-reader-modal').classList.add('hidden'); startExam(sheet.quizExamId, true); };
+        } else {
+          quizBtn.classList.add('hidden');
+        }
+      }
+
       updateMarkReadBtnUI();
       const modal = $('sheet-reader-modal');
-      modal.scrollTop = 0;
+            modal.scrollTop = 0;
       if ($('reader-progress-bar')) $('reader-progress-bar').style.width = '0%';
+      updateStudyStreak(true);
       modal.classList.remove('hidden');
     };
 
@@ -1632,7 +1680,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       const category = $('sheet-category').value;
       if (!title || (!url && !content)) { $('admin-status').textContent = 'শিটের নাম এবং নিচে লেখা (অথবা PDF লিংক) দিন।'; return; }
       try {
-        await addDoc(collection(db, 'sheets'), { title, category, url, content, createdAt: new Date().toISOString() });
+                const quizExamId = $('sheet-quiz-exam')?.value || '';
+        await addDoc(collection(db, 'sheets'), { title, category, url, content, quizExamId, createdAt: new Date().toISOString() });
+
         $('sheet-title').value = ''; $('sheet-url').value = ''; if (editorEl) editorEl.innerHTML = '';
         $('admin-status').textContent = 'লেকচার শিট সফলভাবে পাবলিশ হয়েছে!';
         await loadLegacySheets();
@@ -2047,7 +2097,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
         const ref=await addDoc(collection(db,'attempts'),attemptData);
         if(owner!==currentUser)return;
-        $('exam-room').classList.add('hidden');renderResult({id:ref.id,...attemptData},sitting);currentExam=null;
+           saveMistakeQuestions(solutions);
+        $('exam-room').classList.add('hidden');updateStudyStreak(true);renderResult({id:ref.id,...attemptData},sitting);currentExam=null;
+
       }catch(e){if(owner===currentUser){submitting=false;alert('সাবমিট হয়নি: '+e.message);}}
     };
          window.switchResultTab = (tab) => {
@@ -2259,13 +2311,21 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
                 ${statusTag}
                 <p class="font-bold text-sm text-[#193c35] leading-relaxed">${toBn(i + 1)}) ${escapeHTML(q.text)}</p>
               </div>
-              <input type="checkbox" onchange="this.closest('.ans-card').classList.toggle('opacity-75', this.checked); updateReadBadge();" title="Mark as read" class="q-read-chk w-4 h-4 mt-1 accent-[#167460] cursor-pointer flex-shrink-0">
+                       <div class="flex items-center gap-2 flex-shrink-0">
+                <button type="button" onclick="toggleQuestionBookmark(${i}, this)" class="px-2 py-1 rounded-lg border text-xs font-bold ${isQuestionBookmarked(q.text) ? 'bg-amber-100 border-amber-400 text-amber-700' : 'bg-slate-50 border-slate-200 text-slate-500'}">${isQuestionBookmarked(q.text) ? '★ Saved' : '☆ Save'}</button>
+                <input type="checkbox" onchange="this.closest('.ans-card').classList.toggle('opacity-75', this.checked); updateReadBadge();" title="Mark as read" class="q-read-chk w-4 h-4 accent-[#167460] cursor-pointer">
+              </div>
             </div>
+
                 <div class="space-y-1.5">${optionsHtml}</div>
-            <div class="p-2.5 rounded-xl bg-[#f5f7f3] border border-[#e5ebe3] text-xs text-slate-600 leading-relaxed">
+                        <div class="p-2.5 rounded-xl bg-[#f5f7f3] border border-[#e5ebe3] text-xs text-slate-600 leading-relaxed">
               <strong>ব্যাখ্যা:</strong> ${escapeHTML(q.explanation || 'ব্যাখ্যা যুক্ত করা হয়নি।')}
             </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="reportWrongQuestion(${i}, this)" class="text-[11px] font-bold text-red-600 hover:underline">🚩 প্রশ্নে ভুল থাকলে রিপোর্ট করুন</button>
+            </div>
           </div>`;
+
       }).join('');
     }
 
@@ -2806,7 +2866,132 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     };
 
     loadCatalog();loadNotice();loadLegacySheets();
-    setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
+ 
+function updateStudyStreak(markToday = false) {
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  let data = JSON.parse(localStorage.getItem('bv_streak') || '{"count":0,"lastDate":""}');
+  if (markToday && data.lastDate !== today) {
+    data.count = (data.lastDate === yesterday) ? data.count + 1 : 1;
+    data.lastDate = today;
+    localStorage.setItem('bv_streak', JSON.stringify(data));
+  } else if (data.lastDate && data.lastDate !== today && data.lastDate !== yesterday) {
+    data.count = 0;
+  }
+  const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+  if ($('streak-badge')) $('streak-badge').textContent = bn(data.count) + ' দিন';
+  if ($('streak-title')) $('streak-title').textContent = data.count > 0 ? `টানা ${bn(data.count)} দিন প্রস্তুতি চলছে!` : 'আজকের প্রস্তুতি শুরু করুন!';
+}
+updateStudyStreak(false);
+function isQuestionBookmarked(qText) {
+  const list = JSON.parse(localStorage.getItem('bv_bookmarks') || '[]');
+  return list.some(x => x.text === qText);
+}
+
+window.toggleQuestionBookmark = (idx, btn) => {
+  const q = currentAnsSolutions[idx];
+  if (!q) return;
+  let list = JSON.parse(localStorage.getItem('bv_bookmarks') || '[]');
+  const exists = list.findIndex(x => x.text === q.text);
+  if (exists !== -1) {
+    list.splice(exists, 1);
+    btn.textContent = '☆ Save';
+    btn.className = 'px-2 py-1 rounded-lg border text-xs font-bold bg-slate-50 border-slate-200 text-slate-500';
+  } else {
+    list.unshift({ text: q.text, options: q.options, answer: q.answer, explanation: q.explanation || '', ref: q.ref || '' });
+    btn.textContent = '★ Saved';
+    btn.className = 'px-2 py-1 rounded-lg border text-xs font-bold bg-amber-100 border-amber-400 text-amber-700';
+  }
+  localStorage.setItem('bv_bookmarks', JSON.stringify(list.slice(0, 200)));
+};
+
+function saveMistakeQuestions(solutions) {
+  let mistakes = JSON.parse(localStorage.getItem('bv_mistakes') || '[]');
+  (solutions || []).forEach(q => {
+    if (q.chosen !== null && q.chosen !== undefined && q.chosen !== q.answer) {
+      if (!mistakes.some(m => m.text === q.text)) {
+        mistakes.unshift({ text: q.text, options: q.options, answer: q.answer, explanation: q.explanation || '', ref: q.ref || '' });
+      }
+    }
+  });
+  localStorage.setItem('bv_mistakes', JSON.stringify(mistakes.slice(0, 200)));
+}
+
+window.openSavedBank = (type) => {
+  const isBm = type === 'bookmarks';
+  const items = JSON.parse(localStorage.getItem(isBm ? 'bv_bookmarks' : 'bv_mistakes') || '[]');
+  if (!items.length) {
+    alert(isBm ? 'আপনি এখনো কোনো প্রশ্ন Save (★) করেননি।' : 'দারুণ! আপনার কোনো ভুল প্রশ্ন জমা নেই।');
+    return;
+  }
+  openJobSolution({
+    category: isBm ? 'SAVED BOOKMARKS' : 'MISTAKE REVISION BANK',
+    title: isBm ? `সেভ করা গুরুত্বপূর্ণ প্রশ্ন (${items.length}টি)` : `ভুল করা প্রশ্নগুলোর রিভিশন (${items.length}টি)`,
+    questions: items
+  });
+};
+window.reportWrongQuestion = async (idx, btn) => {
+  if (!currentUser) { openAuth(); return; }
+  const q = currentAnsSolutions[idx];
+  if (!q) return;
+  const note = prompt('প্রশ্ন বা উত্তরে কী ভুল আছে তা সংক্ষেপে লিখুন:');
+  if (!note || !note.trim()) return;
+  btn.disabled = true;
+  btn.textContent = 'পাঠানো হচ্ছে...';
+  try {
+    await addDoc(collection(db, 'reports'), {
+      uid: currentUser.uid,
+      userName: currentUser.displayName || currentUser.email.split('@')[0],
+      questionText: q.text,
+      correctOption: q.options?.[q.answer] || '',
+      note: note.trim(),
+      createdAt: new Date().toISOString()
+    });
+    btn.textContent = '✓ রিপোর্ট পাঠানো হয়েছে';
+    btn.className = 'text-[11px] font-bold text-emerald-700';
+  } catch (e) {
+    alert('রিপোর্ট যায়নি: ' + e.message);
+    btn.disabled = false;
+    btn.textContent = '🚩 প্রশ্নে ভুল থাকলে রিপোর্ট করুন';
+  }
+};
+
+window.loadAdminReports = async () => {
+  if (!isAdmin()) return;
+  const box = $('admin-reports-list');
+  if (!box) return;
+  box.innerHTML = '<p class="text-slate-400">লোড হচ্ছে...</p>';
+  try {
+    const snap = await getDocs(query(collection(db, 'reports'), orderBy('createdAt', 'desc')));
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!rows.length) {
+      box.innerHTML = '<p class="text-slate-400">কোনো ভুল রিপোর্ট নেই।</p>';
+      return;
+    }
+    box.innerHTML = rows.map(r => `
+      <div class="p-3 rounded-xl border border-red-100 bg-red-50/50 space-y-1">
+        <div class="flex justify-between items-start gap-2">
+          <strong class="text-slate-900">${escapeHTML(r.questionText)}</strong>
+          <button type="button" onclick="deleteReport('${r.id}')" class="px-2 py-1 bg-white border rounded-lg text-[10px] font-bold text-red-700 flex-shrink-0">সমাধান হয়েছে ✓</button>
+        </div>
+        <p class="text-[11px] text-emerald-800">সেট করা উত্তর: ${escapeHTML(r.correctOption)}</p>
+        <p class="text-[11px] font-bold text-red-700">শিক্ষার্থীর অভিযোগ (${escapeHTML(r.userName)}): ${escapeHTML(r.note)}</p>
+      </div>`).join('');
+  } catch (e) {
+    box.innerHTML = '<p class="text-red-600">' + e.message + '</p>';
+  }
+};
+
+window.deleteReport = async (id) => {
+  if (!isAdmin()) return;
+  await deleteDoc(doc(db, 'reports', id));
+  loadAdminReports();
+};
+const origLoadCatalog = loadCatalog;
+loadCatalog = async () => { await origLoadCatalog(); if ($('sheet-quiz-exam')) $('sheet-quiz-exam').innerHTML = '<option value="">📝 এই শিটের সাথে মিনি কুইজ যুক্ত করুন (ঐচ্ছিক)</option>' + catalog.map(e => `<option value="${e.id}">${escapeHTML(e.title)} (${e.total} প্রশ্ন)</option>`).join(''); };
+loadCatalog();
+
+   setInterval(()=>{renderCatalog();if(!$('view-profile').classList.contains('hidden')&&currentUser)loadProfile();},60000);
 
                        // === সম্পূর্ণ ইউনিফাইড Back Button ও Previous Page হ্যান্ডলার ===
     let navStack = [{ tab: 'exams' }];
@@ -3890,6 +4075,10 @@ else {
       <div class="pointer-events-none select-none fixed inset-0 flex items-center justify-center opacity-[0.045] -rotate-12 text-5xl font-extrabold text-[#123e36]">BankVerse</div>
       <div id="reader-body" class="rich-content text-[#193c35] leading-8 relative z-10"></div>
     </div>
+        <button type="button" id="btn-sheet-mini-quiz" class="hidden no-print w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2">
+          <span>📝</span>
+          <span>এই শিটের ওপর মিনি কুইজ দিন →</span>
+        </button>
 
         <button type="button" onclick="downloadNoteAsPDF()" class="no-print w-full py-3.5 rounded-2xl bg-[#123e36] hover:bg-[#194d43] text-[#d8edb8] font-bold text-sm shadow-lg flex items-center justify-center gap-2">
       <span>📥</span>
