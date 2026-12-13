@@ -3494,13 +3494,14 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       $('merit-modal-title').textContent = '🎓 Your Enrolled Courses';
 
 
-      if (!myCoursesList.length) {
+            if (!myCoursesList.length) {
         $('admin-merit-list').innerHTML = `
           <div class="text-center py-6 space-y-3">
             <p class="text-slate-500">আপনি এখনো কোনো প্রিমিয়াম কোর্সে এনরোল করেননি।</p>
-            <button type="button" onclick="$('admin-merit-modal').classList.add('hidden'); openAllCoursesModal();" class="px-4 py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs">কোর্সসমূহ দেখুন →</button>
+            <button type="button" onclick="document.getElementById('admin-merit-modal').classList.add('hidden'); openAllCoursesModal();" class="px-4 py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs">কোর্সসমূহ দেখুন →</button>
           </div>`;
-      } else {
+      }
+else {
         $('admin-merit-list').innerHTML = myCoursesList.map((pkg, i) => {
           const purchase = myPurchases.find(p => p.packageId === pkg.id);
           const isApproved = isAdmin() || purchase?.status === 'approved';
