@@ -208,7 +208,8 @@
 
 
   </style>
-<link rel="manifest" href="https://github.io">
+<link rel="manifest" href="manifest.json">
+
 
 <meta name="theme-color" content="#0f172a">
 
@@ -341,6 +342,15 @@
         </div>
         <span class="card-action" style="background:#d8edb8; color:#123e36;">প্র্যাকটিস →</span>
       </div>
+      <!-- Written & Translation Corner বাটন -->
+      <div onclick="openWrittenCornerModal()" class="content-card cursor-pointer justify-between" style="background:#123e36; color:#fff; border:0;">
+        <div class="card-copy">
+          <p class="card-kicker" style="color:#d8edb8;">FOCUS WRITING & TRANSLATION</p>
+          <h4 class="font-bold text-base mt-0.5 text-white">✍️ Written & Translation Corner</h4>
+          <p class="text-xs text-emerald-100/80 mt-0.5">সাম্প্রতিক রিটেন টপিক, অনুবাদ অনুশীলন ও নমুনা উত্তর দেখুন</p>
+        </div>
+        <span class="card-action" style="background:#d8edb8; color:#123e36;">অনুশীলন →</span>
+      </div>
 
 
 
@@ -370,6 +380,35 @@
         <div><strong id="stat-sheets">0</strong><small>লেকচার শিট</small></div>
         <div><strong>৭</strong><small>বিষয়ে অনুশীলন</small></div>
       </div>
+            <!-- আসন্ন পরীক্ষার কাউন্টডাউন ও জব সার্কুলার কার্ড -->
+      <div id="exam-countdown-card" class="hidden bg-white border border-indigo-200 rounded-2xl p-4 shadow-xs space-y-2.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-full">⏳ UPCOMING EXAM COUNTDOWN</span>
+            <h4 id="cd-exam-title" class="font-bold text-sm text-slate-900 mt-1">পরীক্ষার নাম</h4>
+            <p id="cd-exam-date-lbl" class="text-[11px] text-slate-500">তারিখ</p>
+          </div>
+          <div class="text-center bg-[#123e36] text-[#d8edb8] px-3.5 py-2 rounded-2xl shadow-sm">
+            <strong id="cd-days-left" class="block text-xl font-extrabold leading-none">0</strong>
+            <small class="text-[10px] font-bold">দিন বাকি</small>
+          </div>
+        </div>
+        <button type="button" onclick="openJobCircularsModal()" class="w-full py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 font-bold rounded-xl text-xs">
+          📢 সকল চলমান জব সার্কুলার ও পরীক্ষার তারিখ দেখুন →
+        </button>
+      </div>
+
+      <!-- Daily Banking Term & Current Affairs বক্স -->
+      <div id="daily-digest-card" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900">💡Current Affairs </span>
+          <span id="digest-date-lbl" class="text-[10px] text-emerald-700 font-bold"></span>
+        </div>
+        <h4 id="digest-term-title" class="font-bold text-sm text-[#123e36]"></h4>
+        <p id="digest-term-desc" class="text-xs text-slate-700 leading-relaxed whitespace-pre-line"></p>
+      </div>
+
+
         <div class="section-heading">
         <div>
           <h3>Daily Live Exam (12 AM – 12 AM)</h3>
@@ -532,6 +571,47 @@
         <textarea id="fc-bulk-input" rows="4" placeholder="প্রতি লাইনে ১টি করে কার্ড লিখুন (সামনে | পেছনে)&#10;যেমন:&#10;Ameliorate | উন্নত করা (To make better)&#10;বাংলাদেশ ব্যাংকের প্রথম গভর্নর কে? | এ. এন. এম. হামিদুল্লাহ" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
         <button type="button" onclick="addBulkFlashcards()" class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-xs shadow">ফ্ল্যাশকার্ড পাবলিশ করুন</button>
       </div>
+      <!-- নতুন Written & Translation টপিক যোগ করার বক্স -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-teal-200 space-y-3">
+        <h3 class="font-bold text-teal-900 border-b pb-2 text-sm">✍️ নতুন Written / Translation টপিক দিন</h3>
+        <select id="wr-category" class="w-full p-2.5 border rounded-xl text-xs font-bold bg-white">
+          <option value="Focus Writing">Focus Writing (English / Bangla)</option>
+          <option value="Bangla to English">Translation (Bangla ➔ English)</option>
+          <option value="English to Bangla">Translation (English ➔ Bangla)</option>
+          <option value="Precis & Passage">Precis & Comprehension</option>
+        </select>
+        <input type="text" id="wr-title" placeholder="টপিকের শিরোনাম (যেমন: Inflation & Bangladesh Economy)" class="w-full p-2.5 border rounded-xl text-xs">
+        <textarea id="wr-prompt" rows="3" placeholder="প্রশ্ন বা অনুবাদের প্যাসেজটি এখানে লিখুন..." class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+        <textarea id="wr-sample" rows="4" placeholder="নমুনা উত্তর (Sample Answer) লিখুন..." class="w-full p-2.5 border rounded-xl text-xs bg-emerald-50/30"></textarea>
+        <input type="text" id="wr-vocab" placeholder="গুরুত্বপূর্ণ শব্দার্থ (যেমন: Remittance = প্রবাসী আয়, Inflation = মুদ্রাস্ফীতি)" class="w-full p-2.5 border rounded-xl text-xs">
+        <button type="button" onclick="publishWrittenTopic()" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-xs shadow">রিটেন টপিক পাবলিশ করুন</button>
+      </div>
+      <!-- অ্যাডমিন: Exam Countdown ও Daily Banking Digest আপডেট -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-indigo-200 space-y-3">
+        <h3 class="font-bold text-indigo-950 border-b pb-2 text-sm">⏳ Exam Countdown & Daily Banking Term</h3>
+        <div class="space-y-2">
+          <label class="block text-[11px] font-bold text-slate-600">আসন্ন বড় পরীক্ষার নাম ও তারিখ (হোমপেজ কাউন্টডাউনের জন্য):</label>
+          <input type="text" id="admin-cd-title" placeholder="যেমন: Combined Senior Officer (SO) Exam" class="w-full p-2.5 border rounded-xl text-xs">
+          <input type="date" id="admin-cd-date" class="w-full p-2.5 border rounded-xl text-xs">
+        </div>
+        <div class="space-y-2 pt-2 border-t">
+          <label class="block text-[11px] font-bold text-slate-600">আজকের ব্যাংকিং টার্ম / কারেন্ট অ্যাফেয়ার্স:</label>
+          <input type="text" id="admin-digest-title" placeholder="যেমন: Repo Rate (রিপো রেট) কী?" class="w-full p-2.5 border rounded-xl text-xs">
+          <textarea id="admin-digest-desc" rows="3" placeholder="সহজ ভাষায় ব্যাখ্যা ও আজকের গুরুত্বপূর্ণ ২-৩টি সাম্প্রতিক তথ্য লিখুন..." class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+        </div>
+        <button type="button" onclick="saveCountdownAndDigest()" class="w-full py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl text-xs shadow">কাউন্টডাউন ও ডেইলি ডাইজেস্ট সেভ করুন</button>
+      </div>
+
+      <!-- অ্যাডমিন: নতুন জব সার্কুলার যোগ করা -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-200 space-y-3">
+        <h3 class="font-bold text-sky-950 border-b pb-2 text-sm">📢 নতুন Job Circular / Exam Date যোগ করুন</h3>
+        <input type="text" id="jc-title" placeholder="পদের নাম ও প্রতিষ্ঠান (যেমন: Bangladesh Bank AD - 200 Posts)" class="w-full p-2.5 border rounded-xl text-xs">
+        <input type="text" id="jc-deadline" placeholder="আবেদনের শেষ তারিখ / পরীক্ষার তারিখ (যেমন: ১৫ জানুয়ারি ২০২৭)" class="w-full p-2.5 border rounded-xl text-xs">
+        <textarea id="jc-details" rows="2" placeholder="যোগ্যতা, আবেদন ফি বা সংক্ষিপ্ত তথ্য..." class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+        <input type="url" id="jc-link" placeholder="আবেদন বা সার্কুলার লিংক (ঐচ্ছিক)" class="w-full p-2.5 border rounded-xl text-xs">
+        <button type="button" onclick="publishJobCircular()" class="w-full py-2.5 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-xl text-xs shadow">সার্কুলার পাবলিশ করুন</button>
+      </div>
+
 
             <!-- শিক্ষার্থীদের প্রশ্ন রিপোর্ট বক্স -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-red-200 space-y-3">
@@ -837,12 +917,23 @@
                   <th class="p-3 text-center">মার্ক</th>
                 </tr>
               </thead>
-              <tbody id="ms-table-body" class="divide-y divide-slate-200 text-slate-800"></tbody>
+                     <tbody id="ms-table-body" class="divide-y divide-slate-200 text-slate-800"></tbody>
               <tfoot id="ms-table-foot" class="bg-slate-50 border-t-2 border-slate-300 font-extrabold text-slate-900"></tfoot>
             </table>
           </div>
         </div>
+
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sm text-[#123e36]">🏆 মেধাতালিকা (Top Performers)</h4>
+            <span class="text-[11px] text-slate-500">সর্বোচ্চ স্কোর অনুযায়ী</span>
+          </div>
+          <div id="public-leaderboard-list" class="space-y-1.5 max-h-60 overflow-y-auto text-xs bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
+            <p class="text-center text-slate-400 py-3">মেধাতালিকা লোড হচ্ছে...</p>
+          </div>
+        </div>
       </div>
+
 
       <!-- ট্যাব ২: ছবির মতো আলাদা Answer Sheet -->
       <div id="answer-sheet-wrapper" class="hidden space-y-3">
@@ -2245,15 +2336,43 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('result-modal').classList.remove('hidden');
     }
 
-    async function loadStudentRank(examId) {
+        async function loadStudentRank(examId) {
+      const lbBox = $('public-leaderboard-list');
+      if (lbBox) lbBox.innerHTML = '<p class="text-center text-slate-400 py-3">মেধাতালিকা লোড হচ্ছে...</p>';
       try {
         const snap = await getDocs(query(collection(db, 'attempts'), where('examId', '==', examId)));
-        const rows = snap.docs.map(d => d.data()).sort((a, b) => Number(b.score) - Number(a.score) || new Date(a.createdAt) - new Date(b.createdAt));
+        const rows = snap.docs
+          .map(d => d.data())
+          .sort((a, b) => Number(b.score) - Number(a.score) || new Date(a.createdAt) - new Date(b.createdAt));
+
         const myIdx = rows.findIndex(r => r.uid === currentUser?.uid);
         if ($('ms-total-users')) $('ms-total-users').textContent = rows.length;
-        if ($('ms-my-rank')) $('ms-my-rank').textContent = myIdx !== -1 ? `${myIdx + 1}` : 'n/a';
-      } catch {}
+        if ($('ms-my-rank')) $('ms-my-rank').textContent = myIdx !== -1 ? `#${myIdx + 1}` : 'n/a';
+
+        if (!lbBox) return;
+        if (!rows.length) {
+          lbBox.innerHTML = '<p class="text-center text-slate-400 py-3">এখনো কোনো ফলাফল জমা হয়নি।</p>';
+          return;
+        }
+
+        const medals = ['🥇', '🥈', '🥉'];
+        lbBox.innerHTML = rows.slice(0, 50).map((r, i) => {
+          const isMe = r.uid === currentUser?.uid;
+          const rankIcon = medals[i] || `#${i + 1}`;
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl border ${isMe ? 'bg-emerald-100/80 border-emerald-400 font-bold' : 'bg-white border-slate-200'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-6 text-center font-extrabold text-slate-700">${rankIcon}</span>
+                <span class="truncate text-slate-900">${escapeHTML(r.userName || 'শিক্ষার্থী')} ${isMe ? '(আপনি)' : ''}</span>
+              </div>
+              <strong class="text-emerald-800 whitespace-nowrap ml-2">${r.score} / ${r.total}</strong>
+            </div>`;
+        }).join('');
+      } catch (e) {
+        if (lbBox) lbBox.innerHTML = '<p class="text-center text-red-500 py-2">লোড করা যায়নি</p>';
+      }
     }
+
 
     let currentAnsSolutions = [];
     let currentAnsSubject = 'ALL';
@@ -2741,7 +2860,9 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       const vidId = match ? match[1] : '';
       if (!vidId) { window.open(rawUrl, '_blank'); return; }
       $('player-video-title').textContent = title;
-            $('player-iframe').src = `https://youtube.com{vidId}?rel=0&modestbranding=1`;
+            $('player-iframe').src = 'https://www.' + 'https://youtube.com' + vidId + '?rel=0&modestbranding=1';
+
+
 
  history.pushState({ modal: 'videoplayer' }, '');
       $('in-app-video-modal').classList.remove('hidden');
@@ -3148,10 +3269,14 @@ loadCatalog();
       }
 
                   // ২. যেকোনো খোলা পপ-আপ বা মডাল থাকলে আগে সেটি বন্ধ করবে
-      const modals = [
+            const modals = [
+            'job-circulars-modal',
+        'written-corner-modal',
         'info-popup-modal',
         'in-app-video-modal',
         'edit-sheet-modal',
+
+
         'sheet-reader-modal',
         'side-menu',
         'edit-exam-modal',
@@ -4158,6 +4283,221 @@ window.openSpacedRevision = () => {
   });
 };
 checkSpacedRepetitionDue();
+    // === Written & Translation Corner লজিক ===
+    let allWrittenTopics = [];
+    let activeWrittenCat = 'All';
+
+    window.publishWrittenTopic = async () => {
+      if (!isAdmin()) return;
+      const category = $('wr-category').value;
+      const title = $('wr-title').value.trim();
+      const promptText = $('wr-prompt').value.trim();
+      const sample = $('wr-sample').value.trim();
+      const vocab = $('wr-vocab').value.trim();
+
+      if (!title || !promptText || !sample) {
+        alert('শিরোনাম, প্রশ্ন/প্যাসেজ এবং নমুনা উত্তর লিখুন।');
+        return;
+      }
+      try {
+        await addDoc(collection(db, 'written_topics'), {
+          category,
+          title,
+          prompt: promptText,
+          sample,
+          vocab,
+          createdAt: new Date().toISOString()
+        });
+        $('wr-title').value = '';
+        $('wr-prompt').value = '';
+        $('wr-sample').value = '';
+        $('wr-vocab').value = '';
+        alert('রিটেন ও অনুবাদ টপিক সফলভাবে পাবলিশ হয়েছে!');
+      } catch (e) {
+        alert('এরর: ' + e.message);
+      }
+    };
+
+    window.openWrittenCornerModal = async () => {
+      history.pushState({ modal: 'writtencorner' }, '');
+      $('written-corner-modal').classList.remove('hidden');
+      const box = $('written-topics-list');
+      box.innerHTML = '<p class="text-center text-sm text-slate-400 py-8">টপিক লোড হচ্ছে...</p>';
+      try {
+        const snap = await getDocs(query(collection(db, 'written_topics'), orderBy('createdAt', 'desc')));
+        allWrittenTopics = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        filterWrittenTopics(activeWrittenCat);
+      } catch (e) {
+        box.innerHTML = `<div class="empty-state">লোড হয়নি: ${escapeHTML(e.message)}</div>`;
+      }
+    };
+
+    window.filterWrittenTopics = (cat) => {
+      activeWrittenCat = cat;
+      document.querySelectorAll('.wr-filter-btn').forEach(b => {
+        const isMatch = (cat === 'All' && b.textContent.includes('সবগুলো')) ||
+                        (cat === 'Focus Writing' && b.textContent.includes('Focus')) ||
+                        (cat === 'Bangla to English' && b.textContent.includes('Bn')) ||
+                        (cat === 'English to Bangla' && b.textContent.includes('En ➔'));
+        b.className = isMatch
+          ? 'wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap'
+          : 'wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap';
+      });
+
+      const list = cat === 'All' ? allWrittenTopics : allWrittenTopics.filter(x => x.category === cat);
+      const box = $('written-topics-list');
+      if (!list.length) {
+        box.innerHTML = '<div class="empty-state">এই বিভাগে এখনো কোনো টপিক যুক্ত করা হয়নি।</div>';
+        return;
+      }
+
+      box.innerHTML = list.map((item, idx) => `
+        <article class="bg-white p-5 rounded-3xl border border-[#e0e7dd] shadow-sm space-y-3">
+          <div class="flex justify-between items-start gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full">${escapeHTML(item.category)}</span>
+              <h3 class="font-bold text-base text-[#193c35] mt-1.5">${escapeHTML(item.title)}</h3>
+            </div>
+            ${isAdmin() ? `<button type="button" onclick="deleteWrittenTopic('${item.id}')" class="px-2.5 py-1 bg-red-50 text-red-600 rounded-lg text-[11px] font-bold">ডিলিট</button>` : ''}
+          </div>
+
+          <div class="p-3.5 bg-[#f5f7f3] rounded-2xl border border-[#e5ebe3] text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+            <strong class="block text-[#123e36] mb-1">📌 প্রশ্ন / অনুবাদের অংশ:</strong>
+            ${escapeHTML(item.prompt)}
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between items-center">
+              <label class="text-xs font-bold text-slate-700">✍️ নিজের উত্তর লিখে প্র্যাকটিস করুন:</label>
+              <span id="wr-wc-${idx}" class="text-[11px] font-bold text-emerald-700">০ শব্দ</span>
+            </div>
+            <textarea rows="4" oninput="const w=this.value.trim().split(/\\s+/).filter(Boolean).length; document.getElementById('wr-wc-${idx}').textContent=w+' শব্দ';" placeholder="এখানে আপনার নিজের লেখা বা অনুবাদটি লিখুন..." class="w-full p-3 border border-slate-200 rounded-2xl text-xs leading-relaxed focus:border-[#167460] focus:outline-none"></textarea>
+          </div>
+
+          <button type="button" onclick="document.getElementById('wr-ans-${idx}').classList.toggle('hidden')" class="w-full py-2.5 bg-[#edf4e9] hover:bg-[#d8edb8] text-[#123e36] font-bold rounded-xl text-xs transition">
+            👁️ নমুনা উত্তর (Sample Answer) ও ভোকেবুলারি দেখুন / লুকান
+          </button>
+
+          <div id="wr-ans-${idx}" class="hidden space-y-2.5 pt-1">
+            ${item.vocab ? `
+              <div class="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-950">
+                <strong class="block mb-1">💡 গুরুত্বপূর্ণ শব্দার্থ (Key Vocabulary):</strong>
+                ${escapeHTML(item.vocab)}
+              </div>` : ''}
+            <div class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+              <strong class="block text-emerald-900 mb-1">✅ আদর্শ নমুনা উত্তর (Sample Answer):</strong>
+              ${escapeHTML(item.sample)}
+            </div>
+          </div>
+        </article>
+      `).join('');
+    };
+
+    window.deleteWrittenTopic = async (id) => {
+      if (!isAdmin() || !confirm('এই রিটেন টপিকটি ডিলিট করতে চান?')) return;
+      try {
+        await deleteDoc(doc(db, 'written_topics', id));
+        openWrittenCornerModal();
+      } catch (e) {
+        alert('ডিলিট হয়নি: ' + e.message);
+      }
+    };
+    // === Exam Countdown, Daily Digest & Job Circulars লজিক ===
+    async function loadCountdownAndDigest() {
+      try {
+        const snap = await getDoc(doc(db, 'settings', 'daily_hub'));
+        if (!snap.exists()) return;
+        const d = snap.data();
+
+        if ($('admin-cd-title')) $('admin-cd-title').value = d.cdTitle || '';
+        if ($('admin-cd-date')) $('admin-cd-date').value = d.cdDate || '';
+        if ($('admin-digest-title')) $('admin-digest-title').value = d.digestTitle || '';
+        if ($('admin-digest-desc')) $('admin-digest-desc').value = d.digestDesc || '';
+
+        if (d.cdTitle && d.cdDate) {
+          const targetTime = new Date(d.cdDate + 'T00:00:00').getTime();
+          const diffDays = Math.ceil((targetTime - Date.now()) / 86400000);
+          if (diffDays >= 0) {
+            const bn = n => String(n).replace(/\d/g, x => '০১২৩৪৫৬৭৮৯'[x]);
+            $('cd-exam-title').textContent = d.cdTitle;
+            $('cd-exam-date-lbl').textContent = 'সম্ভাব্য তারিখ: ' + d.cdDate;
+            $('cd-days-left').textContent = bn(diffDays);
+            $('exam-countdown-card').classList.remove('hidden');
+          }
+        }
+
+        if (d.digestTitle && d.digestDesc) {
+          $('digest-term-title').textContent = d.digestTitle;
+          $('digest-term-desc').textContent = d.digestDesc;
+          $('digest-date-lbl').textContent = d.updatedDate || '';
+          $('daily-digest-card').classList.remove('hidden');
+        }
+      } catch (e) { console.log(e); }
+    }
+    loadCountdownAndDigest();
+
+    window.saveCountdownAndDigest = async () => {
+      if (!isAdmin()) return;
+      try {
+        await setDoc(doc(db, 'settings', 'daily_hub'), {
+          cdTitle: $('admin-cd-title').value.trim(),
+          cdDate: $('admin-cd-date').value,
+          digestTitle: $('admin-digest-title').value.trim(),
+          digestDesc: $('admin-digest-desc').value.trim(),
+          updatedDate: new Date().toLocaleDateString('bn-BD')
+        });
+        alert('কাউন্টডাউন ও ডেইলি ডাইজেস্ট আপডেট হয়েছে!');
+        loadCountdownAndDigest();
+      } catch (e) { alert('এরর: ' + e.message); }
+    };
+
+    window.publishJobCircular = async () => {
+      if (!isAdmin()) return;
+      const title = $('jc-title').value.trim();
+      const deadline = $('jc-deadline').value.trim();
+      const details = $('jc-details').value.trim();
+      const link = $('jc-link').value.trim();
+      if (!title || !deadline) { alert('পদের নাম ও শেষ তারিখ লিখুন।'); return; }
+      try {
+        await addDoc(collection(db, 'job_circulars'), {
+          title, deadline, details, link, createdAt: new Date().toISOString()
+        });
+        $('jc-title').value = ''; $('jc-deadline').value = ''; $('jc-details').value = ''; $('jc-link').value = '';
+        alert('নতুন জব সার্কুলার পাবলিশ হয়েছে!');
+      } catch (e) { alert('এরর: ' + e.message); }
+    };
+
+    window.openJobCircularsModal = async () => {
+      history.pushState({ modal: 'jobcirculars' }, '');
+      $('job-circulars-modal').classList.remove('hidden');
+      const box = $('job-circulars-list');
+      box.innerHTML = '<p class="text-center text-slate-400 py-6">সার্কুলার লোড হচ্ছে...</p>';
+      try {
+        const snap = await getDocs(query(collection(db, 'job_circulars'), orderBy('createdAt', 'desc')));
+        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!rows.length) {
+          box.innerHTML = '<div class="empty-state">বর্তমানে কোনো চলমান সার্কুলার যুক্ত নেই।</div>';
+          return;
+        }
+        box.innerHTML = rows.map(r => `
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <h4 class="font-bold text-sm text-slate-900">${escapeHTML(r.title)}</h4>
+              ${isAdmin() ? `<button type="button" onclick="deleteJobCircular('${r.id}')" class="px-2 py-1 bg-red-100 text-red-700 rounded-lg text-[10px] font-bold">মুছুন</button>` : ''}
+            </div>
+            <p class="text-[11px] font-bold text-red-700">⏰ সময়সীমা / তারিখ: ${escapeHTML(r.deadline)}</p>
+            ${r.details ? `<p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHTML(r.details)}</p>` : ''}
+            ${r.link ? `<a href="${safeSheetURL(r.link)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 px-3 py-1.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-[11px]">বিস্তারিত / আবেদন লিংক ↗</a>` : ''}
+          </div>`).join('');
+      } catch (e) { box.innerHTML = '<p class="text-red-600">' + e.message + '</p>'; }
+    };
+
+    window.deleteJobCircular = async (id) => {
+      if (!isAdmin() || !confirm('এই সার্কুলারটি মুছে ফেলতে চান?')) return;
+      await deleteDoc(doc(db, 'job_circulars', id));
+      openJobCircularsModal();
+    };
+
 
 
   </script>
@@ -4683,6 +5023,43 @@ checkSpacedRepetitionDue();
     </div>
   </div>
 </div>
+<!-- Written & Translation Corner মডাল -->
+<div id="written-corner-modal" class="hidden fixed inset-0 bg-[#f5f7f3] z-[94] overflow-y-auto pb-20">
+  <div class="bg-[#123e36] text-white px-4 py-3.5 sticky top-0 z-10 flex items-center justify-between shadow-md">
+    <div>
+      <p class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider">BANK WRITTEN & TRANSLATION</p>
+      <h2 class="font-bold text-base">✍️ রিটেন ও অনুবাদ কর্নার</h2>
+    </div>
+    <button type="button" onclick="$('written-corner-modal').classList.add('hidden')" class="px-3 py-1.5 bg-white/15 rounded-xl text-xs font-bold">← ফিরে যান</button>
+  </div>
+
+  <div class="max-w-2xl mx-auto p-4 space-y-3">
+    <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+      <button type="button" onclick="filterWrittenTopics('All')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap">সবগুলো</button>
+      <button type="button" onclick="filterWrittenTopics('Focus Writing')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Focus Writing</button>
+      <button type="button" onclick="filterWrittenTopics('Bangla to English')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Bn ➔ En</button>
+      <button type="button" onclick="filterWrittenTopics('English to Bangla')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">En ➔ Bn</button>
+    </div>
+
+    <div id="written-topics-list" class="space-y-4">
+      <p class="text-center text-sm text-slate-400 py-8">টপিক লোড হচ্ছে...</p>
+    </div>
+  </div>
+</div>
+<!-- Job Circulars & Exam Dates মডাল -->
+<div id="job-circulars-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/85 z-[94] overflow-y-auto p-4">
+  <div class="bg-white rounded-3xl max-w-xl mx-auto p-5 space-y-4 my-4 shadow-2xl">
+    <div class="flex justify-between items-center border-b pb-3">
+      <div>
+        <span class="text-[10px] font-bold bg-sky-100 text-sky-800 px-2.5 py-0.5 rounded-full">CAREER UPDATES</span>
+        <h3 class="font-bold text-base text-slate-900 mt-1">📢 চলমান জব সার্কুলার ও পরীক্ষার তারিখ</h3>
+      </div>
+      <button type="button" onclick="$('job-circulars-modal').classList.add('hidden')" class="px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-bold">বন্ধ করুন ×</button>
+    </div>
+    <div id="job-circulars-list" class="space-y-3 max-h-[65vh] overflow-y-auto text-xs"></div>
+  </div>
+</div>
+
 
 
 
