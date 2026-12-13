@@ -310,6 +310,15 @@
         </div>
         <span class="card-action" style="background:#d8edb8; color:#123e36;">পরীক্ষা খুঁজুন ↗</span>
       </div>
+      <!-- স্মার্ট ফ্ল্যাশকার্ড বাটন -->
+      <div onclick="openFlashcardsModal()" class="content-card cursor-pointer justify-between" style="background:linear-gradient(135deg,#1e3a8a,#1d4ed8); color:#fff; border:0;">
+        <div class="card-copy">
+          <p class="card-kicker" style="color:#bfdbfe;">TAP TO FLIP • SMART MEMORY</p>
+          <h4 class="font-bold text-base mt-0.5 text-white">🎴 Vocabulary & GK Flashcards</h4>
+          <p class="text-xs text-blue-100/90 mt-0.5">কার্ডে টাচ করে উল্টে নিন এবং দ্রুত শব্দার্থ ও সাধারণ জ্ঞান মুখস্থ করুন</p>
+        </div>
+        <span class="card-action" style="background:#dbeafe; color:#1e3a8a;">প্র্যাকটিস →</span>
+      </div>
 
       <!-- সব প্রিমিয়াম কোর্স দেখার বাটন -->
 <div onclick="openAllCoursesModal()" class="content-card cursor-pointer justify-between" style="background:#123e36; color:#fff; border:0;">
@@ -400,6 +409,15 @@
           <p id="mistake-count-lbl" class="text-[11px] text-red-800">ভুল প্রশ্নগুলো রিভিশন দিন</p>
         </button>
       </div>
+      <div id="subject-analytics-box" class="bg-white border border-[#e0e7dd] rounded-2xl p-4 space-y-3 shadow-xs">
+        <div class="flex items-center justify-between">
+          <h4 class="font-bold text-sm text-[#123e36]">📊 বিষয়ভিত্তিক দক্ষতা (Performance)</h4>
+          <span id="weakest-subject-badge" class="text-[10px] font-bold bg-red-50 text-red-700 px-2.5 py-0.5 rounded-full">বিশ্লেষণ চলছে...</span>
+        </div>
+        <div id="subject-bars-list" class="space-y-2.5 text-xs">
+          <p class="text-slate-400">পরীক্ষা দিলে বিষয়ভিত্তিক ফলাফল এখানে দেখাবে।</p>
+        </div>
+      </div>
 
       <div id="verify-admin" class="hidden notice"><p>অ্যাডমিন পরিচয় নিশ্চিত করতে ইমেইল যাচাই করুন।</p><button onclick="verifyAdminEmail()" class="card-action">যাচাই লিংক</button><button onclick="refreshIdentity()" class="card-action">যাচাই করেছি</button></div><div class="section-heading"><h3>পরীক্ষার ইতিহাস</h3><button onclick="loadProfile()" class="text-xs text-emerald-700 px-2 py-2">রিফ্রেশ</button></div>
       <p class="text-xs text-slate-400 leading-relaxed">লাইভ পরীক্ষার নম্বর ফল প্রকাশের পর গড়ের সঙ্গে যুক্ত হবে। অসমাপ্ত পরীক্ষায় মূল সময়সীমার মধ্যে আবার প্রবেশ করতে পারবেন।</p>
@@ -474,7 +492,18 @@
         <textarea id="admin-notice" maxlength="500" rows="3" class="w-full border p-3 rounded-xl text-sm" placeholder="নতুন পরীক্ষা বা গুরুত্বপূর্ণ আপডেট লিখুন..."></textarea>
         <button id="notice-save" type="submit" class="w-full py-3 bg-emerald-700 text-white font-bold rounded-xl text-sm">নোটিশ আপডেট করুন</button>
         <p id="notice-status" class="text-xs text-slate-500" role="status"></p>
-      </form>
+      </form>      <!-- নতুন ফ্ল্যাশকার্ড যোগ করার বক্স -->
+      <div class="bg-white p-4 rounded-2xl shadow-sm border border-blue-200 space-y-3">
+        <h3 class="font-bold text-blue-900 border-b pb-2 text-sm">🎴 নতুন ফ্ল্যাশকার্ড যোগ করুন (Bulk)</h3>
+        <select id="fc-category" class="w-full p-2.5 border rounded-xl text-xs font-bold bg-white">
+          <option value="English Vocabulary">English Vocabulary</option>
+          <option value="GK & Banking">GK & Banking</option>
+          <option value="Bangla সাহিত্য ও ব্যাকরণ">Bangla সাহিত্য ও ব্যাকরণ</option>
+        </select>
+        <textarea id="fc-bulk-input" rows="4" placeholder="প্রতি লাইনে ১টি করে কার্ড লিখুন (সামনে | পেছনে)&#10;যেমন:&#10;Ameliorate | উন্নত করা (To make better)&#10;বাংলাদেশ ব্যাংকের প্রথম গভর্নর কে? | এ. এন. এম. হামিদুল্লাহ" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+        <button type="button" onclick="addBulkFlashcards()" class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-xs shadow">ফ্ল্যাশকার্ড পাবলিশ করুন</button>
+      </div>
+
             <!-- শিক্ষার্থীদের প্রশ্ন রিপোর্ট বক্স -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-red-200 space-y-3">
         <div class="flex justify-between items-center border-b pb-2">
@@ -2494,6 +2523,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       };
       container.append(card);
     }
+    renderSubjectAnalytics(publishedHistory);
 
     if (!history.length) {
       container.innerHTML = '<div class="empty-state">প্রথম পরীক্ষায় অংশ নিন। আপনার অগ্রগতি এখানে জমা হবে।</div>';
@@ -3715,6 +3745,140 @@ else {
       }
       $('admin-merit-modal').classList.remove('hidden');
     };
+function renderSubjectAnalytics(historyList) {
+  const box = $('subject-bars-list');
+  const weakBadge = $('weakest-subject-badge');
+  if (!box || !weakBadge) return;
+
+  const stats = {};
+  (historyList || []).forEach(att => {
+    const examObj = catalog.find(x => x.id === att.examId);
+    (att.solutions || []).forEach(q => {
+      const sub = q.subject || examObj?.category || 'General';
+      if (!stats[sub]) stats[sub] = { total: 0, correct: 0 };
+      stats[sub].total++;
+      if (q.chosen === q.answer) stats[sub].correct++;
+    });
+  });
+
+  const entries = Object.entries(stats).filter(([, v]) => v.total > 0).map(([sub, v]) => ({
+    sub,
+    pct: Math.round((v.correct / v.total) * 100),
+    correct: v.correct,
+    total: v.total
+  })).sort((a, b) => a.pct - b.pct);
+
+  if (!entries.length) {
+    weakBadge.textContent = 'তথ্য নেই';
+    box.innerHTML = '<p class="text-slate-400">অন্তত ১টি পরীক্ষা দিলে বিষয়ভিত্তিক দক্ষতা দেখাবে।</p>';
+    return;
+  }
+
+  weakBadge.textContent = `⚠️ দুর্বল বিষয়: ${entries[0].sub} (${entries[0].pct}%)`;
+  box.innerHTML = entries.map(item => {
+    const barColor = item.pct < 50 ? 'bg-red-500' : item.pct < 75 ? 'bg-amber-500' : 'bg-emerald-600';
+    return `
+      <div class="space-y-1">
+        <div class="flex justify-between font-bold text-slate-700">
+          <span>${escapeHTML(item.sub)}</span>
+          <span>${item.pct}% (${item.correct}/${item.total})</span>
+        </div>
+        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+          <div class="h-full ${barColor} rounded-full transition-all" style="width: ${item.pct}%"></div>
+        </div>
+      </div>`;
+  }).join('');
+}
+let allFlashcards = [], filteredFlashcards = [], fcIndex = 0, fcFlipped = false;
+
+window.addBulkFlashcards = async () => {
+  if (!isAdmin()) return;
+  const cat = $('fc-category').value;
+  const raw = $('fc-bulk-input').value.trim();
+  if (!raw) { alert('কার্ডের লেখা দিন।'); return; }
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l.includes('|'));
+  if (!lines.length) { alert('প্রতি লাইনে সামনে | পেছনে এভাবে লিখুন।'); return; }
+  try {
+    for (const line of lines) {
+      const [front, ...rest] = line.split('|');
+      await addDoc(collection(db, 'flashcards'), {
+        category: cat,
+        front: front.trim(),
+        back: rest.join('|').trim(),
+        createdAt: new Date().toISOString()
+      });
+    }
+    $('fc-bulk-input').value = '';
+    alert(`সফলভাবে ${lines.length}টি ফ্ল্যাশকার্ড যুক্ত হয়েছে!`);
+  } catch (e) { alert('এরর: ' + e.message); }
+};
+
+window.openFlashcardsModal = async () => {
+  $('flashcards-modal').classList.remove('hidden');
+  $('fc-card-text').textContent = 'কার্ড লোড হচ্ছে...';
+  try {
+    const snap = await getDocs(query(collection(db, 'flashcards'), orderBy('createdAt', 'desc')));
+    allFlashcards = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    filterFlashcards('All');
+  } catch (e) {
+    $('fc-card-text').textContent = 'লোড হয়নি: ' + e.message;
+  }
+};
+
+window.filterFlashcards = (cat) => {
+  document.querySelectorAll('.fc-filter-btn').forEach(b => {
+    const active = b.textContent.includes(cat === 'All' ? 'সবগুলো' : cat.split(' ')[0]);
+    b.className = active
+      ? 'fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap'
+      : 'fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap';
+  });
+  filteredFlashcards = cat === 'All' ? [...allFlashcards] : allFlashcards.filter(x => x.category === cat);
+  fcIndex = 0;
+  fcFlipped = false;
+  renderCurrentFlashcard();
+};
+
+function renderCurrentFlashcard() {
+  if (!filteredFlashcards.length) {
+    $('fc-counter').textContent = 'কার্ড: ০ / ০';
+    $('fc-cat-badge').textContent = '';
+    $('fc-card-text').textContent = 'এই বিভাগে এখনো কোনো ফ্ল্যাশকার্ড নেই।';
+    return;
+  }
+  const card = filteredFlashcards[fcIndex];
+  $('fc-counter').textContent = `কার্ড: ${fcIndex + 1} / ${filteredFlashcards.length}`;
+  $('fc-cat-badge').textContent = card.category;
+  const box = $('fc-card-box');
+  if (fcFlipped) {
+    box.style.background = '#edf4e9';
+    box.style.borderColor = '#167460';
+    $('fc-side-tag').textContent = 'BACK (অর্থ / উত্তর)';
+    $('fc-side-tag').className = 'text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-200 text-emerald-950 mb-3';
+    $('fc-card-text').textContent = card.back;
+  } else {
+    box.style.background = '#ffffff';
+    box.style.borderColor = '#bfdbfe';
+    $('fc-side-tag').textContent = 'FRONT (প্রশ্ন / শব্দ)';
+    $('fc-side-tag').className = 'text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-blue-50 text-blue-700 mb-3';
+    $('fc-card-text').textContent = card.front;
+  }
+}
+
+window.flipFlashcard = () => {
+  if (!filteredFlashcards.length) return;
+  fcFlipped = !fcFlipped;
+  renderCurrentFlashcard();
+};
+
+window.nextFlashcard = (mastered) => {
+  if (!filteredFlashcards.length) return;
+  if (!mastered) {
+    filteredFlashcards.push(filteredFlashcards[fcIndex]);
+  }
+  fcIndex = (fcIndex + 1) % filteredFlashcards.length;
+  fcFlipped = false;
+  renderCurrentFlashcard();
+};
 
 
   </script>
@@ -4144,6 +4308,42 @@ else {
       </div>
     </div>
     <button type="button" id="save-edit-sheet-btn" onclick="saveEditedSheet()" class="w-full py-3.5 bg-[#123e36] text-white font-bold rounded-xl text-sm shadow-lg">পরিবর্তন সেভ করুন</button>
+  </div>
+</div>
+<!-- ফ্ল্যাশকার্ড ভিউয়ার মডাল -->
+<div id="flashcards-modal" class="hidden fixed inset-0 bg-[#f5f7f3] z-[94] overflow-y-auto p-4 flex flex-col justify-between">
+  <div class="max-w-md w-full mx-auto space-y-4">
+    <div class="flex justify-between items-center bg-[#123e36] text-white p-3.5 rounded-2xl shadow">
+      <div>
+        <span class="text-[10px] text-emerald-200 font-bold uppercase">SMART FLASHCARDS</span>
+        <h3 class="font-bold text-sm">কার্ডে টাচ করে উল্টে দেখুন</h3>
+      </div>
+      <button type="button" onclick="$('flashcards-modal').classList.add('hidden')" class="px-3 py-1.5 bg-white/15 rounded-xl text-xs font-bold">বন্ধ ×</button>
+    </div>
+
+    <div class="flex gap-2 overflow-x-auto hide-scrollbar">
+      <button type="button" onclick="filterFlashcards('All')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white">সবগুলো</button>
+      <button type="button" onclick="filterFlashcards('English Vocabulary')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600">Vocabulary</button>
+      <button type="button" onclick="filterFlashcards('GK & Banking')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600">GK & Banking</button>
+      <button type="button" onclick="filterFlashcards('Bangla সাহিত্য ও ব্যাকরণ')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600">Bangla</button>
+    </div>
+
+    <div class="flex justify-between text-xs font-bold text-slate-600 px-1">
+      <span id="fc-counter">কার্ড: 0 / 0</span>
+      <span id="fc-cat-badge" class="text-blue-700">Category</span>
+    </div>
+
+    <!-- ফ্লিপ কার্ড -->
+    <div id="fc-card-box" onclick="flipFlashcard()" class="min-h-[240px] bg-white border-2 border-blue-200 rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-lg cursor-pointer select-none transition-all">
+      <span id="fc-side-tag" class="text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-blue-50 text-blue-700 mb-3">FRONT (প্রশ্ন / শব্দ)</span>
+      <p id="fc-card-text" class="text-xl font-extrabold text-slate-900 leading-relaxed">লোড হচ্ছে...</p>
+      <span class="text-[11px] text-slate-400 mt-5">👆 উত্তর দেখতে কার্ডে টাচ করুন</span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-3 pt-2">
+      <button type="button" onclick="nextFlashcard(false)" class="py-3.5 bg-amber-100 text-amber-900 font-bold rounded-2xl text-xs shadow-xs">🔄 আবার দেখব</button>
+      <button type="button" onclick="nextFlashcard(true)" class="py-3.5 bg-emerald-700 text-white font-bold rounded-2xl text-xs shadow">✓ মুখস্থ হয়েছে (Next)</button>
+    </div>
   </div>
 </div>
 
