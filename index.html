@@ -2892,9 +2892,12 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         return;
       }
 
-      // ২. যেকোনো খোলা পপ-আপ বা মডাল থাকলে আগে সেটি বন্ধ করবে
+            // ২. যেকোনো খোলা পপ-আপ বা মডাল থাকলে আগে সেটি বন্ধ করবে
       const modals = [
         'in-app-video-modal',
+        'edit-sheet-modal',
+        'sheet-reader-modal',
+        'side-menu',
         'edit-exam-modal',
         'all-courses-modal',
         'live-results-modal',
@@ -2906,6 +2909,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         'admin-merit-modal',
         'auth-screen'
       ];
+
       for (const id of modals) {
         const el = $(id);
         if (el && !el.classList.contains('hidden')) {
