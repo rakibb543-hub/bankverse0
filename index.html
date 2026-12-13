@@ -908,9 +908,16 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('profile-history').innerHTML='';$('profile-total').textContent='—';$('profile-average').textContent='—';
       $('nav-admin').classList.toggle('hidden',!isAdmin());$('verify-admin').classList.toggle('hidden',!(user?.email===ADMIN_EMAIL&&!user.emailVerified));
       $('profile-logout').classList.toggle('hidden',!user);
-            if ($('user-greeting')) $('user-greeting').textContent = user ? (user.displayName || user.email) : 'Prepare Beyond Limits';
-if (user) $('auth-screen').classList.add('hidden');
- loadCatalog();loadNotice();loadLegacySheets();
+                  if ($('user-greeting')) $('user-greeting').textContent = user ? (user.displayName || user.email) : 'Prepare Beyond Limits';
+      if (user) $('auth-screen').classList.add('hidden');
+      if ($('drawer-name')) {
+        $('drawer-name').textContent = user ? (user.displayName || user.email.split('@')[0]) : 'লগইন করুন';
+        $('drawer-avatar').textContent = user ? Array.from(user.displayName || user.email)[0].toUpperCase() : 'B';
+        $('drawer-id').textContent = user ? ('ID : BV' + user.uid.slice(0, 5).toUpperCase()) : 'ট্যাপ করে অ্যাকাউন্টে প্রবেশ করুন';
+        $('drawer-logout-btn')?.classList.toggle('hidden', !user);
+      }
+      loadCatalog();loadNotice();loadLegacySheets();
+
 
             if(!isAdmin()){$('view-admin').classList.add('hidden');$('legacy-exams').innerHTML='';legacyExams=[];}
       else { loadLegacyExams(); loadTotalUsers(); loadAdminPurchases(); }
@@ -2892,13 +2899,16 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         return;
       }
 
-            // ২. যেকোনো খোলা পপ-আপ বা মডাল থাকলে আগে সেটি বন্ধ করবে
+                  // ২. যেকোনো খোলা পপ-আপ বা মডাল থাকলে আগে সেটি বন্ধ করবে
       const modals = [
+        'info-popup-modal',
         'in-app-video-modal',
         'edit-sheet-modal',
         'sheet-reader-modal',
         'side-menu',
         'edit-exam-modal',
+
+
         'all-courses-modal',
         'live-results-modal',
         'subject-bottom-sheet',
@@ -3433,13 +3443,47 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
             </div>
             <strong class="text-sm text-emerald-700">${r.score} / ${r.total}</strong>
           </div>`).join('');
-      } catch (err) { list.innerHTML = '<p class="text-red-600">এরর: ' + err.message + '</p>'; }
+            } catch (err) { list.innerHTML = '<p class="text-red-600">এরর: ' + err.message + '</p>'; }
     };
 
+    window.toggleAppDarkMode = (isDark) => {
+      document.body.style.filter = isDark ? 'invert(0.9) hue-rotate(180deg)' : '';
+      document.querySelectorAll('img, iframe').forEach(el => {
+        el.style.filter = isDark ? 'invert(1) hue-rotate(180deg)' : '';
+      });
+      localStorage.setItem('bv_dark_mode', isDark ? '1' : '0');
+    };
+    if (localStorage.getItem('bv_dark_mode') === '1') {
+      if ($('dark-mode-toggle')) $('dark-mode-toggle').checked = true;
+      toggleAppDarkMode(true);
+    }
 
+    window.showInfoModal = (type) => {
+      const data = {
+                        support: { 
+          title: '📘 Contact Support', 
+          html: `
+            <p class="text-slate-600">যেকোনো প্রশ্ন, পেমেন্ট ভেরিফিকেশন বা পরামর্শের জন্য আমাদের অফিশিয়াল Facebook পেজে মেসেজ দিন:</p>
+            <a href="https://www.facebook.com/bankverse.2" target="_blank" rel="noopener noreferrer" class="mt-3 w-full py-3 bg-[#1877F2] hover:bg-[#166fe5] text-white font-bold rounded-xl text-center flex items-center justify-center gap-2 shadow-md">
+              <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/></svg>
+              <span>BankVerse Facebook Page ভিজিট করুন</span>
+            </a>
+          `
+        },
 
+   faq: { title: '❓ সাধারণ জিজ্ঞাসাসমূহ (FAQs)', html: '<p><strong>১. লাইভ পরীক্ষা কখন হয়?</strong><br>প্রতিদিন রাত ১২টা থেকে পরবর্তী রাত ১২টা পর্যন্ত ২৪ ঘণ্টা লাইভ পরীক্ষা চলে।</p><p><strong>২. মিস করা পরীক্ষা কোথায় পাব?</strong><br>সময় শেষ হলে সব পরীক্ষা <em>Exam Zone</em> ট্যাবে আর্কাইভ হয়ে যায়।</p>' },
+        terms: { title: '📜 Terms & Conditions', html: '<p>BankVerse-এর সকল লেকচার শিট ও প্রশ্ন শুধুমাত্র শিক্ষার্থীদের ব্যক্তিগত প্রস্তুতির জন্য সংরক্ষিত। বাণিজ্যিক উদ্দেশ্যে কপি বা শেয়ার করা নিষিদ্ধ।</p>' },
+        about: { title: '🏦 About BankVerse', html: '<p><strong>BankVerse</strong> হলো ব্যাংক ও সরকারি চাকরির প্রস্তুতির একটি স্মার্ট ডিজিটাল প্ল্যাটফর্ম। এখানে নিয়মিত মডেল টেস্ট, বিষয়ভিত্তিক প্রশ্নব্যাংক ও এক্সক্লুসিভ লেকচার শিট পাওয়া যায়।</p>' }
+      };
+      const item = data[type] || data.about;
+      $('info-popup-title').textContent = item.title;
+      $('info-popup-body').innerHTML = item.html;
+      $('info-popup-modal').classList.remove('hidden');
+    };
 
   </script>
+
+
 <!-- সরাসরি APK ডাউনলোড বাটন -->
 <div style="text-align: center; padding: 20px 15px 90px 15px; background: #f8fafc; border-top: 1px solid #e2e8f0;">
   <a href="https://github.com/rakibb543-hub/bankverse0/releases/download/v1.0.1/BV.original.apk" download="BankVerse.apk" style="display: inline-block; background: #0f172a; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 12px; font-weight: bold; font-size: 16px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);">
@@ -3674,53 +3718,89 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
     </div>
   </div>
 </div>
-<!-- বামপাশের সাইড মেনু (Side Drawer) -->
-<div id="side-menu" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/75 z-[95] flex backdrop-blur-xs">
-  <div class="bg-[#f5f7f3] w-72 max-w-[82vw] h-full p-5 flex flex-col justify-between shadow-2xl overflow-y-auto">
-    <div class="space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3.5">
-        <div class="flex items-center gap-2.5">
-          <img src="4969.png" alt="BankVerse" class="w-9 h-9 rounded-xl object-cover">
-          <div>
-            <h3 class="font-bold text-base text-[#123e36] leading-none">BankVerse</h3>
-            <span class="text-[10px] text-slate-500">মেনু ও নেভিগেশন</span>
+<!-- আধুনিক সাইড মেনু -->
+<div id="side-menu" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/70 z-[95] flex backdrop-blur-xs">
+  <div class="bg-white w-[290px] max-w-[84vw] h-full flex flex-col justify-between shadow-2xl overflow-y-auto">
+    
+    <div>
+      <!-- ১. প্রোফাইল হেডার (নাম ও স্টুডেন্ট আইডি) -->
+      <div class="p-5 border-b border-slate-200 flex items-center justify-between gap-3">
+        <div onclick="document.getElementById('side-menu').classList.add('hidden'); headerProfile();" class="flex items-center gap-3.5 cursor-pointer min-w-0">
+          <div id="drawer-avatar" class="w-12 h-12 rounded-full bg-[#123e36] text-white flex items-center justify-center font-extrabold text-xl flex-shrink-0 shadow-sm">B</div>
+          <div class="min-w-0">
+            <h3 id="drawer-name" class="font-bold text-base text-slate-900 truncate">লগইন করুন</h3>
+            <p id="drawer-id" class="text-xs text-slate-500 mt-0.5 font-mono">ID : BV-GUEST</p>
           </div>
         </div>
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden')" class="px-2.5 py-1 bg-slate-200 text-slate-700 rounded-lg text-xs font-bold">×</button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center">×</button>
       </div>
 
-      <nav class="space-y-1.5 text-sm font-bold text-[#193c35]">
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('exams');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
-          <span>🏠</span><span>হোম ও লাইভ পরীক্ষা</span>
+      <!-- ২. প্রধান মেনু আইটেমগুলো -->
+      <div class="p-3 space-y-1 text-sm font-medium text-slate-800">
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('profile');" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-slate-100 text-left">
+          <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18M6 16v-4M10 16V8M14 16v-6M18 16V4"/></svg>
+          <span>Performance</span>
         </button>
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openAllCoursesModal();" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
-          <span>🎓</span><span>প্রিমিয়াম কোর্সসমূহ</span>
+
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openAllCoursesModal();" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-slate-100 text-left">
+          <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14"/></svg>
+          <span>Packages / Courses</span>
         </button>
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('subject');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
-          <span>📚</span><span>বিষয়ভিত্তিক প্রশ্নব্যাংক</span>
+
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openLiveResultsHub();" class="w-full flex items-center gap-3.5 px-3 py-3 rounded-xl hover:bg-slate-100 text-left">
+          <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Your Result</span>
         </button>
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('faculty');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
-          <span>🏛️</span><span>ফ্যাকাল্টিভিত্তিক সমাধান</span>
-        </button>
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('sheets');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
-          <span>📄</span><span>লেকচার শিট লাইব্রেরি</span>
-        </button>
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); switchTab('examzone');" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
-          <span>🏆</span><span>Exam Zone (আর্কাইভ)</span>
-        </button>
-        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); openLiveResultsHub();" class="w-full flex items-center gap-3 p-3 rounded-xl bg-white border border-[#e0e7dd] hover:bg-emerald-50 text-left">
-          <span>📊</span><span>Your Result</span>
-        </button>
-      </nav>
+
+        <div class="my-2 border-t border-slate-100"></div>
+
+        <!-- ৩. ইনফরমেশন ও সাপোর্ট লিংক -->
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); showInfoModal('support');" class="w-full flex items-center px-3 py-2.5 rounded-xl hover:bg-slate-100 text-left text-slate-700">Contact Support</button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); showInfoModal('faq');" class="w-full flex items-center px-3 py-2.5 rounded-xl hover:bg-slate-100 text-left text-slate-700">FAQs</button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); showInfoModal('terms');" class="w-full flex items-center px-3 py-2.5 rounded-xl hover:bg-slate-100 text-left text-slate-700">Terms & Conditions</button>
+        <button type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); showInfoModal('about');" class="w-full flex items-center px-3 py-2.5 rounded-xl hover:bg-slate-100 text-left text-slate-700">About Us</button>
+      </div>
     </div>
 
-    <div class="pt-4 border-t border-slate-200 space-y-2">
-      <a href="https://github.com" download="BankVerse.apk" class="w-full flex items-center justify-center gap-2 py-3 bg-[#123e36] text-[#d8edb8] rounded-xl text-xs font-bold shadow">
-        <span>📲</span><span>অ্যাপ ডাউনলোড (.apk)</span>
-      </a>
+    <!-- ৪. নিচের অংশ: Dark Mode সুইচ, Logout ও ভার্সন -->
+    <div class="p-4 border-t border-slate-200 space-y-3">
+      <div class="flex items-center justify-between px-2 py-1">
+        <div class="flex items-center gap-3 text-sm font-medium text-slate-800">
+          <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          <span>Dark Mode</span>
+        </div>
+        <label class="relative inline-flex items-center cursor-pointer">
+          <input type="checkbox" id="dark-mode-toggle" onchange="toggleAppDarkMode(this.checked)" class="sr-only peer">
+          <div class="w-11 h-6 bg-slate-200 rounded-full peer peer-checked:bg-[#167460] after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full"></div>
+        </label>
+      </div>
+
+      <button id="drawer-logout-btn" type="button" onclick="document.getElementById('side-menu').classList.add('hidden'); handleLogout();" class="hidden w-full flex items-center gap-3 px-2 py-2 text-sm font-bold text-red-600 hover:bg-red-50 rounded-xl">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Logout</span>
+      </button>
+
+      <div class="px-2 pt-1 text-[11px] text-slate-400 space-y-0.5">
+        <p>© BankVerse. All rights reserved.</p>
+        <p>Version: 1.0.2 · <a href="https://github.com" download="BankVerse.apk" class="underline text-emerald-700 font-bold">Download APK</a></p>
+      </div>
     </div>
+
   </div>
 </div>
+
+<!-- ইনফরমেশন পপ-আপ (Support, FAQ, About Us দেখানোর জন্য) -->
+<div id="info-popup-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/80 z-[97] flex items-center justify-center p-4 backdrop-blur-xs">
+  <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+    <div class="flex justify-between items-center border-b pb-2.5">
+      <h3 id="info-popup-title" class="font-bold text-base text-[#123e36]">Information</h3>
+      <button type="button" onclick="$('info-popup-modal').classList.add('hidden')" class="px-2.5 py-1 bg-slate-100 rounded-lg text-xs font-bold">বন্ধ ×</button>
+    </div>
+    <div id="info-popup-body" class="text-xs text-slate-600 leading-relaxed space-y-2 max-h-[60vh] overflow-y-auto"></div>
+  </div>
+</div>
+
+
 <div id="sheet-reader-modal" onscroll="updateReaderScroll()" class="hidden fixed inset-0 bg-[#f5f7f3] z-[95] overflow-y-auto pb-24">
   <div class="sticky top-0 z-20 shadow-md no-print">
     <div class="bg-[#123e36] text-white px-4 py-3.5 flex items-center justify-between gap-2">
