@@ -4655,7 +4655,8 @@ checkSpacedRepetitionDue();
                   <span class="text-[10px] font-bold bg-purple-50 text-purple-800 px-2 py-0.5 rounded-full">${escapeHTML(d.subject)}</span>
                   <span class="text-[11px] font-bold text-slate-600 ml-1.5">${escapeHTML(d.userName)}</span>
                 </div>
-                ${(isAdmin() || currentUser?.uid === d.uid) ? `<button type="button" onclick="deleteDoubt('${d.id}')" class="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">মুছুন</button>` : ''}
+                                ${(isAdmin() || currentUser?.uid === d.uid) ? `<button type="button" onclick="deleteDoubt('${d.id}', this)" class="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded transition">মুছুন</button>` : ''}
+
               </div>
                             ${d.text ? `<p class="text-xs font-bold text-slate-900 leading-relaxed whitespace-pre-line">${escapeHTML(d.text)}</p>` : ''}
               ${d.imageData ? `<img src="${d.imageData}" alt="Doubt Image" onclick="window.open(this.src, '_blank')" class="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-slate-50 cursor-zoom-in">` : ''}
@@ -4711,6 +4712,31 @@ checkSpacedRepetitionDue();
         alert('উত্তর পাঠানো যায়নি: ' + e.message);
       } finally {
         if (btn) { btn.disabled = false; btn.textContent = 'উত্তর দিন'; }
+      }
+    };
+    window.deleteDoubt = async (doubtId, btn) => {
+      if (btn && btn.dataset.confirmed !== '1') {
+        btn.dataset.confirmed = '1';
+        btn.textContent = 'নিশ্চিত?';
+        btn.style.background = '#dc2626';
+        btn.style.color = '#ffffff';
+        setTimeout(() => {
+          if (btn) {
+            btn.dataset.confirmed = '0';
+            btn.textContent = 'মুছুন';
+            btn.style.background = '';
+            btn.style.color = '';
+          }
+        }, 3000);
+        return;
+      }
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
+      try {
+        await deleteDoc(doc(db, 'doubts', doubtId));
+        await loadDoubts();
+      } catch (e) {
+        alert('ডিলিট হয়নি: ' + e.message);
+        if (btn) { btn.disabled = false; btn.textContent = 'মুছুন'; }
       }
     };
 
