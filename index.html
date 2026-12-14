@@ -301,85 +301,80 @@
       <div id="home-notice" class="notice hidden" role="status">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3 10 15-6v16L3 14zM7 16l2 5h3l-2-6M21 9v6"/></svg>
         <p id="notice-message"></p>
-      </div>
-      <div class="flex items-end justify-between"><div><p class="eyebrow text-slate-400">YOUR LEARNING SPACE</p><h2 class="text-xl font-bold mt-1">আজকের প্রস্তুতি শুরু হোক</h2></div><span class="text-[10px] text-emerald-700 font-bold">প্রতিদিন একটু এগিয়ে</span></div>
-            <div onclick="document.getElementById('exam-search').focus();document.getElementById('exam-search').scrollIntoView({block:'center',behavior:'smooth'})" class="content-card cursor-pointer justify-between" style="background:#123e36; color:#fff; border:0;">
-        <div class="card-copy">
-          <p class="card-kicker" style="color:#d8edb8;">BANK & IBA BASED PREPARATION</p>
-          <h4 class="font-bold text-base mt-0.5 text-white">স্বপ্নের চাকরির পথে, প্রস্তুতি হোক সেরা।</h4>
-          <p class="text-xs text-emerald-100/80 mt-0.5">মডেল টেস্ট, নির্ভুল সমাধান ও বাছাইকৃত লেকচার শিট—সব এক জায়গায়।</p>
+      </div>      <!-- ১. এক নজরে প্রস্তুতি ও স্ট্রিক ব্যানার (কম্প্যাক্ট হিরো) -->
+      <div class="rounded-3xl p-5 text-white shadow-md space-y-3.5" style="background: linear-gradient(135deg, #123e36 0%, #195348 100%);">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-[10px] font-extrabold tracking-widest uppercase text-[#d8edb8]">BANK & IBA PREPARATION</p>
+            <h2 class="text-lg font-bold mt-0.5 leading-snug">স্বপ্নের চাকরির পথে, প্রস্তুতি হোক সেরা।</h2>
+          </div>
+          <span id="streak-badge" class="px-2.5 py-1 bg-amber-400 text-slate-950 font-extrabold rounded-full text-[11px] whitespace-nowrap shadow-xs">🔥 ০ দিন</span>
         </div>
-        <span class="card-action" style="background:#d8edb8; color:#123e36;">পরীক্ষা খুঁজুন ↗</span>
-      </div>
-      
-            <!-- সব প্রিমিয়াম কোর্স দেখার বাটন -->
-<div onclick="openAllCoursesModal()" class="content-card cursor-pointer justify-between" style="background:#123e36; color:#fff; border:0;">
-  <div class="card-copy">
-<p class="card-kicker" style="color:#d8edb8;">EXCLUSIVE BATCHES</p>
 
-    <h4 class="font-bold text-base mt-0.5 text-white">🎓 Premium Courses (Video & Exam)</h4>
-    <p class="text-xs text-emerald-100/80 mt-0.5">আপনার পছন্দের কোর্সটি বেছে নিয়ে আলাদাভাবে এনরোল করুন</p>
-  </div>
-  <span class="card-action" style="background:#d8edb8; color:#123e36;">কোর্স দেখুন →</span>
-</div>
-
-            <!-- 60-Second Rapid-Fire Speed Drill বাটন -->
-      <div onclick="startRapidFireDrill()" class="content-card cursor-pointer justify-between" style="background:#123e36; color:#fff; border:0;">
-        <div class="card-copy">
-          <p class="card-kicker" style="color:#d8edb8;">SPEED & ACCURACY CHALLENGE</p>
-          <h4 class="font-bold text-base mt-0.5 text-white">⚡ 60-Second Rapid-Fire Drill</h4>
-          <p class="text-xs text-emerald-100/80 mt-0.5">সঠিক উত্তরে +২ সেকেন্ড বোনাস! ৬০ সেকেন্ডে সর্বোচ্চ স্কোর করুন</p>
+        <!-- ৩টি পরিসংখ্যান একই কার্ডের ভেতরে -->
+        <div class="grid grid-cols-3 bg-white/10 border border-white/15 rounded-2xl py-2.5 text-center backdrop-blur-xs">
+          <div class="border-r border-white/15">
+            <strong id="stat-exams" class="block text-base font-extrabold text-[#d8edb8]">0</strong>
+            <small class="text-[10px] text-emerald-100/80">লাইভ পরীক্ষা</small>
+          </div>
+          <div class="border-r border-white/15">
+            <strong id="stat-sheets" class="block text-base font-extrabold text-[#d8edb8]">0</strong>
+            <small class="text-[10px] text-emerald-100/80">লেকচার শিট</small>
+          </div>
+          <div>
+            <strong class="block text-base font-extrabold text-[#d8edb8]">৭টি</strong>
+            <small class="text-[10px] text-emerald-100/80">বিষয়ভিত্তিক</small>
+          </div>
         </div>
-        <span class="card-action" style="background:#d8edb8; color:#123e36;">খেলুন →</span>
       </div>
 
-      <!-- স্মার্ট ফ্ল্যাশকার্ড বাটন -->
-      <div onclick="openFlashcardsModal()" class="content-card cursor-pointer justify-between" style="background:#123e36; color:#fff; border:0;">
-        <div class="card-copy">
-          <p class="card-kicker" style="color:#d8edb8;">TAP TO FLIP • SMART MEMORY</p>
-          <h4 class="font-bold text-base mt-0.5 text-white">🎴 Vocabulary & GK Flashcards</h4>
-          <p class="text-xs text-emerald-100/80 mt-0.5">কার্ডে টাচ করে উল্টে নিন এবং দ্রুত শব্দার্থ ও সাধারণ জ্ঞান মুখস্থ করুন</p>
+      <!-- ২. Spaced Revision অ্যালার্ট (শুধুমাত্র বাকি থাকলেই দেখাবে) -->
+      <div id="srs-due-card" onclick="openSpacedRevision()" class="hidden cursor-pointer flex items-center justify-between bg-purple-50 border border-purple-200 rounded-2xl px-4 py-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">🧠</span>
+          <div>
+            <h4 class="font-bold text-xs text-purple-950">আজকের Spaced Revision বাকি আছে!</h4>
+            <p id="srs-due-sub" class="text-[10px] text-purple-800">ভুল প্রশ্নগুলো ঝালিয়ে নিন</p>
+          </div>
         </div>
-        <span class="card-action" style="background:#d8edb8; color:#123e36;">প্র্যাকটিস →</span>
-      </div>
-      <!-- Written & Translation Corner বাটন -->
-      <div onclick="openWrittenCornerModal()" class="content-card cursor-pointer justify-between" style="background:#123e36; color:#fff; border:0;">
-        <div class="card-copy">
-          <p class="card-kicker" style="color:#d8edb8;">FOCUS WRITING & TRANSLATION</p>
-          <h4 class="font-bold text-base mt-0.5 text-white">✍️ Written & Translation Corner</h4>
-          <p class="text-xs text-emerald-100/80 mt-0.5">সাম্প্রতিক রিটেন টপিক, অনুবাদ অনুশীলন ও নমুনা উত্তর দেখুন</p>
-        </div>
-        <span class="card-action" style="background:#d8edb8; color:#123e36;">অনুশীলন →</span>
+        <span class="px-2.5 py-1 bg-purple-700 text-white font-bold rounded-full text-[10px]">রিভিশন →</span>
       </div>
 
+      <!-- ৩. ৪টি স্পেশাল ফিচার ২×২ ছোট গ্রিডে (অতিরিক্ত লম্বা ব্যানার বাদ দিয়ে) -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="openAllCoursesModal()" class="bg-white border border-[#e0e7dd] hover:border-[#167460] p-3.5 rounded-2xl text-left shadow-xs flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-[#edf4e9] text-[#123e36] flex items-center justify-center text-lg flex-shrink-0">🎓</span>
+          <div class="min-w-0">
+            <h4 class="font-bold text-xs text-[#193c35] truncate">Premium Courses</h4>
+            <p class="text-[10px] text-slate-500 truncate">ভিডিও ও এক্সাম ব্যাচ</p>
+          </div>
+        </button>
 
+        <button type="button" onclick="startRapidFireDrill()" class="bg-white border border-[#e0e7dd] hover:border-[#167460] p-3.5 rounded-2xl text-left shadow-xs flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-lg flex-shrink-0">⚡</span>
+          <div class="min-w-0">
+            <h4 class="font-bold text-xs text-[#193c35] truncate">Rapid-Fire Drill</h4>
+            <p class="text-[10px] text-slate-500 truncate">৬০ সেকেন্ড চ্যালেঞ্জ</p>
+          </div>
+        </button>
 
-<div id="streak-card" class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3 shadow-xs">
-  <div class="flex items-center gap-3">
-    <span class="text-2xl">🔥</span>
-    <div>
-      <h4 id="streak-title" class="font-bold text-sm text-amber-950">আজকের প্রস্তুতি শুরু করুন!</h4>
-      <p id="streak-sub" class="text-[11px] text-amber-800">প্রতিদিন অন্তত ১টি পরীক্ষা বা শিট পড়ুন</p>
-    </div>
-  </div>
-  <span id="streak-badge" class="px-3 py-1 bg-amber-500 text-white font-extrabold rounded-full text-xs">০ দিন</span>
-</div>
-<div id="srs-due-card" onclick="openSpacedRevision()" class="hidden cursor-pointer flex items-center justify-between bg-purple-50 border border-purple-200 rounded-2xl px-4 py-3 shadow-xs">
-  <div class="flex items-center gap-3">
-    <span class="text-2xl">🧠</span>
-    <div>
-      <h4 class="font-bold text-sm text-purple-950">আজকের Spaced Revision বাকি আছে!</h4>
-      <p id="srs-due-sub" class="text-[11px] text-purple-800">ভুলে যাওয়ার আগেই ভুল প্রশ্নগুলো ঝালিয়ে নিন</p>
-    </div>
-  </div>
-  <span id="srs-due-badge" class="px-3 py-1 bg-purple-700 text-white font-extrabold rounded-full text-xs">রিভিশন →</span>
-</div>
+        <button type="button" onclick="openFlashcardsModal()" class="bg-white border border-[#e0e7dd] hover:border-[#167460] p-3.5 rounded-2xl text-left shadow-xs flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center text-lg flex-shrink-0">🎴</span>
+          <div class="min-w-0">
+            <h4 class="font-bold text-xs text-[#193c35] truncate">Flashcards</h4>
+            <p class="text-[10px] text-slate-500 truncate">Vocab ও GK কার্ড</p>
+          </div>
+        </button>
 
-      <div class="overview">
-        <div><strong id="stat-exams">0</strong><small>মোট পরীক্ষা</small></div>
-        <div><strong id="stat-sheets">0</strong><small>লেকচার শিট</small></div>
-        <div><strong>৭</strong><small>বিষয়ে অনুশীলন</small></div>
+        <button type="button" onclick="openWrittenCornerModal()" class="bg-white border border-[#e0e7dd] hover:border-[#167460] p-3.5 rounded-2xl text-left shadow-xs flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-lg flex-shrink-0">✍️</span>
+          <div class="min-w-0">
+            <h4 class="font-bold text-xs text-[#193c35] truncate">Written Corner</h4>
+            <p class="text-[10px] text-slate-500 truncate">রিটেন ও অনুবাদ</p>
+          </div>
+        </button>
       </div>
+
             <!-- আসন্ন পরীক্ষার কাউন্টডাউন ও জব সার্কুলার কার্ড -->
       <div id="exam-countdown-card" class="hidden bg-white border border-indigo-200 rounded-2xl p-4 shadow-xs space-y-2.5">
         <div class="flex items-center justify-between">
