@@ -4118,7 +4118,7 @@ window.resetPomodoro = () => {
   if ($('pomo-display')) $('pomo-display').textContent = '25:00';
   if ($('pomo-start-btn')) $('pomo-start-btn').textContent = '▶ শুরু করুন';
 };
-let rfPool = [], rfQueue = [], rfTime = 60, rfScore = 0, rfInterval = null, rfCurrentQ = null, rfQCounter = 0;
+let rfPool = [], rfQueue = [], rfTime = 60, rfScore = 0, rfInterval = null, rfCurrentQ = null, rfQCounter = 0, rfBusy = false;
 
 function shuffleRfArray(arr) {
   const copy = [...arr];
@@ -4130,19 +4130,19 @@ function shuffleRfArray(arr) {
 }
 
 window.startRapidFireDrill = async () => {
-  localStorage.removeItem('bv_rf_pool'); // পুরোনো আটকে থাকা ক্যাশ মুছে ফেলা
   $('rapid-fire-modal').classList.remove('hidden');
   $('rf-play-area').classList.remove('hidden');
   $('rf-over-area').classList.add('hidden');
   $('rf-options').innerHTML = '';
 
   if (!rfPool.length) {
-    $('rf-question').textContent = 'সব বিভাগের প্রশ্ন একসাথে লোড হচ্ছে...';
+    $('rf-question').textContent = 'প্রশ্ন লোড হচ্ছে...';
     if (!catalog.length) await loadCatalog();
 
-    // সব পরীক্ষার প্রশ্ন একসাথে প্যারালালভাবে আনা (একটার পর একটা অপেক্ষা করবে না)
+    // মেমোরি বা ডাটাবেজ থেকে দ্রুত সব প্রশ্ন সংগ্রহ (সর্বোচ্চ ১৫টি পরীক্ষা একসাথে, যাতে ১ সেকেন্ডে লোড হয়)
+    const sampleExams = shuffleRfArray(catalog).slice(0, 15);
     const allArrays = await Promise.all(
-      catalog.map(ex => getExamQuestions(ex).catch(() => []))
+      sampleExams.map(ex => getExamQuestions(ex).catch(() => []))
     );
 
     const seen = new Set();
@@ -4151,7 +4151,7 @@ window.startRapidFireDrill = async () => {
       const cleanText = (q?.text || '').trim();
       if (cleanText && Array.isArray(q.options) && q.options.length >= 2 && !seen.has(cleanText)) {
         seen.add(cleanText);
-        collected.push(q);
+        collected.push({ ...q, answer: Number(q.answer) });
       }
     });
 
@@ -4167,9 +4167,10 @@ window.startRapidFireDrill = async () => {
   rfTime = 60;
   rfScore = 0;
   rfQCounter = 0;
+  rfBusy = false;
   $('rf-score').textContent = '0';
   $('rf-timer').textContent = '60';
-  $('rf-feedback').textContent = `মোট ${rfPool.length}টি ইউনিক প্রশ্ন প্রস্তুত!`;
+  $('rf-feedback').textContent = '';
 
   clearInterval(rfInterval);
   rfInterval = setInterval(() => {
@@ -4187,34 +4188,54 @@ function nextRapidFireQuestion() {
 
   rfQCounter++;
   rfCurrentQ = rfQueue.pop();
-  $('rf-question').textContent = `${rfQCounter}. ${rfCurrentQ.text}`;
+  rfBusy = false;
+
+  const qBox = $('rf-question');
+  const optBox = $('rf-options');
+  qBox.textContent = `${rfQCounter}. ${rfCurrentQ.text}`;
+  optBox.innerHTML = '';
+
   const letters = ['ক', 'খ', 'গ', 'ঘ'];
-  $('rf-options').innerHTML = (rfCurrentQ.options || []).map((opt, idx) => `
-    <button type="button" onclick="answerRapidFire(${idx})" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:bg-slate-50 active:bg-slate-100 font-medium text-xs text-slate-800 transition">
-      <strong>${letters[idx] || (idx + 1)})</strong> ${escapeHTML(opt)}
-    </button>`).join('');
+  (rfCurrentQ.options || []).forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'w-full text-left p-3 rounded-xl border border-slate-200 bg-white font-medium text-xs text-slate-800';
+    btn.innerHTML = `<strong>${letters[idx] || (idx + 1)})</strong> ${escapeHTML(opt)}`;
+    btn.onclick = () => answerRapidFire(idx, btn);
+    optBox.appendChild(btn);
+  });
 }
 
+window.answerRapidFire = (idx, clickedBtn) => {
+  if (rfBusy || !rfCurrentQ || rfTime <= 0) return;
+  rfBusy = true;
 
-
-
-window.answerRapidFire = (idx) => {
-  if (!rfCurrentQ || rfTime <= 0) return;
   const fb = $('rf-feedback');
-  if (idx === rfCurrentQ.answer) {
+  const isRight = Number(idx) === Number(rfCurrentQ.answer);
+
+  if (clickedBtn) {
+    clickedBtn.style.background = isRight ? '#d1fae5' : '#fee2e2';
+    clickedBtn.style.borderColor = isRight ? '#059669' : '#dc2626';
+  }
+
+  if (isRight) {
     rfScore++;
     rfTime += 2;
     $('rf-score').textContent = rfScore;
-    fb.textContent = '✓ সঠিক! (+২ সেকেন্ড বোনাস)';
+    fb.textContent = '✓ সঠিক! (+২ সেকেন্ড)';
     fb.className = 'text-center text-xs font-bold h-4 text-emerald-600';
   } else {
     rfTime = Math.max(0, rfTime - 2);
-    fb.textContent = '✗ ভুল উত্তর! (-২ সেকেন্ড)';
+    fb.textContent = '✗ ভুল! (-২ সেকেন্ড)';
     fb.className = 'text-center text-xs font-bold h-4 text-red-600';
   }
+
   $('rf-timer').textContent = rfTime;
-  if (rfTime <= 0) finishRapidFire();
-  else nextRapidFire();
+
+  setTimeout(() => {
+    if (rfTime <= 0) finishRapidFire();
+    else nextRapidFireQuestion();
+  }, 220);
 };
 
 function finishRapidFire() {
@@ -4232,6 +4253,7 @@ window.stopRapidFire = () => {
   clearInterval(rfInterval);
   $('rapid-fire-modal').classList.add('hidden');
 };
+
 window.addXP = (points) => {
   if (!points || points <= 0) return;
   const current = Number(localStorage.getItem('bv_xp') || 0) + points;
