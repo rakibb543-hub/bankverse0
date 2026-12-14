@@ -3269,19 +3269,19 @@ loadCatalog();
       }
 
                   // ২. যেকোনো খোলা পপ-আপ বা মডাল থাকলে আগে সেটি বন্ধ করবে
-            const modals = [
-            'job-circulars-modal',
+                              const modals = [
+        'doubt-solver-modal',
+        'flashcards-modal',
+        'pomodoro-modal',
+        'rapid-fire-modal',
+        'job-circulars-modal',
         'written-corner-modal',
         'info-popup-modal',
         'in-app-video-modal',
         'edit-sheet-modal',
-
-
         'sheet-reader-modal',
         'side-menu',
         'edit-exam-modal',
-
-
         'all-courses-modal',
         'live-results-modal',
         'subject-bottom-sheet',
@@ -3292,6 +3292,11 @@ loadCatalog();
         'admin-merit-modal',
         'auth-screen'
       ];
+          if (id === 'in-app-video-modal' && $('player-iframe')) $('player-iframe').src = '';
+          if (id === 'sheet-reader-modal' && typeof stopReadAloud === 'function') stopReadAloud();
+          if (id === 'rapid-fire-modal' && typeof clearInterval === 'function') clearInterval(rfInterval);
+
+
 
       for (const id of modals) {
         const el = $(id);
@@ -3971,7 +3976,9 @@ window.addBulkFlashcards = async () => {
 };
 
 window.openFlashcardsModal = async () => {
+  history.pushState({ modal: 'flashcards' }, '');
   $('flashcards-modal').classList.remove('hidden');
+
   $('fc-card-text').textContent = 'কার্ড লোড হচ্ছে...';
   try {
     const snap = await getDocs(query(collection(db, 'flashcards'), orderBy('createdAt', 'desc')));
@@ -4071,6 +4078,7 @@ let pomoSeconds = 25 * 60, pomoTimer = null, pomoRunning = false;
 
 window.openPomodoroModal = () => {
   updatePomoTodayUI();
+  history.pushState({ modal: 'pomodoro' }, '');
   $('pomodoro-modal').classList.remove('hidden');
 };
 
@@ -4130,7 +4138,9 @@ function shuffleRfArray(arr) {
 }
 
 window.startRapidFireDrill = async () => {
+  history.pushState({ modal: 'rapidfire' }, '');
   $('rapid-fire-modal').classList.remove('hidden');
+
   $('rf-play-area').classList.remove('hidden');
   $('rf-over-area').classList.add('hidden');
   $('rf-options').innerHTML = '';
