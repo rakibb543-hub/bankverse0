@@ -4591,24 +4591,32 @@ checkSpacedRepetitionDue();
       loadDoubts();
     };
 
-    window.postNewDoubt = async () => {
+        window.postNewDoubt = async () => {
       if (!currentUser) { openAuth(); return; }
       const text = $('doubt-text').value.trim();
       const subject = $('doubt-subject').value;
-      if (!text) { alert('আগে আপনার প্রশ্নটি লিখুন।'); return; }
+      const file = $('doubt-image-file')?.files[0];
+
+      if (!text && !file) { alert('আগে আপনার প্রশ্নটি লিখুন অথবা ছবি সিলেক্ট করুন।'); return; }
 
       const btn = $('doubt-post-btn');
       btn.disabled = true; btn.textContent = 'পোস্ট হচ্ছে...';
       try {
+        let imageData = '';
+        if (file) {
+          imageData = await compressCircularImage(file);
+        }
         await addDoc(collection(db, 'doubts'), {
           uid: currentUser.uid,
           userName: currentUser.displayName || currentUser.email.split('@')[0],
           subject,
           text,
+          imageData,
           replies: [],
           createdAt: new Date().toISOString()
         });
         $('doubt-text').value = '';
+        if ($('doubt-image-file')) $('doubt-image-file').value = '';
         await loadDoubts();
       } catch (e) {
         alert('পোস্ট হয়নি: ' + e.message);
@@ -4616,6 +4624,7 @@ checkSpacedRepetitionDue();
         btn.disabled = false; btn.textContent = 'প্রশ্ন পোস্ট করুন';
       }
     };
+
 
     async function loadDoubts() {
       const box = $('doubts-list');
@@ -4646,8 +4655,9 @@ checkSpacedRepetitionDue();
                 </div>
                 ${(isAdmin() || currentUser?.uid === d.uid) ? `<button type="button" onclick="deleteDoubt('${d.id}')" class="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">মুছুন</button>` : ''}
               </div>
-              <p class="text-xs font-bold text-slate-900 leading-relaxed whitespace-pre-line">${escapeHTML(d.text)}</p>
-              
+                            ${d.text ? `<p class="text-xs font-bold text-slate-900 leading-relaxed whitespace-pre-line">${escapeHTML(d.text)}</p>` : ''}
+              ${d.imageData ? `<img src="${d.imageData}" alt="Doubt Image" onclick="window.open(this.src, '_blank')" class="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-slate-50 cursor-zoom-in">` : ''}
+
               <div class="space-y-1.5 pl-2 border-l-2 border-emerald-200">${repliesHtml}</div>
 
               <div class="flex gap-1.5 pt-1">
@@ -5279,8 +5289,15 @@ checkSpacedRepetitionDue();
           <option value="Analytical">Analytical</option>
         </select>
       </div>
-      <textarea id="doubt-text" rows="2" placeholder="যেমন: শতকরা বা Right form of verbs-এর কোন প্রশ্নটি বুঝতে পারছেন না তা লিখুন..." class="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:border-[#167460] focus:outline-none"></textarea>
+            <textarea id="doubt-text" rows="2" placeholder="যেমন: শতকরা বা Right form of verbs-এর কোন প্রশ্নটি বুঝতে পারছেন না তা লিখুন..." class="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:border-[#167460] focus:outline-none"></textarea>
+      <div class="flex items-center justify-between gap-2 p-2 bg-slate-50 border border-dashed border-slate-300 rounded-xl">
+        <label class="text-[11px] font-bold text-slate-600 cursor-pointer flex items-center gap-1.5">
+          <span>🖼️ প্রশ্নের ছবি দিন (ঐচ্ছিক):</span>
+          <input type="file" id="doubt-image-file" accept="image/*" class="text-[11px] max-w-[170px]">
+        </label>
+      </div>
       <button type="button" id="doubt-post-btn" onclick="postNewDoubt()" class="w-full py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">প্রশ্ন পোস্ট করুন</button>
+
     </div>
 
     <!-- সব প্রশ্ন ও সমাধানের তালিকা -->
