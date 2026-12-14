@@ -4118,21 +4118,55 @@ window.resetPomodoro = () => {
   if ($('pomo-display')) $('pomo-display').textContent = '25:00';
   if ($('pomo-start-btn')) $('pomo-start-btn').textContent = '▶ শুরু করুন';
 };
-let rfPool = [], rfTime = 60, rfScore = 0, rfInterval = null, rfCurrentQ = null, rfUsedIndices = new Set();
+let rfPool = [], rfQueue = [], rfTime = 60, rfScore = 0, rfInterval = null, rfCurrentQ = null;
+
+function shuffleRfArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 window.startRapidFireDrill = async () => {
   $('rapid-fire-modal').classList.remove('hidden');
   $('rf-play-area').classList.remove('hidden');
   $('rf-over-area').classList.add('hidden');
-  $('rf-question').textContent = 'প্রশ্ন প্রস্তুত হচ্ছে...';
   $('rf-options').innerHTML = '';
 
   if (!rfPool.length) {
-    for (const ex of catalog) {
-      const qs = await getExamQuestions(ex);
-      if (Array.isArray(qs)) {
-        rfPool.push(...qs.filter(q => q && q.text && Array.isArray(q.options) && q.options.length >= 2));
-      }
+    const cached = localStorage.getItem('bv_rf_pool');
+    if (cached) {
+      try { rfPool = JSON.parse(cached); } catch {}
+    }
+  }
+
+  if (!rfPool.length) {
+    $('rf-question').textContent = 'সব প্রশ্ন একসাথে লোড হচ্ছে...';
+    try {
+      const qSnap = await getDocs(collection(db, 'exam_questions'));
+      const seen = new Set();
+      const collected = [];
+
+      const addUnique = (qs) => {
+        (qs || []).forEach(q => {
+          const cleanText = (q?.text || '').trim();
+          if (cleanText && Array.isArray(q.options) && q.options.length >= 2 && !seen.has(cleanText)) {
+            seen.add(cleanText);
+            collected.push(q);
+          }
+        });
+      };
+
+      qSnap.docs.forEach(d => addUnique(d.data().questions));
+      catalog.forEach(ex => addUnique(ex.questions));
+
+      rfPool = collected;
+      try { localStorage.setItem('bv_rf_pool', JSON.stringify(rfPool)); } catch {}
+    } catch (e) {
+      $('rf-question').textContent = 'প্রশ্ন লোড হয়নি: ' + e.message;
+      return;
     }
   }
 
@@ -4141,9 +4175,9 @@ window.startRapidFireDrill = async () => {
     return;
   }
 
+  rfQueue = shuffleRfArray(rfPool);
   rfTime = 60;
   rfScore = 0;
-  rfUsedIndices.clear();
   $('rf-score').textContent = '0';
   $('rf-timer').textContent = '60';
   $('rf-feedback').textContent = '';
@@ -4160,17 +4194,9 @@ window.startRapidFireDrill = async () => {
 
 function nextRapidFireQuestion() {
   if (!rfPool.length) return;
-  if (rfUsedIndices.size >= rfPool.length) rfUsedIndices.clear();
+  if (!rfQueue.length) rfQueue = shuffleRfArray(rfPool);
 
-  let randomIdx, attempts = 0;
-  do {
-    randomIdx = Math.floor(Math.random() * rfPool.length);
-    attempts++;
-  } while (rfUsedIndices.has(randomIdx) && attempts < 50);
-
-  rfUsedIndices.add(randomIdx);
-  rfCurrentQ = rfPool[randomIdx];
-
+  rfCurrentQ = rfQueue.pop();
   $('rf-question').textContent = rfCurrentQ.text;
   const letters = ['ক', 'খ', 'গ', 'ঘ'];
   $('rf-options').innerHTML = (rfCurrentQ.options || []).map((opt, idx) => `
@@ -4178,6 +4204,7 @@ function nextRapidFireQuestion() {
       <strong>${letters[idx] || (idx + 1)})</strong> ${escapeHTML(opt)}
     </button>`).join('');
 }
+
 
 
 window.answerRapidFire = (idx) => {
