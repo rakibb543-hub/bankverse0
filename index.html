@@ -602,9 +602,13 @@
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-sky-200 space-y-3">
         <h3 class="font-bold text-sky-950 border-b pb-2 text-sm">📢 নতুন Job Circular / Exam Date যোগ করুন</h3>
         <input type="text" id="jc-title" placeholder="পদের নাম ও প্রতিষ্ঠান (যেমন: Bangladesh Bank AD - 200 Posts)" class="w-full p-2.5 border rounded-xl text-xs">
-        <input type="text" id="jc-deadline" placeholder="আবেদনের শেষ তারিখ / পরীক্ষার তারিখ (যেমন: ১৫ জানুয়ারি ২০২৭)" class="w-full p-2.5 border rounded-xl text-xs">
-        <textarea id="jc-details" rows="2" placeholder="যোগ্যতা, আবেদন ফি বা সংক্ষিপ্ত তথ্য..." class="w-full p-2.5 border rounded-xl text-xs"></textarea>
-        <input type="url" id="jc-link" placeholder="আবেদন বা সার্কুলার লিংক (ঐচ্ছিক)" class="w-full p-2.5 border rounded-xl text-xs">
+           <input type="text" id="jc-deadline" placeholder="আবেদনের শেষ তারিখ / পরীক্ষার তারিখ (যেমন: ১৫ জানুয়ারি ২০২৭)" class="w-full p-2.5 border rounded-xl text-xs">
+        <div class="p-2.5 border border-dashed border-sky-300 rounded-xl bg-sky-50/40">
+          <label class="block text-[11px] font-bold text-sky-900 mb-1">🖼️ সার্কুলারের ছবি সিলেক্ট করুন (JPG / PNG)</label>
+          <input type="file" id="jc-image-file" accept="image/*" class="w-full text-xs">
+        </div>
+        <input type="url" id="jc-link" placeholder="আবেদন লিংক (ঐচ্ছিক)" class="w-full p-2.5 border rounded-xl text-xs">
+
         <button type="button" onclick="publishJobCircular()" class="w-full py-2.5 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-xl text-xs shadow">সার্কুলার পাবলিশ করুন</button>
       </div>
 
@@ -4487,19 +4491,50 @@ checkSpacedRepetitionDue();
       } catch (e) { alert('এরর: ' + e.message); }
     };
 
+        function compressCircularImage(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const maxW = 1000;
+            const scale = img.width > maxW ? maxW / img.width : 1;
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', 0.8));
+          };
+          img.onerror = reject;
+          img.src = ev.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
     window.publishJobCircular = async () => {
       if (!isAdmin()) return;
       const title = $('jc-title').value.trim();
       const deadline = $('jc-deadline').value.trim();
-      const details = $('jc-details').value.trim();
       const link = $('jc-link').value.trim();
+      const file = $('jc-image-file')?.files[0];
+
       if (!title || !deadline) { alert('পদের নাম ও শেষ তারিখ লিখুন।'); return; }
       try {
+        let imageData = '';
+        if (file) {
+          imageData = await compressCircularImage(file);
+        }
         await addDoc(collection(db, 'job_circulars'), {
-          title, deadline, details, link, createdAt: new Date().toISOString()
+          title, deadline, imageData, link, createdAt: new Date().toISOString()
         });
-        $('jc-title').value = ''; $('jc-deadline').value = ''; $('jc-details').value = ''; $('jc-link').value = '';
-        alert('নতুন জব সার্কুলার পাবলিশ হয়েছে!');
+        $('jc-title').value = '';
+        $('jc-deadline').value = '';
+        $('jc-link').value = '';
+        if ($('jc-image-file')) $('jc-image-file').value = '';
+        alert('সার্কুলার ছবিসহ সফলভাবে পাবলিশ হয়েছে!');
       } catch (e) { alert('এরর: ' + e.message); }
     };
 
@@ -4516,17 +4551,18 @@ checkSpacedRepetitionDue();
           return;
         }
         box.innerHTML = rows.map(r => `
-          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2">
+          <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-2.5">
             <div class="flex justify-between items-start gap-2">
               <h4 class="font-bold text-sm text-slate-900">${escapeHTML(r.title)}</h4>
               ${isAdmin() ? `<button type="button" onclick="deleteJobCircular('${r.id}')" class="px-2 py-1 bg-red-100 text-red-700 rounded-lg text-[10px] font-bold">মুছুন</button>` : ''}
             </div>
             <p class="text-[11px] font-bold text-red-700">⏰ সময়সীমা / তারিখ: ${escapeHTML(r.deadline)}</p>
-            ${r.details ? `<p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHTML(r.details)}</p>` : ''}
-            ${r.link ? `<a href="${safeSheetURL(r.link)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 px-3 py-1.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-[11px]">বিস্তারিত / আবেদন লিংক ↗</a>` : ''}
+            ${r.imageData ? `<img src="${r.imageData}" alt="Circular" onclick="window.open(this.src, '_blank')" class="w-full rounded-xl border border-slate-200 shadow-xs cursor-zoom-in">` : ''}
+            ${r.link ? `<a href="${safeSheetURL(r.link)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 px-3 py-1.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-[11px]">আবেদন লিংক ↗</a>` : ''}
           </div>`).join('');
       } catch (e) { box.innerHTML = '<p class="text-red-600">' + e.message + '</p>'; }
     };
+
 
     window.deleteJobCircular = async (id) => {
       if (!isAdmin() || !confirm('এই সার্কুলারটি মুছে ফেলতে চান?')) return;
