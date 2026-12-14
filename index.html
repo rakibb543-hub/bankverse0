@@ -4643,7 +4643,9 @@ checkSpacedRepetitionDue();
                 <strong class="text-[11px]">${rep.isAdmin ? '🛡️ BankVerse Mentor' : escapeHTML(rep.userName)}</strong>
                 <span class="text-[9px] text-slate-400">${rep.createdAt ? date(rep.createdAt) : ''}</span>
               </div>
-              <p class="leading-relaxed whitespace-pre-line">${escapeHTML(rep.text)}</p>
+                            ${rep.text ? `<p class="leading-relaxed whitespace-pre-line">${escapeHTML(rep.text)}</p>` : ''}
+              ${rep.imageData ? `<img src="${rep.imageData}" alt="Solution Image" onclick="window.open(this.src, '_blank')" class="mt-1.5 w-full max-h-56 object-contain rounded-lg border border-slate-200 bg-white cursor-zoom-in">` : ''}
+
             </div>`).join('');
 
           return `
@@ -4660,10 +4662,15 @@ checkSpacedRepetitionDue();
 
               <div class="space-y-1.5 pl-2 border-l-2 border-emerald-200">${repliesHtml}</div>
 
-              <div class="flex gap-1.5 pt-1">
-                <input type="text" id="reply-input-${d.id}" placeholder="উত্তর বা সমাধান লিখুন..." class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none">
-                <button type="button" onclick="submitDoubtReply('${d.id}')" class="px-3 py-2 bg-[#167460] text-white font-bold rounded-xl text-xs">উত্তর দিন</button>
+                   <div class="flex items-center gap-1.5 pt-1">
+                <input type="text" id="reply-input-${d.id}" placeholder="উত্তর বা সমাধান লিখুন..." class="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none">
+                <label class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl text-xs cursor-pointer flex-shrink-0" title="সমাধানের ছবি যুক্ত করুন">
+                  🖼️<span id="reply-file-badge-${d.id}" class="text-[10px] font-bold text-emerald-700"></span>
+                  <input type="file" id="reply-file-${d.id}" accept="image/*" onchange="document.getElementById('reply-file-badge-${d.id}').textContent = this.files.length ? '✓' : ''" class="hidden">
+                </label>
+                <button type="button" id="reply-btn-${d.id}" onclick="submitDoubtReply('${d.id}')" class="px-3 py-2 bg-[#167460] text-white font-bold rounded-xl text-xs whitespace-nowrap">উত্তর দিন</button>
               </div>
+
             </article>`;
         }).join('');
       } catch (e) {
@@ -4671,13 +4678,22 @@ checkSpacedRepetitionDue();
       }
     }
 
-    window.submitDoubtReply = async (doubtId) => {
+        window.submitDoubtReply = async (doubtId) => {
       if (!currentUser) { openAuth(); return; }
       const input = $('reply-input-' + doubtId);
-      const text = input?.value.trim();
-      if (!text) return;
+      const fileInput = $('reply-file-' + doubtId);
+      const btn = $('reply-btn-' + doubtId);
+      const text = input?.value.trim() || '';
+      const file = fileInput?.files[0];
 
+      if (!text && !file) { alert('উত্তর লিখুন অথবা সমাধানের ছবি সিলেক্ট করুন।'); return; }
+
+      if (btn) { btn.disabled = true; btn.textContent = '...'; }
       try {
+        let imageData = '';
+        if (file) {
+          imageData = await compressCircularImage(file);
+        }
         const snap = await getDoc(doc(db, 'doubts', doubtId));
         if (!snap.exists()) return;
         const oldReplies = snap.data().replies || [];
@@ -4686,22 +4702,15 @@ checkSpacedRepetitionDue();
           userName: currentUser.displayName || currentUser.email.split('@')[0],
           isAdmin: isAdmin(),
           text,
+          imageData,
           createdAt: new Date().toISOString()
         });
         await updateDoc(doc(db, 'doubts', doubtId), { replies: oldReplies });
         await loadDoubts();
       } catch (e) {
         alert('উত্তর পাঠানো যায়নি: ' + e.message);
-      }
-    };
-
-    window.deleteDoubt = async (doubtId) => {
-      if (!confirm('এই প্রশ্নটি মুছে ফেলতে চান?')) return;
-      try {
-        await deleteDoc(doc(db, 'doubts', doubtId));
-        await loadDoubts();
-      } catch (e) {
-        alert(e.message);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'উত্তর দিন'; }
       }
     };
 
