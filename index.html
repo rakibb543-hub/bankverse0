@@ -571,12 +571,18 @@
       <!-- নতুন Written & Translation টপিক যোগ করার বক্স -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-teal-200 space-y-3">
         <h3 class="font-bold text-teal-900 border-b pb-2 text-sm">✍️ নতুন Written / Translation টপিক দিন</h3>
-        <select id="wr-category" class="w-full p-2.5 border rounded-xl text-xs font-bold bg-white">
-          <option value="Focus Writing">Focus Writing (English / Bangla)</option>
-          <option value="Bangla to English">Translation (Bangla ➔ English)</option>
-          <option value="English to Bangla">Translation (English ➔ Bangla)</option>
-          <option value="Precis & Passage">Precis & Comprehension</option>
+                <select id="wr-category" class="w-full p-2.5 border rounded-xl text-xs font-bold bg-white">
+          <option value="Focus Writing (English)">1. Focus Writing in English (30)</option>
+          <option value="Focus Writing (Bangla)">2. Focus Writing in Bangla (30)</option>
+          <option value="General Knowledge">3. General Knowledge (10)</option>
+          <option value="Mathematics (Written)">4. Mathematics - SSC Level (30)</option>
+          <option value="Bangla to English">5. Bangla to English Translation (20)</option>
+          <option value="Analytical & Argumentative">6. Analytical, Critical & Argumentative Writing (40)</option>
+          <option value="Bangla Grammar (Written)">7. বাংলা ব্যাকরণ - লিখিত (10)</option>
+          <option value="English Proficiency (Written)">8. English Language Proficiency (20)</option>
+          <option value="Financial & Banking">9. Financial and Banking Knowledge (10)</option>
         </select>
+
         <input type="text" id="wr-title" placeholder="টপিকের শিরোনাম (যেমন: Inflation & Bangladesh Economy)" class="w-full p-2.5 border rounded-xl text-xs">
         <textarea id="wr-prompt" rows="3" placeholder="প্রশ্ন বা অনুবাদের প্যাসেজটি এখানে লিখুন..." class="w-full p-2.5 border rounded-xl text-xs"></textarea>
         <textarea id="wr-sample" rows="4" placeholder="নমুনা উত্তর (Sample Answer) লিখুন..." class="w-full p-2.5 border rounded-xl text-xs bg-emerald-50/30"></textarea>
@@ -4387,13 +4393,10 @@ checkSpacedRepetitionDue();
       }
     };
 
-    window.filterWrittenTopics = (cat) => {
+        window.filterWrittenTopics = (cat) => {
       activeWrittenCat = cat;
       document.querySelectorAll('.wr-filter-btn').forEach(b => {
-        const isMatch = (cat === 'All' && b.textContent.includes('সবগুলো')) ||
-                        (cat === 'Focus Writing' && b.textContent.includes('Focus')) ||
-                        (cat === 'Bangla to English' && b.textContent.includes('Bn')) ||
-                        (cat === 'English to Bangla' && b.textContent.includes('En ➔'));
+        const isMatch = b.dataset.cat === cat;
         b.className = isMatch
           ? 'wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap'
           : 'wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap';
@@ -5276,12 +5279,19 @@ checkSpacedRepetitionDue();
   </div>
 
   <div class="max-w-2xl mx-auto p-4 space-y-3">
-    <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
-      <button type="button" onclick="filterWrittenTopics('All')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap">সবগুলো</button>
-      <button type="button" onclick="filterWrittenTopics('Focus Writing')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Focus Writing</button>
-      <button type="button" onclick="filterWrittenTopics('Bangla to English')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Bn ➔ En</button>
-      <button type="button" onclick="filterWrittenTopics('English to Bangla')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">En ➔ Bn</button>
+        <div id="wr-filter-bar" class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+      <button type="button" data-cat="All" onclick="filterWrittenTopics('All')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap">সবগুলো (200)</button>
+      <button type="button" data-cat="Focus Writing (English)" onclick="filterWrittenTopics('Focus Writing (English)')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Focus (En)</button>
+      <button type="button" data-cat="Focus Writing (Bangla)" onclick="filterWrittenTopics('Focus Writing (Bangla)')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Focus (Bn)</button>
+      <button type="button" data-cat="Bangla to English" onclick="filterWrittenTopics('Bangla to English')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Bn ➔ En</button>
+      <button type="button" data-cat="Analytical & Argumentative" onclick="filterWrittenTopics('Analytical & Argumentative')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Analytical & Argument</button>
+      <button type="button" data-cat="Mathematics (Written)" onclick="filterWrittenTopics('Mathematics (Written)')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Math</button>
+      <button type="button" data-cat="English Proficiency (Written)" onclick="filterWrittenTopics('English Proficiency (Written)')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Eng Grammar</button>
+      <button type="button" data-cat="Bangla Grammar (Written)" onclick="filterWrittenTopics('Bangla Grammar (Written)')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">বাংলা ব্যাকরণ</button>
+      <button type="button" data-cat="General Knowledge" onclick="filterWrittenTopics('General Knowledge')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">GK</button>
+      <button type="button" data-cat="Financial & Banking" onclick="filterWrittenTopics('Financial & Banking')" class="wr-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Banking</button>
     </div>
+
 
     <div id="written-topics-list" class="space-y-4">
       <p class="text-center text-sm text-slate-400 py-8">টপিক লোড হচ্ছে...</p>
