@@ -586,9 +586,20 @@
         <input type="text" id="wr-title" placeholder="টপিকের শিরোনাম (যেমন: Inflation & Bangladesh Economy)" class="w-full p-2.5 border rounded-xl text-xs">
         <textarea id="wr-prompt" rows="3" placeholder="প্রশ্ন বা অনুবাদের প্যাসেজটি এখানে লিখুন..." class="w-full p-2.5 border rounded-xl text-xs"></textarea>
         <textarea id="wr-sample" rows="4" placeholder="নমুনা উত্তর (Sample Answer) লিখুন..." class="w-full p-2.5 border rounded-xl text-xs bg-emerald-50/30"></textarea>
-        <input type="text" id="wr-vocab" placeholder="গুরুত্বপূর্ণ শব্দার্থ (যেমন: Remittance = প্রবাসী আয়, Inflation = মুদ্রাস্ফীতি)" class="w-full p-2.5 border rounded-xl text-xs">
+                <input type="text" id="wr-vocab" placeholder="গুরুত্বপূর্ণ শব্দার্থ (যেমন: Remittance = প্রবাসী আয়, Inflation = মুদ্রাস্ফীতি)" class="w-full p-2.5 border rounded-xl text-xs">
         <button type="button" onclick="publishWrittenTopic()" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-xs shadow">রিটেন টপিক পাবলিশ করুন</button>
+
+        <!-- Bulk JSON Import for Written Corner -->
+        <div class="p-3 bg-teal-50/70 border border-teal-200 rounded-xl space-y-2 mt-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-teal-950">⚡ Bulk JSON Import (একসাথে অনেকগুলো)</label>
+            <input type="file" accept=".json,application/json" onchange="event.target.files[0]?.text().then(t => $('wr-json-paste').value = t)" class="text-[11px] max-w-[160px]">
+          </div>
+          <textarea id="wr-json-paste" rows="3" placeholder='[{"category":"Focus Writing (English)","title":"...","prompt":"...","sample":"...","vocab":"..."}]' class="w-full p-2 border border-teal-200 rounded-xl text-xs bg-white font-mono"></textarea>
+          <button type="button" onclick="importWrittenBulkJson()" class="w-full py-2 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে সব টপিক পাবলিশ করুন</button>
+        </div>
       </div>
+
       <!-- অ্যাডমিন: Exam Countdown ও Daily Banking Digest আপডেট -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-indigo-200 space-y-3">
         <h3 class="font-bold text-indigo-950 border-b pb-2 text-sm">⏳ Exam Countdown & Daily Banking Term</h3>
@@ -3131,9 +3142,12 @@ window.reportWrongQuestion = async (idx, btn) => {
   btn.disabled = true;
   btn.textContent = 'পাঠানো হচ্ছে...';
   try {
+    const matchedExam = catalog.find(ex => (ex.questions || []).some(item => item.text === q.text));
     await addDoc(collection(db, 'reports'), {
       uid: currentUser.uid,
       userName: currentUser.displayName || currentUser.email.split('@')[0],
+      examId: matchedExam ? matchedExam.id : '',
+      qIndex: idx,
       questionText: q.text,
       correctOption: q.options?.[q.answer] || '',
       note: note.trim(),
@@ -3148,6 +3162,7 @@ window.reportWrongQuestion = async (idx, btn) => {
   }
 };
 
+
 window.loadAdminReports = async () => {
   if (!isAdmin()) return;
   const box = $('admin-reports-list');
@@ -3161,16 +3176,85 @@ window.loadAdminReports = async () => {
       return;
     }
     box.innerHTML = rows.map(r => `
-      <div class="p-3 rounded-xl border border-red-100 bg-red-50/50 space-y-1">
+      <div class="p-3 rounded-xl border border-red-100 bg-red-50/50 space-y-1.5">
         <div class="flex justify-between items-start gap-2">
           <strong class="text-slate-900">${escapeHTML(r.questionText)}</strong>
-          <button type="button" onclick="deleteReport('${r.id}')" class="px-2 py-1 bg-white border rounded-lg text-[10px] font-bold text-red-700 flex-shrink-0">সমাধান হয়েছে ✓</button>
+          <div class="flex gap-1 flex-shrink-0">
+            <button type="button" onclick="quickEditReportedQuestion('${r.id}', '${r.examId || ''}', ${JSON.stringify(r.questionText).replace(/"/g, '&quot;')})" class="px-2 py-1 bg-sky-600 text-white rounded-lg text-[10px] font-bold">✏️ এডিট</button>
+            <button type="button" onclick="deleteReport('${r.id}')" class="px-2 py-1 bg-white border rounded-lg text-[10px] font-bold text-red-700">সমাধান ✓</button>
+          </div>
         </div>
         <p class="text-[11px] text-emerald-800">সেট করা উত্তর: ${escapeHTML(r.correctOption)}</p>
         <p class="text-[11px] font-bold text-red-700">শিক্ষার্থীর অভিযোগ (${escapeHTML(r.userName)}): ${escapeHTML(r.note)}</p>
       </div>`).join('');
   } catch (e) {
     box.innerHTML = '<p class="text-red-600">' + e.message + '</p>';
+  }
+};
+
+window.quickEditReportedQuestion = async (reportId, examId, oldQuestionText) => {
+  if (!isAdmin()) return;
+  try {
+    let targetExam = examId ? catalog.find(x => x.id === examId) : null;
+    let targetQs = [];
+    let qIdx = -1;
+
+    if (targetExam) {
+      targetQs = await getExamQuestions(targetExam);
+      qIdx = targetQs.findIndex(q => q.text === oldQuestionText);
+    }
+
+    if (qIdx === -1) {
+      for (const ex of catalog) {
+        const qs = await getExamQuestions(ex);
+        const found = qs.findIndex(q => q.text === oldQuestionText);
+        if (found !== -1) {
+          targetExam = ex;
+          targetQs = qs;
+          qIdx = found;
+          break;
+        }
+      }
+    }
+
+    if (!targetExam || qIdx === -1) {
+      alert('ডাটাবেজে এই প্রশ্নটি খুঁজে পাওয়া যায়নি (হয়তো পরীক্ষাটি ডিলিট করা হয়েছে)।');
+      return;
+    }
+
+    const q = targetQs[qIdx];
+    const newText = prompt('১. প্রশ্নটি এডিট করুন:', q.text);
+    if (newText === null) return;
+
+    const newOpts = [];
+    const labels = ['ক (0)', 'খ (1)', 'গ (2)', 'ঘ (3)'];
+    for (let i = 0; i < 4; i++) {
+      const val = prompt(`২. অপশন ${labels[i]} লিখুন:`, q.options[i] || '');
+      if (val === null) return;
+      newOpts.push(val.trim());
+    }
+
+    const ansInput = prompt(`৩. সঠিক অপশন নম্বর দিন (0 = ক, 1 = খ, 2 = গ, 3 = ঘ):`, String(q.answer));
+    if (ansInput === null) return;
+    const newAns = Math.min(3, Math.max(0, Number(ansInput)));
+
+    const newExp = prompt('৪. ব্যাখ্যা এডিট করুন:', q.explanation || '');
+    if (newExp === null) return;
+
+    targetQs[qIdx] = { ...q, text: newText.trim(), options: newOpts, answer: newAns, explanation: newExp.trim() };
+
+    if (targetExam.questions && targetExam.questions.length) {
+      await updateDoc(doc(db, 'exams', targetExam.id), { questions: targetQs });
+    } else {
+      await setDoc(doc(db, 'exam_questions', targetExam.id), { questions: targetQs });
+    }
+
+    if (confirm('প্রশ্ন ও উত্তর সফলভাবে আপডেট হয়েছে! রিপোর্টটি কি তালিকা থেকে মুছে ফেলবেন?')) {
+      await deleteDoc(doc(db, 'reports', reportId));
+    }
+    loadAdminReports();
+  } catch (e) {
+    alert('এডিট হয়নি: ' + e.message);
   }
 };
 
@@ -4376,6 +4460,35 @@ checkSpacedRepetitionDue();
         alert('রিটেন ও অনুবাদ টপিক সফলভাবে পাবলিশ হয়েছে!');
       } catch (e) {
         alert('এরর: ' + e.message);
+      }
+    };
+    window.importWrittenBulkJson = async () => {
+      if (!isAdmin()) return;
+      const raw = $('wr-json-paste').value.trim();
+      if (!raw) { alert('আগে JSON কোড পেস্ট করুন অথবা ফাইল সিলেক্ট করুন।'); return; }
+      try {
+        const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const list = JSON.parse(cleaned);
+        if (!Array.isArray(list) || !list.length) throw new Error('JSON অবশ্যই একটি Array [...] হতে হবে।');
+
+        const defaultCat = $('wr-category').value;
+        let count = 0;
+        for (const item of list) {
+          if (!item.title || !item.prompt || !item.sample) continue;
+          await addDoc(collection(db, 'written_topics'), {
+            category: item.category || defaultCat,
+            title: String(item.title).trim(),
+            prompt: String(item.prompt).trim(),
+            sample: String(item.sample).trim(),
+            vocab: String(item.vocab || '').trim(),
+            createdAt: new Date().toISOString()
+          });
+          count++;
+        }
+        $('wr-json-paste').value = '';
+        alert(`সফলভাবে ${count}টি রিটেন টপিক পাবলিশ হয়েছে!`);
+      } catch (e) {
+        alert('JSON এরর: ' + e.message);
       }
     };
 
