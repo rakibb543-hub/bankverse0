@@ -5033,10 +5033,15 @@ checkSpacedRepetitionDue();
         });
         if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
 
-                const [examsSnap, eqSnap] = await Promise.all([
+                        let eqError = '';
+        const [examsSnap, eqSnap] = await Promise.all([
           getDocs(collection(db, 'exams')),
-          getDocs(collection(db, 'exam_questions')).catch(() => ({ docs: [] }))
+          getDocs(collection(db, 'exam_questions')).catch(err => {
+            eqError = err.message;
+            return { docs: [] };
+          })
         ]);
+
 
         const examMetaMap = {};
         const allQsArrays = [];
@@ -5096,7 +5101,8 @@ checkSpacedRepetitionDue();
         }
 
         if (!finalQuestions.length) {
-          alert(`মোট প্রশ্ন পাওয়া গেছে: ${pool.length}টি (ডকুমেন্ট: ${qSnap.size}টি), কিন্তু নির্বাচিত বিষয়ের সাথে মেলেনি।`);
+                    alert(`Exams: ${examsSnap.size}টি, ExamQuestions: ${eqSnap.docs.length}টি, মোট প্রশ্ন: ${pool.length}টি। Error: ${eqError || 'None'}`);
+
           return;
         }
 
