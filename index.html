@@ -584,14 +584,12 @@
         </select>
                 <textarea id="fc-bulk-input" rows="3" placeholder="প্রতি লাইনে ১টি করে কার্ড লিখুন (সামনে | পেছনে)" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
         <button type="button" onclick="addBulkFlashcards()" class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-xs shadow">ফ্ল্যাশকার্ড পাবলিশ করুন</button>
-        <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2 mt-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-blue-950">⚡ Flashcards JSON Import</label>
-            <input type="file" accept=".json,application/json" onchange="event.target.files[0]?.text().then(t => $('fc-json-paste').value = t)" class="text-[11px] max-w-[160px]">
-          </div>
-          <textarea id="fc-json-paste" rows="2" placeholder='[{"category":"English Vocabulary","front":"Ameliorate","back":"উন্নত করা"}]' class="w-full p-2 border border-blue-200 rounded-xl text-xs bg-white font-mono"></textarea>
-          <button type="button" onclick="importFlashcardsBulkJson()" class="w-full py-2 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে সব ফ্ল্যাশকার্ড পাবলিশ করুন</button>
+                <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2.5 mt-2">
+          <label class="block text-xs font-bold text-blue-950">⚡ Flashcards JSON File Upload</label>
+          <input type="file" id="fc-json-file" accept=".json,application/json,text/plain" class="w-full p-2 border border-blue-200 rounded-xl text-xs bg-white">
+          <button type="button" id="fc-json-btn" onclick="importFlashcardsBulkJson()" class="w-full py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে সব ফ্ল্যাশকার্ড পাবলিশ করুন</button>
         </div>
+
       </div>
 
       <!-- নতুন Written & Translation টপিক যোগ করার বক্স -->
@@ -4913,28 +4911,54 @@ checkSpacedRepetitionDue();
       return JSON.parse(cleaned);
     }
 
-    window.importFlashcardsBulkJson = async () => {
+        window.importFlashcardsBulkJson = () => {
       if (!isAdmin()) return;
-      const raw = $('fc-json-paste').value.trim();
-      if (!raw) { alert('আগে JSON কোড পেস্ট করুন বা ফাইল সিলেক্ট করুন।'); return; }
-      try {
-        const list = parseCleanJson(raw);
-        if (!Array.isArray(list) || !list.length) throw new Error('JSON অবশ্যই একটি Array [...] হতে হবে।');
-        const defaultCat = $('fc-category').value;
-        let count = 0;
-        for (const item of list) {
-          if (!item.front || !item.back) continue;
-          await addDoc(collection(db, 'flashcards'), {
-            category: item.category || defaultCat,
-            front: String(item.front).trim(),
-            back: String(item.back).trim(),
-            createdAt: new Date().toISOString()
-          });
-          count++;
+      const fileInput = $('fc-json-file');
+      const file = fileInput?.files?.[0];
+      if (!file) { alert('আগে Choose File থেকে JSON ফাইলটি সিলেক্ট করুন।'); return; }
+
+      const btn = $('fc-json-btn');
+      btn.disabled = true;
+      btn.textContent = 'ফাইল পড়া হচ্ছে...';
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const list = parseCleanJson(e.target.result);
+          if (!Array.isArray(list) || !list.length) throw new Error('JSON ফাইলটি সঠিক নয়।');
+          const defaultCat = $('fc-category').value;
+          const validItems = list.filter(item => item.front && item.back);
+          let count = 0;
+
+          for (let i = 0; i < validItems.length; i += 20) {
+            const batch = validItems.slice(i, i + 20);
+            await Promise.all(batch.map(item =>
+              addDoc(collection(db, 'flashcards'), {
+                category: item.category || defaultCat,
+                front: String(item.front).trim(),
+                back: String(item.back).trim(),
+                createdAt: new Date().toISOString()
+              })
+            ));
+            count += batch.length;
+            btn.textContent = `আপলোড হচ্ছে... (${count}/${validItems.length})`;
+          }
+
+          fileInput.value = '';
+          alert(`সফলভাবে ${count}টি ফ্ল্যাশকার্ড পাবলিশ হয়েছে!`);
+        } catch (err) {
+          alert('JSON এরর: ' + err.message);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'JSON থেকে সব ফ্ল্যাশকার্ড পাবলিশ করুন';
         }
-        $('fc-json-paste').value = '';
-        alert(`সফলভাবে ${count}টি ফ্ল্যাশকার্ড পাবলিশ হয়েছে!`);
-      } catch (e) { alert('JSON এরর: ' + e.message); }
+      };
+      reader.onerror = () => {
+        alert('ফাইলটি পড়া যায়নি।');
+        btn.disabled = false;
+        btn.textContent = 'JSON থেকে সব ফ্ল্যাশকার্ড পাবলিশ করুন';
+      };
+      reader.readAsText(file);
     };
 
     window.importDigestJson = async () => {
