@@ -5033,42 +5033,55 @@ checkSpacedRepetitionDue();
         });
         if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
 
+                const [examsSnap, eqSnap] = await Promise.all([
+          getDocs(collection(db, 'exams')),
+          getDocs(collection(db, 'exam_questions')).catch(() => ({ docs: [] }))
+        ]);
+
         const examMetaMap = {};
-        catalog.forEach(ex => { examMetaMap[ex.id] = ex; });
+        const allQsArrays = [];
 
-        const qSnap = await getDocs(collection(db, 'exam_questions'));
-        const allQsArrays = qSnap.docs.map(d => {
-          const ex = examMetaMap[d.id] || {};
-          const qs = d.data().questions || [];
-          return qs.map(q => {
-            let detectedSubj = (q.subject || '').trim();
-            if (!detectedSubj || !subjects.some(s => s.toLowerCase() === detectedSubj.toLowerCase())) {
-              if (subjects.some(s => s.toLowerCase() === (ex.category || '').toLowerCase())) {
-                detectedSubj = ex.category;
-              } else if (subjects.some(s => s.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) {
-                detectedSubj = ex.archiveCategory;
-              } else {
-                const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
-                const hasBangla = /[\u0980-\u09FF]/.test(txt);
-                const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
-                if (hasMath) detectedSubj = 'Math';
-                else if (hasBangla) detectedSubj = 'Bangla';
-                else detectedSubj = 'English';
-              }
-            }
-            return { ...q, subject: detectedSubj };
-          });
-        });
-
-        catalog.forEach(ex => {
-          if (ex.questions && ex.questions.length) {
-            allQsArrays.push(ex.questions.map(q => ({ ...q, subject: q.subject || ex.category || 'General' })));
+        examsSnap.docs.forEach(d => {
+          const ex = { id: d.id, ...d.data() };
+          examMetaMap[d.id] = ex;
+          if (Array.isArray(ex.questions) && ex.questions.length) {
+            allQsArrays.push(ex.questions.map(q => ({ ...q, _ex: ex })));
           }
         });
 
+        eqSnap.docs.forEach(d => {
+          const ex = examMetaMap[d.id] || {};
+          const qs = d.data().questions || [];
+          if (Array.isArray(qs) && qs.length) {
+            allQsArrays.push(qs.map(q => ({ ...q, _ex: ex })));
+          }
+        });
+
+        const formattedArrays = allQsArrays.map(arr => arr.map(q => {
+          const ex = q._ex || {};
+          let detectedSubj = (q.subject || '').trim();
+          if (!detectedSubj || !subjects.some(s => s.toLowerCase() === detectedSubj.toLowerCase())) {
+            if (subjects.some(s => s.toLowerCase() === (ex.category || '').toLowerCase())) {
+              detectedSubj = ex.category;
+            } else if (subjects.some(s => s.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) {
+              detectedSubj = ex.archiveCategory;
+            } else {
+              const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
+              const hasBangla = /[\u0980-\u09FF]/.test(txt);
+              const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
+              if (hasMath) detectedSubj = 'Math';
+              else if (hasBangla) detectedSubj = 'Bangla';
+              else detectedSubj = 'English';
+            }
+          }
+          return { ...q, subject: detectedSubj };
+        }));
+
+        const qSnap = { size: examsSnap.size + eqSnap.docs.length };
+
         const seenTexts = new Set();
         const pool = [];
-        allQsArrays.flat().forEach(q => {
+        formattedArrays.flat().forEach(q => {
           const key = (q.text || '').trim();
           if (key && !seenTexts.has(key)) {
             seenTexts.add(key);
