@@ -368,14 +368,31 @@
           </div>
         </button>
 
-        <button type="button" onclick="openWrittenCornerModal()" class="bg-white border border-[#e0e7dd] hover:border-[#167460] p-3.5 rounded-2xl text-left shadow-xs flex items-center gap-3">
+                <button type="button" onclick="openWrittenCornerModal()" class="bg-white border border-[#e0e7dd] hover:border-[#167460] p-3.5 rounded-2xl text-left shadow-xs flex items-center gap-3">
           <span class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center text-lg flex-shrink-0">✍️</span>
           <div class="min-w-0">
             <h4 class="font-bold text-xs text-[#193c35] truncate">Written Corner</h4>
             <p class="text-[10px] text-slate-500 truncate">রিটেন ও অনুবাদ</p>
           </div>
         </button>
+
+        <button type="button" onclick="openCustomTestModal()" class="bg-white border border-[#e0e7dd] hover:border-[#167460] p-3.5 rounded-2xl text-left shadow-xs flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center text-lg flex-shrink-0">🎛️</span>
+          <div class="min-w-0">
+            <h4 class="font-bold text-xs text-[#193c35] truncate">Custom Test</h4>
+            <p class="text-[10px] text-slate-500 truncate">নিজের মতো পরীক্ষা বানান</p>
+          </div>
+        </button>
+
+        <button type="button" onclick="openGlobalLeaderboard()" class="bg-white border border-[#e0e7dd] hover:border-[#167460] p-3.5 rounded-2xl text-left shadow-xs flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center text-lg flex-shrink-0">🏆</span>
+          <div class="min-w-0">
+            <h4 class="font-bold text-xs text-[#193c35] truncate">Top Learners</h4>
+            <p class="text-[10px] text-slate-500 truncate">সেরা ১০ পরীক্ষার্থী</p>
+          </div>
+        </button>
       </div>
+
 
             <!-- আসন্ন পরীক্ষার কাউন্টডাউন ও জব সার্কুলার কার্ড -->
       <div id="exam-countdown-card" class="hidden bg-white border border-indigo-200 rounded-2xl p-4 shadow-xs space-y-2.5">
@@ -991,7 +1008,11 @@
         <div id="res-solutions" class="space-y-3 max-h-[55vh] overflow-y-auto pr-1"></div>
       </div>
 
-      <button onclick="document.getElementById('result-modal').classList.add('hidden')" class="w-full py-3 bg-slate-900 text-white font-bold rounded-xl text-sm">বন্ধ করুন</button>
+            <div class="flex gap-2">
+        <button type="button" onclick="downloadResultCard()" class="flex-1 py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-xs shadow">📸 Result Card ডাউনলোড</button>
+        <button onclick="document.getElementById('result-modal').classList.add('hidden')" class="flex-1 py-3 bg-slate-900 text-white font-bold rounded-xl text-xs">বন্ধ করুন</button>
+      </div>
+
 
     </div>
   </div>
@@ -1321,11 +1342,18 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             meritBtn.onclick = () => openAdminMeritList(e.id, e.title);
             adminBox.append(meritBtn);
             card.append(adminBox);
-                        const editBtn = document.createElement('button');
+                                    const editBtn = document.createElement('button');
             editBtn.className = 'card-action flex-1';
             editBtn.style.background = '#e0f2fe'; editBtn.style.color = '#0369a1'; editBtn.textContent = 'নাম এডিট';
             editBtn.onclick = () => renameExam(e.id, e.title);
             adminBox.append(editBtn);
+
+            const qEditBtn = document.createElement('button');
+            qEditBtn.className = 'card-action flex-1';
+            qEditBtn.style.background = '#ede9fe'; qEditBtn.style.color = '#5b21b6'; qEditBtn.textContent = 'প্রশ্ন এডিট';
+            qEditBtn.onclick = () => openAdminQuestionEditor(e.id);
+            adminBox.append(qEditBtn);
+
 
           }
           container.append(card);
@@ -3384,7 +3412,8 @@ loadCatalog();
 
                   // ২. যেকোনো খোলা পপ-আপ বা মডাল থাকলে আগে সেটি বন্ধ করবে
                               const modals = [
-        'doubt-solver-modal',
+       'custom-test-modal', 'global-lb-modal', 'admin-q-editor-modal',
+ 'doubt-solver-modal',
         'flashcards-modal',
         'pomodoro-modal',
         'rapid-fire-modal',
@@ -3606,7 +3635,8 @@ loadCatalog();
               </div>
               <div class="flex items-center gap-2">
                                 <button onclick="qbOpenSetup('${item.id}')" class="card-action" style="background:#123e36;color:#fff;">শুরু করুন</button>
-                ${isAdmin() ? `<button onclick="renameExam('${item.id}', '${escapeHTML(item.subtopic || item.title)}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+                ${isAdmin() ? `<button onclick="openAdminQuestionEditor('${item.id}')" class="card-action" style="background:#ede9fe;color:#5b21b6;">প্রশ্ন এডিট</button><button onclick="renameExam('${item.id}', '${escapeHTML(item.subtopic || item.title)}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">নাম</button><button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+
               </div>
 
             </div>`;
@@ -3812,7 +3842,8 @@ loadCatalog();
             </div>
             <div class="flex items-center gap-2">
               <button class="start-btn card-action" style="${btnStyle}">${btnText}</button>
-                     ${isAdmin() ? `<button onclick="renameExam('${e.id}', '${escapeHTML(e.title)}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button class="del-ez-btn card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+                     ${isAdmin() ? `<button onclick="openAdminQuestionEditor('${e.id}')" class="card-action" style="background:#ede9fe;color:#5b21b6;">প্রশ্ন এডিট</button><button onclick="renameExam('${e.id}', '${escapeHTML(e.title)}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">নাম</button><button class="del-ez-btn card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+
 
             </div>`;
 
@@ -4977,7 +5008,254 @@ checkSpacedRepetitionDue();
       } catch (e) { alert('JSON এরর: ' + e.message); }
     };
 
+    // === ১. Custom Model Test Generator ===
+    window.openCustomTestModal = () => {
+      if (!currentUser) { openAuth(); return; }
+      const defaults = { Bangla: 5, English: 5, Math: 5, GK: 5, Finance: 0, ICT: 0, 'Analytical Ability': 0 };
+      $('custom-subj-inputs').innerHTML = subjects.map(sub => `
+        <div class="p-2.5 bg-slate-50 border rounded-xl flex items-center justify-between gap-2">
+          <span class="font-bold text-slate-700 truncate">${escapeHTML(sub)}</span>
+          <input type="number" data-csub="${escapeHTML(sub)}" value="${defaults[sub] ?? 0}" min="0" max="50" class="custom-q-count w-14 p-1.5 border rounded-lg text-center font-bold bg-white">
+        </div>`).join('');
+      history.pushState({ modal: 'customtest' }, '');
+      $('custom-test-modal').classList.remove('hidden');
+    };
 
+    window.generateAndStartCustomExam = async () => {
+      const btn = $('start-custom-btn');
+      btn.disabled = true; btn.textContent = 'প্রশ্ন তৈরি হচ্ছে...';
+      try {
+        if (!catalog.length) await loadCatalog();
+        const reqMap = {};
+        let totalNeeded = 0;
+        document.querySelectorAll('.custom-q-count').forEach(inp => {
+          const n = Math.max(0, Number(inp.value) || 0);
+          if (n > 0) { reqMap[inp.dataset.csub] = n; totalNeeded += n; }
+        });
+        if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
+
+        const sampleExams = [...catalog].sort(() => Math.random() - 0.5).slice(0, 25);
+        const allQsArrays = await Promise.all(sampleExams.map(ex => getExamQuestions(ex).then(qs => qs.map(q => ({ ...q, subject: q.subject || ex.category || 'General' }))).catch(() => [])));
+        const pool = allQsArrays.flat();
+
+        let finalQuestions = [];
+        for (const [sub, count] of Object.entries(reqMap)) {
+          const subPool = pool.filter(q => (q.subject || '').toLowerCase() === sub.toLowerCase()).sort(() => Math.random() - 0.5);
+          finalQuestions.push(...subPool.slice(0, count));
+        }
+
+        if (!finalQuestions.length) { alert('পর্যাপ্ত প্রশ্ন পাওয়া যায়নি।'); return; }
+        const duration = Math.max(1, Number($('custom-exam-mins').value) || 20);
+        $('custom-test-modal').classList.add('hidden');
+
+        currentExam = {
+          id: 'custom_' + Date.now(),
+          title: `Custom Model Test (${finalQuestions.length} প্রশ্ন)`,
+          kind: 'custom',
+          duration,
+          negative: 0.25,
+          selectedSubjects: Object.keys(reqMap),
+          questions: finalQuestions
+        };
+        userAnswers = {}; submitting = false;
+        $('active-exam-title').textContent = currentExam.title;
+        $('active-exam-meta').textContent = `প্রশ্ন ${finalQuestions.length}টি · নেগেটিভ 0.25`;
+        const container = $('exam-questions-container'); container.innerHTML = '';
+        const palette = $('question-palette'); if (palette) palette.innerHTML = '';
+        const updateTracker = () => { const a = Object.keys(userAnswers).length; if ($('ans-count')) $('ans-count').textContent = a; if ($('rem-count')) $('rem-count').textContent = finalQuestions.length - a; };
+        updateTracker();
+
+        finalQuestions.forEach((q, i) => {
+          let pBtn;
+          if (palette) { pBtn = document.createElement('button'); pBtn.className = 'w-7 h-7 rounded-lg border text-xs font-bold flex-shrink-0 bg-slate-50 text-slate-600'; pBtn.textContent = i + 1; pBtn.onclick = () => document.getElementById('q-card-' + i)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); palette.append(pBtn); }
+          const card = document.createElement('article'); card.id = 'q-card-' + i; card.className = 'bg-white p-4 rounded-2xl border space-y-3';
+          card.innerHTML = `<p class="font-bold text-sm">${i + 1}. <span class="text-[10px] bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">${escapeHTML(q.subject)}</span> ${escapeHTML(q.text)}</p>`;
+          q.options.forEach((o, j) => {
+            const b = document.createElement('button'); b.className = 'w-full text-left p-3 rounded-xl border text-sm'; b.textContent = `${['ক', 'খ', 'গ', 'ঘ'][j]}) ${o}`;
+            b.onclick = () => { if (submitting) return; userAnswers[i] = j; card.querySelectorAll('button').forEach(x => x.style.background = ''); b.style.background = '#d8edb8'; if (pBtn) { pBtn.style.background = '#167460'; pBtn.style.color = '#fff'; } updateTracker(); };
+            card.append(b);
+          });
+          container.append(card);
+        });
+        $('exam-room').classList.remove('hidden');
+        clearInterval(timerInterval);
+        const deadline = Date.now() + duration * 60000;
+        const tick = () => { const s = Math.max(0, Math.ceil((deadline - Date.now()) / 1000)); $('exam-timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); if (!s) submitExam(); };
+        timerInterval = setInterval(tick, 1000); tick();
+      } catch (e) { alert('ত্রুটি: ' + e.message); }
+      finally { btn.disabled = false; btn.textContent = 'পরীক্ষা শুরু করুন →'; }
+    };
+
+    // === ২. Global Leaderboard (Top 10 Learners) ===
+    window.openGlobalLeaderboard = async () => {
+      history.pushState({ modal: 'globallb' }, '');
+      $('global-lb-modal').classList.remove('hidden');
+      const box = $('global-lb-list');
+      box.innerHTML = '<p class="text-center text-slate-400 py-8">সেরা তালিকা হিসাব করা হচ্ছে...</p>';
+      try {
+        const snap = await getDocs(collection(db, 'attempts'));
+        const userTotals = {};
+        snap.docs.forEach(d => {
+          const r = d.data();
+          if (!r.uid) return;
+          if (!userTotals[r.uid]) userTotals[r.uid] = { uid: r.uid, name: r.userName || 'শিক্ষার্থী', score: 0, exams: 0 };
+          userTotals[r.uid].score += Number(r.score || 0);
+          userTotals[r.uid].exams += 1;
+        });
+        const sorted = Object.values(userTotals).sort((a, b) => b.score - a.score).slice(0, 10);
+        if (!sorted.length) { box.innerHTML = '<div class="empty-state">এখনো কোনো ফলাফল জমা হয়নি।</div>'; return; }
+        const medals = ['🥇', '🥈', '🥉'];
+        box.innerHTML = sorted.map((u, i) => `
+          <div class="flex items-center justify-between p-3 rounded-2xl border ${u.uid === currentUser?.uid ? 'bg-emerald-50 border-emerald-400 font-bold' : 'bg-slate-50 border-slate-200'}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-full bg-white border flex items-center justify-center font-extrabold">${medals[i] || '#' + (i + 1)}</span>
+              <div class="min-w-0">
+                <strong class="block truncate text-slate-900">${escapeHTML(u.name)}</strong>
+                <span class="text-[10px] text-slate-500">মোট পরীক্ষা: ${u.exams}টি</span>
+              </div>
+            </div>
+            <strong class="text-sm text-emerald-800 whitespace-nowrap">${u.score.toFixed(2)} pts</strong>
+          </div>`).join('');
+      } catch (e) { box.innerHTML = '<p class="text-red-600 text-center">' + e.message + '</p>'; }
+    };
+
+    // === ৩. Shareable Result Card ডাউনলোড ===
+    window.downloadResultCard = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 800; canvas.height = 460;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#123e36';
+      ctx.fillRect(0, 0, 800, 460);
+      ctx.strokeStyle = '#d8edb8';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(20, 20, 760, 420);
+
+      ctx.fillStyle = '#d8edb8';
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillText('BankVerse — Exam Result Card', 50, 75);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 22px sans-serif';
+      const uName = currentUser?.displayName || currentUser?.email?.split('@')[0] || 'Candidate';
+      ctx.fillText('পরীক্ষার্থী: ' + uName, 50, 130);
+
+      ctx.font = '18px sans-serif';
+      ctx.fillStyle = '#a7f3d0';
+      const eTitle = $('active-exam-title')?.textContent || 'Model Test';
+      ctx.fillText('পরীক্ষা: ' + eTitle.slice(0, 55), 50, 168);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px sans-serif';
+      ctx.fillText('প্রাপ্ত নম্বর: ' + ($('res-score')?.textContent || '0'), 50, 250);
+
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillStyle = '#d8edb8';
+      ctx.fillText(`✓ সঠিক: ${$('res-correct')?.textContent || 0}    ✗ ভুল: ${$('res-wrong')?.textContent || 0}    ⚪ স্কিপ: ${$('res-skip')?.textContent || 0}`, 50, 315);
+
+      const rankTxt = $('ms-my-rank')?.textContent;
+      if (rankTxt && rankTxt !== '...') {
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillText('🏆 মেধাক্রম (Rank): ' + rankTxt, 50, 365);
+      }
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px sans-serif';
+      ctx.fillText('Prepare Beyond Limits • BankVerse App', 50, 415);
+
+      const link = document.createElement('a');
+      link.download = 'BankVerse-Result.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    };
+
+    // === ৪. Admin: যেকোনো পরীক্ষার প্রশ্ন এডিট / ডিলিট / যোগ ===
+    let aqeExamObj = null, aqeQuestions = [];
+
+    window.openAdminQuestionEditor = async (examId) => {
+      if (!isAdmin()) return;
+      const ex = catalog.find(x => x.id === examId);
+      if (!ex) return;
+      aqeExamObj = ex;
+      $('aqe-exam-title').textContent = ex.title;
+      $('aqe-questions-list').innerHTML = '<p class="text-center py-8 text-slate-400">প্রশ্ন লোড হচ্ছে...</p>';
+      history.pushState({ modal: 'aqeeditor' }, '');
+      $('admin-q-editor-modal').classList.remove('hidden');
+
+      aqeQuestions = JSON.parse(JSON.stringify(await getExamQuestions(ex)));
+      renderAqeList();
+    };
+
+        function renderAqeList() {
+      const box = $('aqe-questions-list');
+      if (!aqeQuestions.length) {
+        box.innerHTML = '<div class="empty-state">কোনো প্রশ্ন নেই। উপরে "+ নতুন প্রশ্ন" বাটনে চাপুন।</div>';
+        return;
+      }
+      box.innerHTML = aqeQuestions.map((q, i) => `
+        <div class="aqe-card bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5 shadow-xs">
+          <div class="flex justify-between items-center">
+            <strong class="text-xs text-[#123e36]">প্রশ্ন #${i + 1}</strong>
+            <button type="button" onclick="aqeDeleteQuestion(${i})" class="px-2.5 py-1 bg-red-50 text-red-600 rounded-lg text-[11px] font-bold">🗑️ মুছুন</button>
+          </div>
+          <input type="text" class="aqe-text w-full p-2.5 border rounded-xl text-xs font-bold" value="${escapeHTML(q.text || '')}" placeholder="প্রশ্নটি লিখুন">
+          <div class="grid grid-cols-2 gap-1.5">
+            ${[0, 1, 2, 3].map(j => `<input type="text" class="aqe-opt${j} p-2 border rounded-xl text-xs" value="${escapeHTML(q.options?.[j] || '')}" placeholder="অপশন ${['A','B','C','D'][j]}">`).join('')}
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select class="aqe-ans p-2 border rounded-xl text-xs bg-white font-bold">
+              ${[0, 1, 2, 3].map(j => `<option value="${j}" ${Number(q.answer) === j ? 'selected' : ''}>সঠিক: অপশন ${['A','B','C','D'][j]}</option>`).join('')}
+            </select>
+            <select class="aqe-subj p-2 border rounded-xl text-xs bg-white">
+              ${subjects.map(s => `<option value="${s}" ${(q.subject || aqeExamObj.category) === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <input type="text" class="aqe-exp w-full p-2 border rounded-xl text-xs bg-slate-50" value="${escapeHTML(q.explanation || '')}" placeholder="ব্যাখ্যা (ঐচ্ছিক)">
+        </div>
+      `).join('');
+    }
+
+    function syncAqeFromInputs() {
+      document.querySelectorAll('.aqe-card').forEach((card, i) => {
+        if (!aqeQuestions[i]) return;
+        aqeQuestions[i].text = card.querySelector('.aqe-text').value.trim();
+        aqeQuestions[i].options = [0, 1, 2, 3].map(j => card.querySelector('.aqe-opt' + j).value.trim());
+        aqeQuestions[i].answer = Number(card.querySelector('.aqe-ans').value);
+        aqeQuestions[i].subject = card.querySelector('.aqe-subj').value;
+        aqeQuestions[i].explanation = card.querySelector('.aqe-exp').value.trim();
+      });
+    }
+
+    window.aqeAddNewQuestion = () => {
+      syncAqeFromInputs();
+      aqeQuestions.push({ subject: aqeExamObj?.category || 'Bangla', text: '', options: ['', '', '', ''], answer: 0, explanation: '' });
+      renderAqeList();
+      $('admin-q-editor-modal').scrollTo({ top: $('admin-q-editor-modal').scrollHeight, behavior: 'smooth' });
+    };
+
+    window.aqeDeleteQuestion = (idx) => {
+      if (!confirm('এই প্রশ্নটি তালিকা থেকে মুছে ফেলবেন?')) return;
+      syncAqeFromInputs();
+      aqeQuestions.splice(idx, 1);
+      renderAqeList();
+    };
+
+    window.aqeSaveAllChanges = async () => {
+      if (!isAdmin() || !aqeExamObj) return;
+      syncAqeFromInputs();
+      const validQs = aqeQuestions.filter(q => q.text && q.options && q.options[0]);
+      const btn = $('aqe-save-all-btn');
+      btn.disabled = true; btn.textContent = 'সেভ হচ্ছে...';
+      try {
+        await setDoc(doc(db, 'exam_questions', aqeExamObj.id), { questions: validQs });
+        await updateDoc(doc(db, 'exams', aqeExamObj.id), { questions: [], total: validQs.length });
+        aqeExamObj.questions = validQs;
+        alert(`সফলভাবে ${validQs.length}টি প্রশ্ন আপডেট হয়েছে!`);
+        $('admin-q-editor-modal').classList.add('hidden');
+        await loadCatalog();
+      } catch (e) { alert('সেভ হয়নি: ' + e.message); }
+      finally { btn.disabled = false; btn.textContent = '💾 সব পরিবর্তন সেভ করুন'; }
+    };
   </script>
 
 
@@ -5588,6 +5866,61 @@ checkSpacedRepetitionDue();
 <script>
   window.$ = (id) => document.getElementById(id);
 </script>
+
+<!-- ১. Custom Model Test Generator মডাল -->
+<div id="custom-test-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/85 z-[95] overflow-y-auto p-4 flex items-center justify-center">
+  <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl my-auto">
+    <div class="flex justify-between items-center border-b pb-3">
+      <div>
+        <span class="text-[10px] font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">SELF PRACTICE</span>
+        <h3 class="font-bold text-base text-slate-900 mt-1">🎛️ কাস্টম মডেল টেস্ট তৈরি করুন</h3>
+      </div>
+      <button type="button" onclick="$('custom-test-modal').classList.add('hidden')" class="px-3 py-1 bg-slate-100 rounded-xl text-xs font-bold">বন্ধ ×</button>
+    </div>
+    <p class="text-xs text-slate-500">প্রতিটি বিষয় থেকে কয়টি করে প্রশ্ন নিতে চান তা লিখুন (০ দিলে বাদ থাকবে):</p>
+    <div id="custom-subj-inputs" class="grid grid-cols-2 gap-2.5 text-xs"></div>
+    <div class="p-3 bg-slate-50 border rounded-2xl flex items-center justify-between">
+      <label class="font-bold text-xs text-slate-700">⏱️ পরীক্ষার সময় (মিনিট):</label>
+      <input type="number" id="custom-exam-mins" value="20" min="1" max="180" class="w-20 p-2 border rounded-xl text-center font-bold text-sm">
+    </div>
+    <button type="button" id="start-custom-btn" onclick="generateAndStartCustomExam()" class="w-full py-3.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-sm shadow-lg">পরীক্ষা শুরু করুন →</button>
+  </div>
+</div>
+
+<!-- ২. Global Leaderboard (Top 10 Learners) মডাল -->
+<div id="global-lb-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/85 z-[95] overflow-y-auto p-4">
+  <div class="bg-white rounded-3xl max-w-md mx-auto p-5 space-y-4 my-4 shadow-2xl">
+    <div class="flex justify-between items-center border-b pb-3">
+      <div>
+        <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">HALL OF FAME</span>
+        <h3 class="font-bold text-base text-slate-900 mt-1">🏆 সেরা ১০ পরীক্ষার্থী (সর্বমোট স্কোর)</h3>
+      </div>
+      <button type="button" onclick="$('global-lb-modal').classList.add('hidden')" class="px-3 py-1 bg-slate-100 rounded-xl text-xs font-bold">বন্ধ ×</button>
+    </div>
+    <div id="global-lb-list" class="space-y-2 max-h-[65vh] overflow-y-auto text-xs"></div>
+  </div>
+</div>
+
+<!-- ৩. Admin: যেকোনো পরীক্ষার প্রশ্ন এডিট / ডিলিট / যোগ করার মডাল -->
+<div id="admin-q-editor-modal" class="hidden fixed inset-0 bg-[#f5f7f3] z-[98] overflow-y-auto pb-24">
+  <div class="bg-[#123e36] text-white px-4 py-3.5 sticky top-0 z-10 flex items-center justify-between shadow-md">
+    <div class="min-w-0 pr-2">
+      <p class="text-[10px] text-emerald-200 font-bold uppercase">ADMIN QUESTION MANAGER</p>
+      <h2 id="aqe-exam-title" class="font-bold text-sm truncate">প্রশ্ন এডিটর</h2>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="aqeAddNewQuestion()" class="px-3 py-1.5 bg-amber-400 text-slate-950 rounded-xl text-xs font-extrabold">+ নতুন প্রশ্ন</button>
+      <button type="button" onclick="$('admin-q-editor-modal').classList.add('hidden')" class="px-3 py-1.5 bg-white/15 rounded-xl text-xs font-bold">বন্ধ ×</button>
+    </div>
+  </div>
+  <div class="max-w-2xl mx-auto p-4 space-y-3">
+    <div id="aqe-questions-list" class="space-y-3"></div>
+    <button type="button" id="aqe-save-all-btn" onclick="aqeSaveAllChanges()" class="w-full py-3.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-2xl text-sm shadow-lg sticky bottom-4">💾 সব পরিবর্তন সেভ করুন</button>
+  </div>
+</div>
+
+
+
 </body>
 
 </html>
