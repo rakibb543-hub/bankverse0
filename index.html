@@ -613,15 +613,12 @@
                 <input type="text" id="wr-vocab" placeholder="গুরুত্বপূর্ণ শব্দার্থ (যেমন: Remittance = প্রবাসী আয়, Inflation = মুদ্রাস্ফীতি)" class="w-full p-2.5 border rounded-xl text-xs">
         <button type="button" onclick="publishWrittenTopic()" class="w-full py-2.5 bg-teal-700 hover:bg-teal-800 text-white font-bold rounded-xl text-xs shadow">রিটেন টপিক পাবলিশ করুন</button>
 
-        <!-- Bulk JSON Import for Written Corner -->
-        <div class="p-3 bg-teal-50/70 border border-teal-200 rounded-xl space-y-2 mt-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-teal-950">⚡ Bulk JSON Import (একসাথে অনেকগুলো)</label>
-            <input type="file" accept=".json,application/json" onchange="event.target.files[0]?.text().then(t => $('wr-json-paste').value = t)" class="text-[11px] max-w-[160px]">
-          </div>
-          <textarea id="wr-json-paste" rows="3" placeholder='[{"category":"Focus Writing (English)","title":"...","prompt":"...","sample":"...","vocab":"..."}]' class="w-full p-2 border border-teal-200 rounded-xl text-xs bg-white font-mono"></textarea>
-          <button type="button" onclick="importWrittenBulkJson()" class="w-full py-2 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে সব টপিক পাবলিশ করুন</button>
+                <div class="p-3 bg-teal-50/70 border border-teal-200 rounded-xl space-y-2.5 mt-2">
+          <label class="block text-xs font-bold text-teal-950">⚡ Written Corner JSON File Upload</label>
+          <input type="file" id="wr-json-file" accept=".json,application/json,text/plain" class="w-full p-2 border border-teal-200 rounded-xl text-xs bg-white">
+          <button type="button" id="wr-json-btn" onclick="importWrittenBulkJson()" class="w-full py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে সব টপিক পাবলিশ করুন</button>
         </div>
+
       </div>
 
       <!-- অ্যাডমিন: Exam Countdown ও Daily Banking Digest আপডেট -->
@@ -638,6 +635,13 @@
           <textarea id="admin-digest-desc" rows="3" placeholder="সহজ ভাষায় ব্যাখ্যা ও আজকের গুরুত্বপূর্ণ ২-৩টি সাম্প্রতিক তথ্য লিখুন..." class="w-full p-2.5 border rounded-xl text-xs"></textarea>
         </div>
         <button type="button" onclick="saveCountdownAndDigest()" class="w-full py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl text-xs shadow">কাউন্টডাউন ও ডেইলি ডাইজেস্ট সেভ করুন</button>
+                <div class="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl space-y-2.5 mt-2">
+          <label class="block text-xs font-bold text-indigo-950">⚡ Countdown & Digest JSON File Upload</label>
+          <input type="file" id="digest-json-file" accept=".json,application/json,text/plain" class="w-full p-2 border border-indigo-200 rounded-xl text-xs bg-white">
+          <button type="button" id="digest-json-btn" onclick="importDigestJson()" class="w-full py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে ডাইজেস্ট সেভ করুন</button>
+        </div>
+
+        
       </div>
 
       <!-- অ্যাডমিন: নতুন জব সার্কুলার যোগ করা -->
@@ -652,6 +656,12 @@
         <input type="url" id="jc-link" placeholder="আবেদন লিংক (ঐচ্ছিক)" class="w-full p-2.5 border rounded-xl text-xs">
 
         <button type="button" onclick="publishJobCircular()" class="w-full py-2.5 bg-sky-700 hover:bg-sky-800 text-white font-bold rounded-xl text-xs shadow">সার্কুলার পাবলিশ করুন</button>
+                <div class="p-3 bg-sky-50/70 border border-sky-200 rounded-xl space-y-2.5 mt-2">
+          <label class="block text-xs font-bold text-sky-950">⚡ Job Circulars JSON File Upload</label>
+          <input type="file" id="jc-json-file" accept=".json,application/json,text/plain" class="w-full p-2 border border-sky-200 rounded-xl text-xs bg-white">
+          <button type="button" id="jc-json-btn" onclick="importCircularsBulkJson()" class="w-full py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে সব সার্কুলার পাবলিশ করুন</button>
+        </div>
+
       </div>
 
 
@@ -695,6 +705,12 @@
         <textarea id="pkg-videos" rows="3" placeholder="ভিডিও ক্লাস থাকলে লিংক দিন (প্রতি লাইনে ১টি: ক্লাসের নাম | YouTube Link)" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
 
         <button type="button" onclick="createPackage()" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm shadow">প্যাকেজ তৈরি করুন</button>
+                <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2.5 mt-2">
+          <label class="block text-xs font-bold text-amber-950">⚡ Premium Courses JSON File Upload</label>
+          <input type="file" id="pkg-json-file" accept=".json,application/json,text/plain" class="w-full p-2 border border-amber-200 rounded-xl text-xs bg-white">
+          <button type="button" id="pkg-json-btn" onclick="importPackagesBulkJson()" class="w-full py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে সব কোর্স তৈরি করুন</button>
+        </div>
+
         <div id="admin-packages-list" class="space-y-1.5 pt-2 text-xs"></div>
       </div>
 
@@ -709,15 +725,12 @@
         </select>
                 <input type="url" id="sheet-url" aria-label="PDF লিংক" placeholder="PDF লিংক (সরাসরি নিচে নোট লিখলে এটি খালি রাখুন)" class="w-full p-2.5 border rounded-xl text-sm">
         
-        <!-- AI JSON Import Box -->
-        <div class="p-3 bg-emerald-50/80 border border-emerald-200 rounded-2xl space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-emerald-950">🤖 AI JSON নোট ইম্পোর্ট (ফাইল বা কোড)</label>
-            <input type="file" id="sheet-json-file" accept=".json,application/json" onchange="handleSheetJsonFile(event)" class="text-[11px] max-w-[165px]">
-          </div>
-          <textarea id="sheet-json-paste" rows="3" placeholder='AI থেকে পাওয়া JSON কোড এখানে পেস্ট করুন...' class="w-full p-2 border border-emerald-200 rounded-xl text-xs bg-white font-mono"></textarea>
-          <button type="button" onclick="importNoteFromJson()" class="w-full py-2 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow-xs">⚡ JSON থেকে নোট লোড / পাবলিশ করুন</button>
+                <div class="p-3 bg-emerald-50/80 border border-emerald-200 rounded-xl space-y-2.5">
+          <label class="block text-xs font-bold text-emerald-950">⚡ Lecture Sheet JSON File Upload</label>
+          <input type="file" id="sheet-json-file" accept=".json,application/json,text/plain" class="w-full p-2 border border-emerald-200 rounded-xl text-xs bg-white">
+          <button type="button" id="sheet-json-btn" onclick="importNoteFromJson()" class="w-full py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে নোট লোড / পাবলিশ করুন</button>
         </div>
+
 
         
         <!-- Rich Text Formatting Toolbar -->
@@ -827,13 +840,11 @@
         </div>
 
 
-      <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
-     <div class="flex items-center justify-between">
-       <label class="text-xs font-bold text-emerald-950">⚡ প্রশ্নের JSON ফাইল বা কোড (ঐচ্ছিক)</label>
-       <input type="file" accept=".json,application/json" id="question-upload" onchange="event.target.files[0]?.text().then(t => $('question-json-paste').value = t)" class="text-[11px] max-w-[160px]">
-     </div>
-     <textarea id="question-json-paste" rows="2" placeholder='[{"subject":"Bangla","text":"প্রশ্ন","options":["A","B","C","D"],"answer":0,"explanation":"ব্যাখ্যা"}]' class="w-full p-2 border border-emerald-200 rounded-xl text-xs bg-white font-mono"></textarea>
-   </div>
+            <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
+        <label class="block text-xs font-bold text-emerald-950">⚡ MCQ Questions JSON File Upload (ঐচ্ছিক)</label>
+        <input type="file" accept=".json,application/json,text/plain" id="question-upload" class="w-full p-2 border border-emerald-200 rounded-xl text-xs bg-white">
+      </div>
+
 
                <label class="block text-xs font-bold text-amber-800">অ্যাক্সেস ধরন (ফ্রি নাকি প্যাকেজ?)
           <select id="exam-package" class="block w-full p-2.5 mt-1 border border-amber-300 rounded-xl bg-amber-50/40 text-sm">
@@ -1805,13 +1816,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
     window.filterSheets = cat => { activeSheetCategory = cat; document.querySelectorAll('.sheet-filter').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.category === cat))); applySheetFilters(); };
     window.reloadSheets = loadCatalog;
-        window.handleSheetJsonFile = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      $('sheet-json-paste').value = await file.text();
-    };
+        
 
-    function buildHtmlFromJsonBlocks(blocks) {
+        function buildHtmlFromJsonBlocks(blocks) {
       return (blocks || []).map(b => {
         if (b.type === 'chapter') {
           return `<div class="book-chapter-header"><small>${escapeHTML(b.label || 'CHAPTER')}</small><strong>${escapeHTML(b.title)}</strong></div>`;
@@ -1841,43 +1848,57 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       }).join('');
     }
 
-    window.importNoteFromJson = async () => {
+    window.importNoteFromJson = () => {
       if (!isAdmin()) return;
-      const raw = $('sheet-json-paste').value.trim();
-      if (!raw) { alert('আগে JSON কোড পেস্ট করুন অথবা ফাইল সিলেক্ট করুন।'); return; }
-      try {
-        const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-        const data = JSON.parse(cleaned);
-        const notes = Array.isArray(data) ? data : [data];
+      const fileInput = $('sheet-json-file');
+      const file = fileInput?.files?.[0];
+      if (!file) { alert('আগে Choose File থেকে JSON ফাইলটি সিলেক্ট করুন।'); return; }
 
-        // ১টি নোট থাকলে এডিটরে প্রিভিউ দেখাবে, একাধিক থাকলে সরাসরি পাবলিশ করবে
-        if (notes.length === 1) {
-          const n = notes[0];
-          $('sheet-title').value = n.title || '';
-          if (n.category && subjects.includes(n.category)) $('sheet-category').value = n.category;
-          $('sheet-content').innerHTML = n.html ? sanitizeNoteHTML(n.html) : buildHtmlFromJsonBlocks(n.blocks);
-          autoColorNote('sheet-content');
-          $('sheet-json-paste').value = '';
-          $('admin-status').textContent = '✓ JSON নোট লোড হয়েছে! নিচে দেখে "শিট পাবলিশ করুন" বাটনে চাপুন।';
-        } else {
-          for (const n of notes) {
-            const html = n.html ? sanitizeNoteHTML(n.html) : buildHtmlFromJsonBlocks(n.blocks);
-            await addDoc(collection(db, 'sheets'), {
-              title: n.title || 'Untitled Note',
-              category: subjects.includes(n.category) ? n.category : 'GK',
-              url: '',
-              content: html,
-              createdAt: new Date().toISOString()
-            });
+      const btn = $('sheet-json-btn');
+      btn.disabled = true; btn.textContent = 'ফাইল পড়া হচ্ছে...';
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = parseCleanJson(e.target.result);
+          const notes = Array.isArray(data) ? data : [data];
+
+          if (notes.length === 1) {
+            const n = notes[0];
+            $('sheet-title').value = n.title || '';
+            if (n.category && subjects.includes(n.category)) $('sheet-category').value = n.category;
+            $('sheet-content').innerHTML = n.html ? sanitizeNoteHTML(n.html) : buildHtmlFromJsonBlocks(n.blocks);
+            autoColorNote('sheet-content');
+            fileInput.value = '';
+            $('admin-status').textContent = '✓ JSON নোট লোড হয়েছে! নিচে দেখে "শিট পাবলিশ করুন" বাটনে চাপুন।';
+          } else {
+            for (let i = 0; i < notes.length; i += 20) {
+              const batch = notes.slice(i, i + 20);
+              await Promise.all(batch.map(n => {
+                const html = n.html ? sanitizeNoteHTML(n.html) : buildHtmlFromJsonBlocks(n.blocks);
+                return addDoc(collection(db, 'sheets'), {
+                  title: n.title || 'Untitled Note',
+                  category: subjects.includes(n.category) ? n.category : 'GK',
+                  url: '',
+                  content: html,
+                  createdAt: new Date().toISOString()
+                });
+              }));
+            }
+            fileInput.value = '';
+            $('admin-status').textContent = `✓ একসাথে ${notes.length}টি নোট সরাসরি পাবলিশ হয়েছে!`;
+            await loadLegacySheets();
           }
-          $('sheet-json-paste').value = '';
-          $('admin-status').textContent = `✓ একসাথে ${notes.length}টি নোট সরাসরি পাবলিশ হয়েছে!`;
-          await loadLegacySheets();
+        } catch (err) {
+          alert('JSON এরর: ' + err.message);
+        } finally {
+          btn.disabled = false; btn.textContent = 'JSON থেকে নোট লোড / পাবলিশ করুন';
         }
-      } catch (err) {
-        alert('JSON ফরম্যাটে ভুল আছে: ' + err.message);
-      }
+      };
+      reader.onerror = () => { alert('ফাইলটি পড়া যায়নি।'); btn.disabled = false; btn.textContent = 'JSON থেকে নোট লোড / পাবলিশ করুন'; };
+      reader.readAsText(file);
     };
+
 
     
     
@@ -2160,16 +2181,18 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       if (!isAdmin()) return;
       const status = $('admin-status'); status.textContent = 'পাবলিশ হচ্ছে...';
       try {
-                let questions;
-        const rawJsonPaste = $('question-json-paste')?.value.trim();
-        const file = $('question-upload').files[0];
-        if (rawJsonPaste) {
-          const cleaned = rawJsonPaste.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-          questions = JSON.parse(cleaned);
-        } else if (file) {
-          if (file.size > 2000000) throw new Error('ফাইল ২ MB এর মধ্যে দিন।');
-          questions = JSON.parse(await file.text());
+                        let questions;
+        const file = $('question-upload')?.files?.[0];
+        if (file) {
+          const fileText = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = e => res(e.target.result);
+            r.onerror = () => rej(new Error('ফাইলটি পড়া যায়নি।'));
+            r.readAsText(file);
+          });
+          questions = parseCleanJson(fileText);
         } else {
+
 
           questions = [...document.querySelectorAll('.q-block')].map(b => ({
             subject: b.dataset.subject || $('current-builder-subject')?.value || 'Bangla',
@@ -4511,35 +4534,7 @@ checkSpacedRepetitionDue();
         alert('এরর: ' + e.message);
       }
     };
-    window.importWrittenBulkJson = async () => {
-      if (!isAdmin()) return;
-      const raw = $('wr-json-paste').value.trim();
-      if (!raw) { alert('আগে JSON কোড পেস্ট করুন অথবা ফাইল সিলেক্ট করুন।'); return; }
-      try {
-        const cleaned = raw.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-        const list = JSON.parse(cleaned);
-        if (!Array.isArray(list) || !list.length) throw new Error('JSON অবশ্যই একটি Array [...] হতে হবে।');
-
-        const defaultCat = $('wr-category').value;
-        let count = 0;
-        for (const item of list) {
-          if (!item.title || !item.prompt || !item.sample) continue;
-          await addDoc(collection(db, 'written_topics'), {
-            category: item.category || defaultCat,
-            title: String(item.title).trim(),
-            prompt: String(item.prompt).trim(),
-            sample: String(item.sample).trim(),
-            vocab: String(item.vocab || '').trim(),
-            createdAt: new Date().toISOString()
-          });
-          count++;
-        }
-        $('wr-json-paste').value = '';
-        alert(`সফলভাবে ${count}টি রিটেন টপিক পাবলিশ হয়েছে!`);
-      } catch (e) {
-        alert('JSON এরর: ' + e.message);
-      }
-    };
+    
 
     window.openWrittenCornerModal = async () => {
       history.pushState({ modal: 'writtencorner' }, '');
@@ -4960,77 +4955,172 @@ checkSpacedRepetitionDue();
       };
       reader.readAsText(file);
     };
-
-    window.importDigestJson = async () => {
+    window.importWrittenBulkJson = () => {
       if (!isAdmin()) return;
-      const raw = $('digest-json-paste').value.trim();
-      if (!raw) { alert('আগে JSON কোড পেস্ট করুন বা ফাইল সিলেক্ট করুন।'); return; }
-      try {
-        const data = parseCleanJson(raw);
-        const item = Array.isArray(data) ? data[0] : data;
-        await setDoc(doc(db, 'settings', 'daily_hub'), {
-          cdTitle: String(item.cdTitle || '').trim(),
-          cdDate: String(item.cdDate || '').trim(),
-          digestTitle: String(item.digestTitle || '').trim(),
-          digestDesc: String(item.digestDesc || '').trim(),
-          updatedDate: new Date().toLocaleDateString('bn-BD')
-        });
-        $('digest-json-paste').value = '';
-        alert('JSON থেকে কাউন্টডাউন ও ডেইলি ডাইজেস্ট সেভ হয়েছে!');
-        loadCountdownAndDigest();
-      } catch (e) { alert('JSON এরর: ' + e.message); }
-    };
+      const fileInput = $('wr-json-file');
+      const file = fileInput?.files?.[0];
+      if (!file) { alert('আগে Choose File থেকে JSON ফাইলটি সিলেক্ট করুন।'); return; }
 
-    window.importCircularsBulkJson = async () => {
-      if (!isAdmin()) return;
-      const raw = $('jc-json-paste').value.trim();
-      if (!raw) { alert('আগে JSON কোড পেস্ট করুন বা ফাইল সিলেক্ট করুন।'); return; }
-      try {
-        const list = parseCleanJson(raw);
-        if (!Array.isArray(list) || !list.length) throw new Error('JSON অবশ্যই একটি Array [...] হতে হবে।');
-        let count = 0;
-        for (const item of list) {
-          if (!item.title || !item.deadline) continue;
-          await addDoc(collection(db, 'job_circulars'), {
-            title: String(item.title).trim(),
-            deadline: String(item.deadline).trim(),
-            imageData: String(item.imageData || '').trim(),
-            link: String(item.link || '').trim(),
-            createdAt: new Date().toISOString()
-          });
-          count++;
+      const btn = $('wr-json-btn');
+      btn.disabled = true; btn.textContent = 'ফাইল পড়া হচ্ছে...';
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const list = parseCleanJson(e.target.result);
+          if (!Array.isArray(list) || !list.length) throw new Error('JSON ফাইলটি সঠিক নয়।');
+          const defaultCat = $('wr-category').value;
+          const validItems = list.filter(item => item.title && item.prompt && item.sample);
+          let count = 0;
+
+          for (let i = 0; i < validItems.length; i += 20) {
+            const batch = validItems.slice(i, i + 20);
+            await Promise.all(batch.map(item =>
+              addDoc(collection(db, 'written_topics'), {
+                category: item.category || defaultCat,
+                title: String(item.title).trim(),
+                prompt: String(item.prompt).trim(),
+                sample: String(item.sample).trim(),
+                vocab: String(item.vocab || '').trim(),
+                createdAt: new Date().toISOString()
+              })
+            ));
+            count += batch.length;
+            btn.textContent = `আপলোড হচ্ছে... (${count}/${validItems.length})`;
+          }
+          fileInput.value = '';
+          alert(`সফলভাবে ${count}টি রিটেন টপিক পাবলিশ হয়েছে!`);
+        } catch (err) {
+          alert('JSON এরর: ' + err.message);
+        } finally {
+          btn.disabled = false; btn.textContent = 'JSON থেকে সব টপিক পাবলিশ করুন';
         }
-        $('jc-json-paste').value = '';
-        alert(`সফলভাবে ${count}টি সার্কুলার পাবলিশ হয়েছে!`);
-      } catch (e) { alert('JSON এরর: ' + e.message); }
+      };
+      reader.onerror = () => { alert('ফাইলটি পড়া যায়নি।'); btn.disabled = false; btn.textContent = 'JSON থেকে সব টপিক পাবলিশ করুন'; };
+      reader.readAsText(file);
     };
 
-    window.importPackagesBulkJson = async () => {
+    window.importDigestJson = () => {
       if (!isAdmin()) return;
-      const raw = $('pkg-json-paste').value.trim();
-      if (!raw) { alert('আগে JSON কোড পেস্ট করুন বা ফাইল সিলেক্ট করুন।'); return; }
-      try {
-        const list = parseCleanJson(raw);
-        if (!Array.isArray(list) || !list.length) throw new Error('JSON অবশ্যই একটি Array [...] হতে হবে।');
-        let count = 0;
-        for (const item of list) {
-          if (!item.title || !item.price) continue;
-          await addDoc(collection(db, 'packages'), {
-            title: String(item.title).trim(),
-            type: item.type === 'exam' ? 'exam' : 'video',
-            examCount: Number(item.examCount) || 0,
-            price: Number(item.price),
-            desc: String(item.desc || '').trim(),
-            videos: Array.isArray(item.videos) ? item.videos : [],
-            createdAt: new Date().toISOString()
+      const fileInput = $('digest-json-file');
+      const file = fileInput?.files?.[0];
+      if (!file) { alert('আগে Choose File থেকে JSON ফাইলটি সিলেক্ট করুন।'); return; }
+
+      const btn = $('digest-json-btn');
+      btn.disabled = true; btn.textContent = 'সেভ হচ্ছে...';
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const data = parseCleanJson(e.target.result);
+          const item = Array.isArray(data) ? data[0] : data;
+          await setDoc(doc(db, 'settings', 'daily_hub'), {
+            cdTitle: String(item.cdTitle || '').trim(),
+            cdDate: String(item.cdDate || '').trim(),
+            digestTitle: String(item.digestTitle || '').trim(),
+            digestDesc: String(item.digestDesc || '').trim(),
+            updatedDate: new Date().toLocaleDateString('bn-BD')
           });
-          count++;
+          fileInput.value = '';
+          alert('JSON থেকে কাউন্টডাউন ও ডেইলি ডাইজেস্ট সেভ হয়েছে!');
+          loadCountdownAndDigest();
+        } catch (err) {
+          alert('JSON এরর: ' + err.message);
+        } finally {
+          btn.disabled = false; btn.textContent = 'JSON থেকে ডাইজেস্ট সেভ করুন';
         }
-        $('pkg-json-paste').value = '';
-        alert(`সফলভাবে ${count}টি কোর্স তৈরি হয়েছে!`);
-        await loadPackagesAndPurchases();
-      } catch (e) { alert('JSON এরর: ' + e.message); }
+      };
+      reader.onerror = () => { alert('ফাইলটি পড়া যায়নি।'); btn.disabled = false; btn.textContent = 'JSON থেকে ডাইজেস্ট সেভ করুন'; };
+      reader.readAsText(file);
     };
+
+    window.importCircularsBulkJson = () => {
+      if (!isAdmin()) return;
+      const fileInput = $('jc-json-file');
+      const file = fileInput?.files?.[0];
+      if (!file) { alert('আগে Choose File থেকে JSON ফাইলটি সিলেক্ট করুন।'); return; }
+
+      const btn = $('jc-json-btn');
+      btn.disabled = true; btn.textContent = 'আপলোড হচ্ছে...';
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const list = parseCleanJson(e.target.result);
+          if (!Array.isArray(list) || !list.length) throw new Error('JSON ফাইলটি সঠিক নয়।');
+          const validItems = list.filter(item => item.title && item.deadline);
+          let count = 0;
+
+          for (let i = 0; i < validItems.length; i += 20) {
+            const batch = validItems.slice(i, i + 20);
+            await Promise.all(batch.map(item =>
+              addDoc(collection(db, 'job_circulars'), {
+                title: String(item.title).trim(),
+                deadline: String(item.deadline).trim(),
+                imageData: String(item.imageData || '').trim(),
+                link: String(item.link || '').trim(),
+                createdAt: new Date().toISOString()
+              })
+            ));
+            count += batch.length;
+          }
+          fileInput.value = '';
+          alert(`সফলভাবে ${count}টি সার্কুলার পাবলিশ হয়েছে!`);
+        } catch (err) {
+          alert('JSON এরর: ' + err.message);
+        } finally {
+          btn.disabled = false; btn.textContent = 'JSON থেকে সব সার্কুলার পাবলিশ করুন';
+        }
+      };
+      reader.onerror = () => { alert('ফাইলটি পড়া যায়নি।'); btn.disabled = false; btn.textContent = 'JSON থেকে সব সার্কুলার পাবলিশ করুন'; };
+      reader.readAsText(file);
+    };
+
+    window.importPackagesBulkJson = () => {
+      if (!isAdmin()) return;
+      const fileInput = $('pkg-json-file');
+      const file = fileInput?.files?.[0];
+      if (!file) { alert('আগে Choose File থেকে JSON ফাইলটি সিলেক্ট করুন।'); return; }
+
+      const btn = $('pkg-json-btn');
+      btn.disabled = true; btn.textContent = 'আপলোড হচ্ছে...';
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const list = parseCleanJson(e.target.result);
+          if (!Array.isArray(list) || !list.length) throw new Error('JSON ফাইলটি সঠিক নয়।');
+          const validItems = list.filter(item => item.title && item.price);
+          let count = 0;
+
+          for (let i = 0; i < validItems.length; i += 20) {
+            const batch = validItems.slice(i, i + 20);
+            await Promise.all(batch.map(item =>
+              addDoc(collection(db, 'packages'), {
+                title: String(item.title).trim(),
+                type: item.type === 'exam' ? 'exam' : 'video',
+                examCount: Number(item.examCount) || 0,
+                price: Number(item.price),
+                desc: String(item.desc || '').trim(),
+                videos: Array.isArray(item.videos) ? item.videos : [],
+                createdAt: new Date().toISOString()
+              })
+            ));
+            count += batch.length;
+          }
+          fileInput.value = '';
+          alert(`সফলভাবে ${count}টি কোর্স তৈরি হয়েছে!`);
+          await loadPackagesAndPurchases();
+        } catch (err) {
+          alert('JSON এরর: ' + err.message);
+        } finally {
+          btn.disabled = false; btn.textContent = 'JSON থেকে সব কোর্স তৈরি করুন';
+        }
+      };
+      reader.onerror = () => { alert('ফাইলটি পড়া যায়নি।'); btn.disabled = false; btn.textContent = 'JSON থেকে সব কোর্স তৈরি করুন'; };
+      reader.readAsText(file);
+    };
+
 
     // === ১. Custom Model Test Generator ===
     window.openCustomTestModal = () => {
