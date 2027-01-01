@@ -5033,61 +5033,69 @@ checkSpacedRepetitionDue();
         });
         if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
 
-                                        if (!window.customPoolCache) {
-          const allQsArrays = await Promise.all(
-            catalog.map(async ex => {
-              let qs = Array.isArray(ex.questions) && ex.questions.length ? ex.questions : [];
-              if (!qs.length) {
-                try {
-                  const qDoc = await getDoc(doc(db, 'exam_questions', ex.id));
-                  if (qDoc.exists()) {
-                    qs = qDoc.data().questions || [];
-                    ex.questions = qs;
-                  }
-                } catch {}
-              }
-              return qs.map(q => ({ ...q, _ex: ex }));
-            })
-          );
+                                         window.customPoolCache = window.customPoolCache || [];
+        window.loadedCustomExamIds = window.loadedCustomExamIds || new Set();
+        const seenTexts = new Set(window.customPoolCache.map(q => (q.text || '').trim()));
 
-          const cached = [];
-          const seenTexts = new Set();
+        const detectQSubj = (q, ex) => {
+          let s = (q.subject || '').trim();
+          if (s && subjects.some(sub => sub.toLowerCase() === s.toLowerCase())) return s;
+          if (subjects.some(sub => sub.toLowerCase() === (ex.category || '').toLowerCase())) return ex.category;
+          if (subjects.some(sub => sub.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) return ex.archiveCategory;
+          const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
+          const hasBangla = /[\u0980-\u09FF]/.test(txt);
+          const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
+          return hasMath ? 'Math' : (hasBangla ? 'Bangla' : 'English');
+        };
 
-          allQsArrays.flat().forEach(q => {
+        const addExamQsToPool = (ex, qs) => {
+          window.loadedCustomExamIds.add(ex.id);
+          (qs || []).forEach(q => {
             const key = (q.text || '').trim();
             if (!key || seenTexts.has(key)) return;
             seenTexts.add(key);
-
-            const ex = q._ex || {};
-            let detectedSubj = (q.subject || '').trim();
-            if (!detectedSubj || !subjects.some(s => s.toLowerCase() === detectedSubj.toLowerCase())) {
-              if (subjects.some(s => s.toLowerCase() === (ex.category || '').toLowerCase())) {
-                detectedSubj = ex.category;
-              } else if (subjects.some(s => s.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) {
-                detectedSubj = ex.archiveCategory;
-              } else {
-                const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
-                const hasBangla = /[\u0980-\u09FF]/.test(txt);
-                const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
-                if (hasMath) detectedSubj = 'Math';
-                else if (hasBangla) detectedSubj = 'Bangla';
-                else detectedSubj = 'English';
-              }
-            }
-            cached.push({ ...q, subject: detectedSubj });
+            window.customPoolCache.push({ ...q, subject: detectQSubj(q, ex) });
           });
-          window.customPoolCache = cached;
+        };
+
+        // ১. মেমোরিতে আগে থেকে লোড থাকা প্রশ্নগুলো সাথে সাথে যোগ করা
+        catalog.forEach(ex => {
+          if (!window.loadedCustomExamIds.has(ex.id) && Array.isArray(ex.questions) && ex.questions.length) {
+            addExamQsToPool(ex, ex.questions);
+          }
+        });
+
+        const hasEnoughQuestions = () => Object.entries(reqMap).every(([sub, count]) =>
+          window.customPoolCache.filter(q => q.subject.toLowerCase() === sub.toLowerCase()).length >= count
+        );
+
+        // ২. যদি আরও প্রশ্ন লাগে, তবে সব পরীক্ষা একসাথে লোড না করে ছোট ব্যাচে (৮টি করে) লোড করা
+        if (!hasEnoughQuestions()) {
+          const unloaded = catalog.filter(ex => !window.loadedCustomExamIds.has(ex.id)).sort(() => Math.random() - 0.5);
+          for (let i = 0; i < unloaded.length; i += 8) {
+            if (hasEnoughQuestions()) break;
+            const batch = unloaded.slice(i, i + 8);
+            await Promise.all(batch.map(async ex => {
+              try {
+                const qDoc = await getDoc(doc(db, 'exam_questions', ex.id));
+                const qs = qDoc.exists() ? (qDoc.data().questions || []) : [];
+                ex.questions = qs;
+                addExamQsToPool(ex, qs);
+              } catch { window.loadedCustomExamIds.add(ex.id); }
+            }));
+          }
         }
-        const pool = window.customPoolCache;
 
         let finalQuestions = [];
         for (const [sub, count] of Object.entries(reqMap)) {
-          const subPool = pool.filter(q => (q.subject || '').toLowerCase() === sub.toLowerCase()).sort(() => Math.random() - 0.5);
+          const subPool = window.customPoolCache
+            .filter(q => q.subject.toLowerCase() === sub.toLowerCase())
+            .sort(() => Math.random() - 0.5);
           finalQuestions.push(...subPool.slice(0, count));
         }
 
         if (!finalQuestions.length) {
-          alert(`Catalog: ${catalog.length}টি পরীক্ষা, মোট প্রশ্ন সংগৃহীত: ${pool.length}টি।`);
+          alert('পর্যাপ্ত প্রশ্ন পাওয়া যায়নি।');
           return;
         }
 
