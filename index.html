@@ -565,9 +565,18 @@
           <option value="GK & Banking">GK & Banking</option>
           <option value="Bangla সাহিত্য ও ব্যাকরণ">Bangla সাহিত্য ও ব্যাকরণ</option>
         </select>
-        <textarea id="fc-bulk-input" rows="4" placeholder="প্রতি লাইনে ১টি করে কার্ড লিখুন (সামনে | পেছনে)&#10;যেমন:&#10;Ameliorate | উন্নত করা (To make better)&#10;বাংলাদেশ ব্যাংকের প্রথম গভর্নর কে? | এ. এন. এম. হামিদুল্লাহ" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+                <textarea id="fc-bulk-input" rows="3" placeholder="প্রতি লাইনে ১টি করে কার্ড লিখুন (সামনে | পেছনে)" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
         <button type="button" onclick="addBulkFlashcards()" class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-xs shadow">ফ্ল্যাশকার্ড পাবলিশ করুন</button>
+        <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2 mt-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-blue-950">⚡ Flashcards JSON Import</label>
+            <input type="file" accept=".json,application/json" onchange="event.target.files[0]?.text().then(t => $('fc-json-paste').value = t)" class="text-[11px] max-w-[160px]">
+          </div>
+          <textarea id="fc-json-paste" rows="2" placeholder='[{"category":"English Vocabulary","front":"Ameliorate","back":"উন্নত করা"}]' class="w-full p-2 border border-blue-200 rounded-xl text-xs bg-white font-mono"></textarea>
+          <button type="button" onclick="importFlashcardsBulkJson()" class="w-full py-2 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">JSON থেকে সব ফ্ল্যাশকার্ড পাবলিশ করুন</button>
+        </div>
       </div>
+
       <!-- নতুন Written & Translation টপিক যোগ করার বক্স -->
       <div class="bg-white p-4 rounded-2xl shadow-sm border border-teal-200 space-y-3">
         <h3 class="font-bold text-teal-900 border-b pb-2 text-sm">✍️ নতুন Written / Translation টপিক দিন</h3>
@@ -803,7 +812,14 @@
         </div>
 
 
-   <label class="block text-xs font-bold">প্রশ্নের JSON ফাইল আপলোড (ঐচ্ছিক)<input type="file" accept=".json,application/json" id="question-upload" class="block mt-2 w-full"></label><p class="text-xs text-slate-500">ফরম্যাট: [{"text":"প্রশ্ন", "options":["A","B","C","D"], "answer":0, "explanation":"ব্যাখ্যা"}] — answer হবে 0–3। অথবা নিচে প্রশ্ন লিখুন।</p>
+      <div class="p-3 bg-emerald-50/70 border border-emerald-200 rounded-xl space-y-2">
+     <div class="flex items-center justify-between">
+       <label class="text-xs font-bold text-emerald-950">⚡ প্রশ্নের JSON ফাইল বা কোড (ঐচ্ছিক)</label>
+       <input type="file" accept=".json,application/json" id="question-upload" onchange="event.target.files[0]?.text().then(t => $('question-json-paste').value = t)" class="text-[11px] max-w-[160px]">
+     </div>
+     <textarea id="question-json-paste" rows="2" placeholder='[{"subject":"Bangla","text":"প্রশ্ন","options":["A","B","C","D"],"answer":0,"explanation":"ব্যাখ্যা"}]' class="w-full p-2 border border-emerald-200 rounded-xl text-xs bg-white font-mono"></textarea>
+   </div>
+
                <label class="block text-xs font-bold text-amber-800">অ্যাক্সেস ধরন (ফ্রি নাকি প্যাকেজ?)
           <select id="exam-package" class="block w-full p-2.5 mt-1 border border-amber-300 rounded-xl bg-amber-50/40 text-sm">
             <option value="free">Free (সব শিক্ষার্থীর জন্য ফ্রি)</option>
@@ -2118,12 +2134,17 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       if (!isAdmin()) return;
       const status = $('admin-status'); status.textContent = 'পাবলিশ হচ্ছে...';
       try {
-        let questions;
+                let questions;
+        const rawJsonPaste = $('question-json-paste')?.value.trim();
         const file = $('question-upload').files[0];
-        if (file) {
+        if (rawJsonPaste) {
+          const cleaned = rawJsonPaste.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+          questions = JSON.parse(cleaned);
+        } else if (file) {
           if (file.size > 2000000) throw new Error('ফাইল ২ MB এর মধ্যে দিন।');
           questions = JSON.parse(await file.text());
         } else {
+
           questions = [...document.querySelectorAll('.q-block')].map(b => ({
             subject: b.dataset.subject || $('current-builder-subject')?.value || 'Bangla',
             text: b.querySelector('.q-text').value.trim(),
@@ -4855,6 +4876,106 @@ checkSpacedRepetitionDue();
       }
     };
 
+    // === Universal JSON Import Functions ===
+    function parseCleanJson(rawText) {
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      return JSON.parse(cleaned);
+    }
+
+    window.importFlashcardsBulkJson = async () => {
+      if (!isAdmin()) return;
+      const raw = $('fc-json-paste').value.trim();
+      if (!raw) { alert('আগে JSON কোড পেস্ট করুন বা ফাইল সিলেক্ট করুন।'); return; }
+      try {
+        const list = parseCleanJson(raw);
+        if (!Array.isArray(list) || !list.length) throw new Error('JSON অবশ্যই একটি Array [...] হতে হবে।');
+        const defaultCat = $('fc-category').value;
+        let count = 0;
+        for (const item of list) {
+          if (!item.front || !item.back) continue;
+          await addDoc(collection(db, 'flashcards'), {
+            category: item.category || defaultCat,
+            front: String(item.front).trim(),
+            back: String(item.back).trim(),
+            createdAt: new Date().toISOString()
+          });
+          count++;
+        }
+        $('fc-json-paste').value = '';
+        alert(`সফলভাবে ${count}টি ফ্ল্যাশকার্ড পাবলিশ হয়েছে!`);
+      } catch (e) { alert('JSON এরর: ' + e.message); }
+    };
+
+    window.importDigestJson = async () => {
+      if (!isAdmin()) return;
+      const raw = $('digest-json-paste').value.trim();
+      if (!raw) { alert('আগে JSON কোড পেস্ট করুন বা ফাইল সিলেক্ট করুন।'); return; }
+      try {
+        const data = parseCleanJson(raw);
+        const item = Array.isArray(data) ? data[0] : data;
+        await setDoc(doc(db, 'settings', 'daily_hub'), {
+          cdTitle: String(item.cdTitle || '').trim(),
+          cdDate: String(item.cdDate || '').trim(),
+          digestTitle: String(item.digestTitle || '').trim(),
+          digestDesc: String(item.digestDesc || '').trim(),
+          updatedDate: new Date().toLocaleDateString('bn-BD')
+        });
+        $('digest-json-paste').value = '';
+        alert('JSON থেকে কাউন্টডাউন ও ডেইলি ডাইজেস্ট সেভ হয়েছে!');
+        loadCountdownAndDigest();
+      } catch (e) { alert('JSON এরর: ' + e.message); }
+    };
+
+    window.importCircularsBulkJson = async () => {
+      if (!isAdmin()) return;
+      const raw = $('jc-json-paste').value.trim();
+      if (!raw) { alert('আগে JSON কোড পেস্ট করুন বা ফাইল সিলেক্ট করুন।'); return; }
+      try {
+        const list = parseCleanJson(raw);
+        if (!Array.isArray(list) || !list.length) throw new Error('JSON অবশ্যই একটি Array [...] হতে হবে।');
+        let count = 0;
+        for (const item of list) {
+          if (!item.title || !item.deadline) continue;
+          await addDoc(collection(db, 'job_circulars'), {
+            title: String(item.title).trim(),
+            deadline: String(item.deadline).trim(),
+            imageData: String(item.imageData || '').trim(),
+            link: String(item.link || '').trim(),
+            createdAt: new Date().toISOString()
+          });
+          count++;
+        }
+        $('jc-json-paste').value = '';
+        alert(`সফলভাবে ${count}টি সার্কুলার পাবলিশ হয়েছে!`);
+      } catch (e) { alert('JSON এরর: ' + e.message); }
+    };
+
+    window.importPackagesBulkJson = async () => {
+      if (!isAdmin()) return;
+      const raw = $('pkg-json-paste').value.trim();
+      if (!raw) { alert('আগে JSON কোড পেস্ট করুন বা ফাইল সিলেক্ট করুন।'); return; }
+      try {
+        const list = parseCleanJson(raw);
+        if (!Array.isArray(list) || !list.length) throw new Error('JSON অবশ্যই একটি Array [...] হতে হবে।');
+        let count = 0;
+        for (const item of list) {
+          if (!item.title || !item.price) continue;
+          await addDoc(collection(db, 'packages'), {
+            title: String(item.title).trim(),
+            type: item.type === 'exam' ? 'exam' : 'video',
+            examCount: Number(item.examCount) || 0,
+            price: Number(item.price),
+            desc: String(item.desc || '').trim(),
+            videos: Array.isArray(item.videos) ? item.videos : [],
+            createdAt: new Date().toISOString()
+          });
+          count++;
+        }
+        $('pkg-json-paste').value = '';
+        alert(`সফলভাবে ${count}টি কোর্স তৈরি হয়েছে!`);
+        await loadPackagesAndPurchases();
+      } catch (e) { alert('JSON এরর: ' + e.message); }
+    };
 
 
   </script>
