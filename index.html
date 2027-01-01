@@ -5033,66 +5033,44 @@ checkSpacedRepetitionDue();
         });
         if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
 
-                        let eqError = '';
-        const [examsSnap, eqSnap] = await Promise.all([
-          getDocs(collection(db, 'exams')),
-          getDocs(collection(db, 'exam_questions')).catch(err => {
-            eqError = err.message;
-            return { docs: [] };
-          })
-        ]);
-
-
-        const examMetaMap = {};
-        const allQsArrays = [];
-
-        examsSnap.docs.forEach(d => {
-          const ex = { id: d.id, ...d.data() };
-          examMetaMap[d.id] = ex;
-          if (Array.isArray(ex.questions) && ex.questions.length) {
-            allQsArrays.push(ex.questions.map(q => ({ ...q, _ex: ex })));
-          }
-        });
-
-        eqSnap.docs.forEach(d => {
-          const ex = examMetaMap[d.id] || {};
-          const qs = d.data().questions || [];
-          if (Array.isArray(qs) && qs.length) {
-            allQsArrays.push(qs.map(q => ({ ...q, _ex: ex })));
-          }
-        });
-
-        const formattedArrays = allQsArrays.map(arr => arr.map(q => {
-          const ex = q._ex || {};
-          let detectedSubj = (q.subject || '').trim();
-          if (!detectedSubj || !subjects.some(s => s.toLowerCase() === detectedSubj.toLowerCase())) {
-            if (subjects.some(s => s.toLowerCase() === (ex.category || '').toLowerCase())) {
-              detectedSubj = ex.category;
-            } else if (subjects.some(s => s.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) {
-              detectedSubj = ex.archiveCategory;
-            } else {
-              const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
-              const hasBangla = /[\u0980-\u09FF]/.test(txt);
-              const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
-              if (hasMath) detectedSubj = 'Math';
-              else if (hasBangla) detectedSubj = 'Bangla';
-              else detectedSubj = 'English';
-            }
-          }
-          return { ...q, subject: detectedSubj };
-        }));
-
-        const qSnap = { size: examsSnap.size + eqSnap.docs.length };
-
+                                const pool = [];
         const seenTexts = new Set();
-        const pool = [];
-        formattedArrays.flat().forEach(q => {
-          const key = (q.text || '').trim();
-          if (key && !seenTexts.has(key)) {
-            seenTexts.add(key);
-            pool.push(q);
+
+        for (const ex of catalog) {
+          let qs = Array.isArray(ex.questions) && ex.questions.length ? ex.questions : [];
+          if (!qs.length) {
+            try {
+              const qDoc = await getDoc(doc(db, 'exam_questions', ex.id));
+              if (qDoc.exists()) {
+                qs = qDoc.data().questions || [];
+                ex.questions = qs;
+              }
+            } catch {}
           }
-        });
+
+          qs.forEach(q => {
+            const key = (q.text || '').trim();
+            if (!key || seenTexts.has(key)) return;
+            seenTexts.add(key);
+
+            let detectedSubj = (q.subject || '').trim();
+            if (!detectedSubj || !subjects.some(s => s.toLowerCase() === detectedSubj.toLowerCase())) {
+              if (subjects.some(s => s.toLowerCase() === (ex.category || '').toLowerCase())) {
+                detectedSubj = ex.category;
+              } else if (subjects.some(s => s.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) {
+                detectedSubj = ex.archiveCategory;
+              } else {
+                const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
+                const hasBangla = /[\u0980-\u09FF]/.test(txt);
+                const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
+                if (hasMath) detectedSubj = 'Math';
+                else if (hasBangla) detectedSubj = 'Bangla';
+                else detectedSubj = 'English';
+              }
+            }
+            pool.push({ ...q, subject: detectedSubj });
+          });
+        }
 
         let finalQuestions = [];
         for (const [sub, count] of Object.entries(reqMap)) {
@@ -5101,8 +5079,7 @@ checkSpacedRepetitionDue();
         }
 
         if (!finalQuestions.length) {
-                    alert(`Exams: ${examsSnap.size}টি, ExamQuestions: ${eqSnap.docs.length}টি, মোট প্রশ্ন: ${pool.length}টি। Error: ${eqError || 'None'}`);
-
+          alert(`Catalog: ${catalog.length}টি পরীক্ষা, মোট প্রশ্ন সংগৃহীত: ${pool.length}টি।`);
           return;
         }
 
