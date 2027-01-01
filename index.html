@@ -5020,8 +5020,7 @@ checkSpacedRepetitionDue();
       history.pushState({ modal: 'customtest' }, '');
       $('custom-test-modal').classList.remove('hidden');
     };
-
-        window.generateAndStartCustomExam = async () => {
+    window.generateAndStartCustomExam = async () => {
       const btn = $('start-custom-btn');
       btn.disabled = true; btn.textContent = 'সব প্রশ্ন খোঁজা হচ্ছে...';
       try {
@@ -5034,7 +5033,7 @@ checkSpacedRepetitionDue();
         });
         if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
 
-                const examMetaMap = {};
+        const examMetaMap = {};
         catalog.forEach(ex => { examMetaMap[ex.id] = ex; });
 
         const qSnap = await getDocs(collection(db, 'exam_questions'));
@@ -5067,7 +5066,6 @@ checkSpacedRepetitionDue();
           }
         });
 
-
         const seenTexts = new Set();
         const pool = [];
         allQsArrays.flat().forEach(q => {
@@ -5084,8 +5082,11 @@ checkSpacedRepetitionDue();
           finalQuestions.push(...subPool.slice(0, count));
         }
 
+        if (!finalQuestions.length) {
+          alert(`মোট প্রশ্ন পাওয়া গেছে: ${pool.length}টি (ডকুমেন্ট: ${qSnap.size}টি), কিন্তু নির্বাচিত বিষয়ের সাথে মেলেনি।`);
+          return;
+        }
 
-        if (!finalQuestions.length) { alert('পর্যাপ্ত প্রশ্ন পাওয়া যায়নি।'); return; }
         const duration = Math.max(1, Number($('custom-exam-mins').value) || 20);
         $('custom-test-modal').classList.add('hidden');
 
