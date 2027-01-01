@@ -3584,11 +3584,10 @@ loadCatalog();
                 <p class="text-xs text-emerald-700 font-bold mt-1">মোট প্রশ্ন: ${qCount}টি (Serial / Random)</p>
               </div>
               <div class="flex items-center gap-2">
-                <button onclick="qbOpenSetup('${item.id}')" class="card-action" style="background:#123e36;color:#fff;">শুরু করুন</button>
-                             ${isAdmin() ? `<button onclick="renameExam('${item.id}', '${escapeHTML(item.subtopic || item.title)}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
-
-   ${isAdmin() ? `<button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
+                                <button onclick="qbOpenSetup('${item.id}')" class="card-action" style="background:#123e36;color:#fff;">শুরু করুন</button>
+                ${isAdmin() ? `<button onclick="renameExam('${item.id}', '${escapeHTML(item.subtopic || item.title)}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button onclick="deleteQbSubtopic('${item.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}
               </div>
+
             </div>`;
         }).join('');
       }
@@ -5465,8 +5464,9 @@ checkSpacedRepetitionDue();
   </div>
 </div>
 
-
-
-
+<script>
+  window.$ = (id) => document.getElementById(id);
+</script>
 </body>
+
 </html>
