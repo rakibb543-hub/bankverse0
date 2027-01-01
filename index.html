@@ -5021,9 +5021,9 @@ checkSpacedRepetitionDue();
       $('custom-test-modal').classList.remove('hidden');
     };
 
-    window.generateAndStartCustomExam = async () => {
+        window.generateAndStartCustomExam = async () => {
       const btn = $('start-custom-btn');
-      btn.disabled = true; btn.textContent = 'প্রশ্ন তৈরি হচ্ছে...';
+      btn.disabled = true; btn.textContent = 'সব প্রশ্ন খোঁজা হচ্ছে...';
       try {
         if (!catalog.length) await loadCatalog();
         const reqMap = {};
@@ -5034,15 +5034,46 @@ checkSpacedRepetitionDue();
         });
         if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
 
-        const sampleExams = [...catalog].sort(() => Math.random() - 0.5).slice(0, 25);
-        const allQsArrays = await Promise.all(sampleExams.map(ex => getExamQuestions(ex).then(qs => qs.map(q => ({ ...q, subject: q.subject || ex.category || 'General' }))).catch(() => [])));
-        const pool = allQsArrays.flat();
+        const allQsArrays = await Promise.all(
+          catalog.map(async ex => {
+            const qs = await getExamQuestions(ex).catch(() => []);
+            return qs.map(q => {
+              let detectedSubj = (q.subject || '').trim();
+              if (!detectedSubj || !subjects.some(s => s.toLowerCase() === detectedSubj.toLowerCase())) {
+                if (subjects.some(s => s.toLowerCase() === (ex.category || '').toLowerCase())) {
+                  detectedSubj = ex.category;
+                } else if (subjects.some(s => s.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) {
+                  detectedSubj = ex.archiveCategory;
+                } else {
+                  const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
+                  const hasBangla = /[\u0980-\u09FF]/.test(txt);
+                  const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
+                  if (hasMath) detectedSubj = 'Math';
+                  else if (hasBangla) detectedSubj = 'Bangla';
+                  else detectedSubj = 'English';
+                }
+              }
+              return { ...q, subject: detectedSubj };
+            });
+          })
+        );
+
+        const seenTexts = new Set();
+        const pool = [];
+        allQsArrays.flat().forEach(q => {
+          const key = (q.text || '').trim();
+          if (key && !seenTexts.has(key)) {
+            seenTexts.add(key);
+            pool.push(q);
+          }
+        });
 
         let finalQuestions = [];
         for (const [sub, count] of Object.entries(reqMap)) {
           const subPool = pool.filter(q => (q.subject || '').toLowerCase() === sub.toLowerCase()).sort(() => Math.random() - 0.5);
           finalQuestions.push(...subPool.slice(0, count));
         }
+
 
         if (!finalQuestions.length) { alert('পর্যাপ্ত প্রশ্ন পাওয়া যায়নি।'); return; }
         const duration = Math.max(1, Number($('custom-exam-mins').value) || 20);
