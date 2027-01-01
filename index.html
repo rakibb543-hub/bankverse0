@@ -5033,26 +5033,32 @@ checkSpacedRepetitionDue();
         });
         if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
 
-                                const pool = [];
-        const seenTexts = new Set();
-
-        for (const ex of catalog) {
-          let qs = Array.isArray(ex.questions) && ex.questions.length ? ex.questions : [];
-          if (!qs.length) {
-            try {
-              const qDoc = await getDoc(doc(db, 'exam_questions', ex.id));
-              if (qDoc.exists()) {
-                qs = qDoc.data().questions || [];
-                ex.questions = qs;
+                                        if (!window.customPoolCache) {
+          const allQsArrays = await Promise.all(
+            catalog.map(async ex => {
+              let qs = Array.isArray(ex.questions) && ex.questions.length ? ex.questions : [];
+              if (!qs.length) {
+                try {
+                  const qDoc = await getDoc(doc(db, 'exam_questions', ex.id));
+                  if (qDoc.exists()) {
+                    qs = qDoc.data().questions || [];
+                    ex.questions = qs;
+                  }
+                } catch {}
               }
-            } catch {}
-          }
+              return qs.map(q => ({ ...q, _ex: ex }));
+            })
+          );
 
-          qs.forEach(q => {
+          const cached = [];
+          const seenTexts = new Set();
+
+          allQsArrays.flat().forEach(q => {
             const key = (q.text || '').trim();
             if (!key || seenTexts.has(key)) return;
             seenTexts.add(key);
 
+            const ex = q._ex || {};
             let detectedSubj = (q.subject || '').trim();
             if (!detectedSubj || !subjects.some(s => s.toLowerCase() === detectedSubj.toLowerCase())) {
               if (subjects.some(s => s.toLowerCase() === (ex.category || '').toLowerCase())) {
@@ -5068,9 +5074,11 @@ checkSpacedRepetitionDue();
                 else detectedSubj = 'English';
               }
             }
-            pool.push({ ...q, subject: detectedSubj });
+            cached.push({ ...q, subject: detectedSubj });
           });
+          window.customPoolCache = cached;
         }
+        const pool = window.customPoolCache;
 
         let finalQuestions = [];
         for (const [sub, count] of Object.entries(reqMap)) {
