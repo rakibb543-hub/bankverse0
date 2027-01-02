@@ -1540,22 +1540,54 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             
 
 
-        window.applySheetFilters = () => {
+            window.handleSheetClick = (id) => {
+      const sheet = [...allSheets, ...legacySheets].find(x => x.id === id);
+      if (!sheet) return;
+      const pkg = (sheet.packageId && sheet.packageId !== 'free') ? allPackages.find(p => p.id === sheet.packageId) : null;
+      const purchase = pkg ? myPurchases.find(x => x.packageId === pkg.id) : null;
+      const isUnlocked = !pkg || isAdmin() || purchase?.status === 'approved';
+
+      if (!isUnlocked) {
+        if (purchase?.status === 'pending') {
+          alert('আপনার পেমেন্ট রিকোয়েস্টটি অ্যাপ্রুভালের অপেক্ষায় আছে।');
+          return;
+        }
+        openBuyModal(pkg);
+        return;
+      }
+
+      if (sheet.content) openSheetReader(sheet.id);
+      else if (sheet.url) window.open(safeSheetURL(sheet.url), '_blank', 'noopener,noreferrer');
+    };
+
+    window.applySheetFilters = () => {
       const term = $('sheet-search').value.toLocaleLowerCase().trim();
       const combined = [...allSheets, ...legacySheets];
       const doneList = JSON.parse(localStorage.getItem('bv_read_sheets') || '[]');
-            const list = combined.filter(s => (!s.packageId || s.packageId === 'free' || isAdmin()) && (activeSheetCategory === 'All' || s.category === activeSheetCategory) && `${s.title} ${s.category}`.toLocaleLowerCase().includes(term));
-
+      const list = combined.filter(s => (activeSheetCategory === 'All' || s.category === activeSheetCategory) && `${s.title} ${s.category}`.toLocaleLowerCase().includes(term));
 
       $('stat-sheets').textContent = combined.length;
       $('sheets-list').innerHTML = list.map(s => {
         const isDone = s.id && doneList.includes(s.id);
-        const actionBtn = s.content
-          ? `<button type="button" onclick="openSheetReader('${s.id}')" class="card-action" style="background:#123e36;color:#d8edb8;">নোট পড়ুন 📖</button>`
-          : `<a class="card-action" href="${safeSheetURL(s.url)}" target="_blank" rel="noopener noreferrer">PDF দেখুন ↗</a>`;
-        return `<article class="content-card justify-between flex-wrap"><div class="card-copy"><p class="card-kicker">${escapeHTML(s.category)} ${isDone ? '<span class="ml-1.5 text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ পড়া সম্পন্ন</span>' : ''}</p><h4 class="font-bold mt-1">${escapeHTML(s.title)}</h4></div><div class="flex items-center gap-2">${actionBtn}${isAdmin() && s.id ? `<button onclick="openEditSheet('${s.id}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button onclick="deleteSheet('${s.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}</div></article>`;
+        const pkg = (s.packageId && s.packageId !== 'free') ? allPackages.find(p => p.id === s.packageId) : null;
+        const purchase = pkg ? myPurchases.find(x => x.packageId === pkg.id) : null;
+        const isUnlocked = !pkg || isAdmin() || purchase?.status === 'approved';
+        const isPending = pkg && purchase?.status === 'pending';
+
+        let btnText = s.content ? 'নোট পড়ুন 📖' : 'PDF দেখুন ↗';
+        let btnStyle = 'background:#123e36;color:#d8edb8;';
+        if (!isUnlocked) {
+          btnText = isPending ? '⏳ যাচাই চলছে' : `🔒 কিনুন (${pkg.price}৳)`;
+          btnStyle = isPending ? 'background:#fef3c7;color:#92400e;' : 'background:#1e293b;color:#ffffff;';
+        }
+
+        const actionBtn = `<button type="button" onclick="handleSheetClick('${s.id}')" class="card-action" style="${btnStyle}">${btnText}</button>`;
+        const pkgTag = pkg ? ` · <span class="text-amber-700">📦 ${escapeHTML(pkg.title)}</span>` : '';
+
+        return `<article class="content-card justify-between flex-wrap"><div class="card-copy"><p class="card-kicker">${escapeHTML(s.category)}${pkgTag} ${isDone ? '<span class="ml-1.5 text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ পড়া সম্পন্ন</span>' : ''}</p><h4 class="font-bold mt-1">${escapeHTML(s.title)}</h4></div><div class="flex items-center gap-2">${actionBtn}${isAdmin() && s.id ? `<button onclick="openEditSheet('${s.id}')" class="card-action" style="background:#e0f2fe;color:#0369a1;">এডিট</button><button onclick="deleteSheet('${s.id}')" class="card-action" style="background:#fee2e2;color:#b91c1c;">ডিলিট</button>` : ''}</div></article>`;
       }).join('') || '<div class="empty-state">কোনো শিট পাওয়া যায়নি।</div>';
     };
+
     window.deleteSheet = async (id) => { if (!confirm('এই শিটটি ডিলিট করতে চান?')) return; try { await deleteDoc(doc(db, 'sheets', id)); await loadLegacySheets(); await loadCatalog(); } catch (e) { alert('ডিলিট হয়নি: ' + e.message); } };
     window.execNoteCmd = (cmd, val = null) => {
       document.execCommand(cmd, false, val);
@@ -2845,6 +2877,7 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         }
                 renderCatalog();
         renderAllCoursesList();
+        applySheetFilters();
       } catch (e) { console.log(e); }
     }
 
@@ -2887,7 +2920,8 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         const isEnrolled = isAdmin() || myEnroll?.status === 'approved';
         const isPending = myEnroll?.status === 'pending';
 
-        const courseExams = catalog.filter(e => e.packageId === pkg.id);
+                const courseExams = catalog.filter(e => e.packageId === pkg.id);
+        const courseSheets = [...allSheets, ...legacySheets].filter(s => s.packageId === pkg.id);
         const vidCount = pkg.videos?.length || 0;
         const isVideoCourse = (pkg.type ? pkg.type : (vidCount > 0 ? 'video' : 'exam')) === 'video';
 
@@ -2905,18 +2939,20 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
           btnStyle = 'background:#fef3c7; color:#92400e;';
         }
 
-                return `
+        return `
           <article class="content-card flex-wrap" style="border:1.5px solid #e0e7dd;">
             <div class="card-copy">
               <p class="card-kicker">${kickerInfo}</p>
               <h4 class="font-bold text-base mt-1 text-[#193c35]">${escapeHTML(pkg.title)}</h4>
               <p class="text-xs text-slate-500 mt-1">${escapeHTML(pkg.desc || 'স্পেশাল প্রস্তুতি কোর্স')}</p>
             </div>
-            <div class="flex items-center gap-2 w-full sm:w-auto justify-end mt-2 sm:mt-0">
+            <div class="flex flex-wrap items-center gap-2 w-full justify-end mt-2 pt-2 border-t border-slate-100">
               <button type="button" onclick="viewCourseRoutine('${pkg.id}')" class="card-action" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;">📅 রুটিন ও সিলেবাস</button>
+              <button type="button" onclick="viewCourseSheets('${pkg.id}')" class="card-action" style="background:#fffbeb;color:#92400e;border:1px solid #fde68a;">📚 লেকচার শিট (${courseSheets.length})</button>
               <button type="button" onclick="clickSingleCourse('${pkg.id}')" class="card-action" style="${btnStyle}">${btnText}</button>
             </div>
           </article>`;
+
 
       }).join('');
     }
@@ -3078,6 +3114,37 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       } catch (e) { alert('আপডেট হয়নি: ' + e.message); }
     };
 
+    window.viewCourseSheets = (pkgId) => {
+      const pkg = allPackages.find(p => p.id === pkgId);
+      if (!pkg) return;
+      const myEnroll = myPurchases.find(x => x.packageId === pkg.id);
+      const isEnrolled = isAdmin() || myEnroll?.status === 'approved';
+      const courseSheets = [...allSheets, ...legacySheets].filter(s => s.packageId === pkg.id);
+
+      if ($('merit-modal-badge')) {
+        $('merit-modal-badge').textContent = 'COURSE LECTURE SHEETS';
+        $('merit-modal-badge').className = 'text-[10px] font-bold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full';
+      }
+      $('merit-modal-title').textContent = pkg.title + ' — লেকচার শিট';
+
+      if (!courseSheets.length) {
+        $('admin-merit-list').innerHTML = '<div class="empty-state">এই কোর্সে এখনো কোনো লেকচার শিট যুক্ত করা হয়নি।</div>';
+      } else {
+        $('admin-merit-list').innerHTML = courseSheets.map((s, i) => `
+          <div class="flex justify-between items-center p-3 rounded-xl border ${isEnrolled ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50'} gap-2">
+            <div class="min-w-0">
+              <strong class="block text-slate-900 truncate">${i + 1}. ${escapeHTML(s.title)}</strong>
+              <span class="text-[10px] text-slate-500 font-bold">${escapeHTML(s.category)}</span>
+            </div>
+            ${isEnrolled
+              ? `<button type="button" onclick="$('admin-merit-modal').classList.add('hidden'); $('all-courses-modal').classList.add('hidden'); handleSheetClick('${s.id}');" class="px-3 py-1.5 bg-[#123e36] text-[#d8edb8] rounded-lg text-xs font-bold whitespace-nowrap">পড়ুন 📖</button>`
+              : `<button type="button" onclick="$('admin-merit-modal').classList.add('hidden'); openBuyModal(allPackages.find(p=>p.id==='${pkg.id}'));" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-bold whitespace-nowrap">🔒 লক করা (${pkg.price}৳)</button>`}
+          </div>`).join('');
+      }
+
+      history.pushState({ modal: 'coursesheets' }, '');
+      $('admin-merit-modal').classList.remove('hidden');
+    };
 
     window.deletePackage = async (id) => {
       if (!confirm('এই প্যাকেজটি মুছে ফেলতে চান?')) return;
