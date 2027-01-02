@@ -5649,15 +5649,57 @@ checkSpacedRepetitionDue();
       if (!isAdmin() || !confirm('এই সার্কুলারটি মুছে ফেলতে চান?')) return;
       await deleteDoc(doc(db, 'job_circulars', id));
       openJobCircularsModal();
-    };
-    // === Doubt Solver (প্রশ্নোত্তর বোর্ড) লজিক ===
+    };    // === Doubt Solver Community Learning Hub লজিক ===
+    let allDoubtsCache = [];
+    let activeDoubtFilter = 'All';
+
     window.openDoubtModal = async () => {
       history.pushState({ modal: 'doubtsolver' }, '');
       $('doubt-solver-modal').classList.remove('hidden');
       loadDoubts();
     };
 
-        window.postNewDoubt = async () => {
+    window.setDoubtFilter = (filterVal) => {
+      activeDoubtFilter = filterVal;
+      document.querySelectorAll('.doubt-filter-btn').forEach(b => {
+        const active = b.dataset.dfilter === filterVal;
+        b.className = active
+          ? 'doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap'
+          : 'doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap';
+      });
+      renderFilteredDoubts();
+    };
+
+    window.checkSimilarDoubts = (val) => {
+      const box = $('similar-doubts-box');
+      const listEl = $('similar-doubts-list');
+      if (!box || !listEl) return;
+
+      const words = val.toLowerCase().trim().split(/\s+/).filter(w => w.length >= 3);
+      if (!words.length) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      const matches = allDoubtsCache.filter(d => {
+        const txt = (d.text || '').toLowerCase();
+        return words.some(w => txt.includes(w));
+      }).slice(0, 3);
+
+      if (!matches.length) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+      listEl.innerHTML = matches.map(m => `
+        <div onclick="$('doubt-search-input').value=${JSON.stringify((m.text || '').slice(0, 35))}; renderFilteredDoubts();" class="p-2 bg-white rounded-lg border border-amber-200 cursor-pointer hover:bg-amber-100/50 flex justify-between items-center gap-2">
+          <span class="truncate text-slate-800">${escapeHTML(m.text)}</span>
+          <span class="text-[10px] font-bold text-emerald-700 whitespace-nowrap">${(m.replies || []).length}টি উত্তর →</span>
+        </div>`).join('');
+    };
+
+    window.postNewDoubt = async () => {
       if (!currentUser) { openAuth(); return; }
       const text = $('doubt-text').value.trim();
       const subject = $('doubt-subject').value;
@@ -5678,11 +5720,13 @@ checkSpacedRepetitionDue();
           subject,
           text,
           imageData,
-          replies: [],
+          bestReplyIdx: null,
+          replies: new Array(),
           createdAt: new Date().toISOString()
         });
         $('doubt-text').value = '';
         if ($('doubt-image-file')) $('doubt-image-file').value = '';
+        if ($('similar-doubts-box')) $('similar-doubts-box').classList.add('hidden');
         await loadDoubts();
       } catch (e) {
         alert('পোস্ট হয়নি: ' + e.message);
@@ -5691,120 +5735,192 @@ checkSpacedRepetitionDue();
       }
     };
 
-
     async function loadDoubts() {
       const box = $('doubts-list');
       box.innerHTML = '<p class="text-center text-xs text-slate-400 py-6">লোড হচ্ছে...</p>';
       try {
         const snap = await getDocs(query(collection(db, 'doubts'), orderBy('createdAt', 'desc')));
-        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if (!rows.length) {
-          box.innerHTML = '<div class="empty-state">এখনো কোনো প্রশ্ন করা হয়নি। প্রথম প্রশ্নটি আপনিই করুন!</div>';
-          return;
-        }
-        box.innerHTML = rows.map(d => {
-          const repliesHtml = (d.replies || []).map(rep => `
-            <div class="p-2.5 rounded-xl text-xs ${rep.isAdmin ? 'bg-emerald-50 border border-emerald-200 text-emerald-950' : 'bg-slate-50 border border-slate-200 text-slate-800'}">
-              <div class="flex items-center justify-between mb-0.5">
-                <strong class="text-[11px]">${rep.isAdmin ? '🛡️ BankVerse Mentor' : escapeHTML(rep.userName)}</strong>
-                <span class="text-[9px] text-slate-400">${rep.createdAt ? date(rep.createdAt) : ''}</span>
-              </div>
-                            ${rep.text ? `<p class="leading-relaxed whitespace-pre-line">${escapeHTML(rep.text)}</p>` : ''}
-              ${rep.imageData ? `<img src="${rep.imageData}" alt="Solution Image" onclick="window.open(this.src, '_blank')" class="mt-1.5 w-full max-h-56 object-contain rounded-lg border border-slate-200 bg-white cursor-zoom-in">` : ''}
-
-            </div>`).join('');
-
-          return `
-            <article class="bg-white p-4 rounded-2xl border border-[#e0e7dd] shadow-xs space-y-2.5">
-              <div class="flex justify-between items-start gap-2">
-                <div>
-                  <span class="text-[10px] font-bold bg-purple-50 text-purple-800 px-2 py-0.5 rounded-full">${escapeHTML(d.subject)}</span>
-                  <span class="text-[11px] font-bold text-slate-600 ml-1.5">${escapeHTML(d.userName)}</span>
-                </div>
-                                ${(isAdmin() || currentUser?.uid === d.uid) ? `<button type="button" onclick="deleteDoubt('${d.id}', this)" class="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded transition">মুছুন</button>` : ''}
-
-              </div>
-                            ${d.text ? `<p class="text-xs font-bold text-slate-900 leading-relaxed whitespace-pre-line">${escapeHTML(d.text)}</p>` : ''}
-              ${d.imageData ? `<img src="${d.imageData}" alt="Doubt Image" onclick="window.open(this.src, '_blank')" class="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-slate-50 cursor-zoom-in">` : ''}
-
-              <div class="space-y-1.5 pl-2 border-l-2 border-emerald-200">${repliesHtml}</div>
-
-                   <div class="flex items-center gap-1.5 pt-1">
-                <input type="text" id="reply-input-${d.id}" placeholder="উত্তর বা সমাধান লিখুন..." class="flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none">
-                <label class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl text-xs cursor-pointer flex-shrink-0" title="সমাধানের ছবি যুক্ত করুন">
-                  🖼️<span id="reply-file-badge-${d.id}" class="text-[10px] font-bold text-emerald-700"></span>
-                  <input type="file" id="reply-file-${d.id}" accept="image/*" onchange="document.getElementById('reply-file-badge-${d.id}').textContent = this.files.length ? '✓' : ''" class="hidden">
-                </label>
-                <button type="button" id="reply-btn-${d.id}" onclick="submitDoubtReply('${d.id}')" class="px-3 py-2 bg-[#167460] text-white font-bold rounded-xl text-xs whitespace-nowrap">উত্তর দিন</button>
-              </div>
-
-            </article>`;
-        }).join('');
+        allDoubtsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderFilteredDoubts();
       } catch (e) {
         box.innerHTML = '<p class="text-red-600 text-xs text-center">' + e.message + '</p>';
       }
     }
 
-        window.submitDoubtReply = async (doubtId) => {
-      if (!currentUser) { openAuth(); return; }
-      const input = $('reply-input-' + doubtId);
-      const fileInput = $('reply-file-' + doubtId);
-      const btn = $('reply-btn-' + doubtId);
-      const text = input?.value.trim() || '';
-      const file = fileInput?.files[0];
+    window.renderFilteredDoubts = () => {
+      const box = $('doubts-list');
+      const term = ($('doubt-search-input')?.value || '').toLowerCase().trim();
 
-      if (!text && !file) { alert('উত্তর লিখুন অথবা সমাধানের ছবি সিলেক্ট করুন।'); return; }
-
-      if (btn) { btn.disabled = true; btn.textContent = '...'; }
-      try {
-        let imageData = '';
-        if (file) {
-          imageData = await compressCircularImage(file);
+      const filtered = allDoubtsCache.filter(d => {
+        if (activeDoubtFilter === 'Unanswered' && (d.replies || []).length > 0) return false;
+        if (activeDoubtFilter !== 'All' && activeDoubtFilter !== 'Unanswered' && d.subject !== activeDoubtFilter) return false;
+        if (term) {
+          const replyTexts = (d.replies || []).map(r => r.text || '').join(' ');
+          const hay = `${d.text || ''} ${d.subject || ''} ${d.userName || ''} ${replyTexts}`.toLowerCase();
+          if (!hay.includes(term)) return false;
         }
-        const snap = await getDoc(doc(db, 'doubts', doubtId));
-        if (!snap.exists()) return;
-        const oldReplies = snap.data().replies || [];
-        oldReplies.push({
-          uid: currentUser.uid,
-          userName: currentUser.displayName || currentUser.email.split('@')[0],
-          isAdmin: isAdmin(),
-          text,
-          imageData,
-          createdAt: new Date().toISOString()
-        });
-        await updateDoc(doc(db, 'doubts', doubtId), { replies: oldReplies });
-        await loadDoubts();
-      } catch (e) {
-        alert('উত্তর পাঠানো যায়নি: ' + e.message);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = 'উত্তর দিন'; }
-      }
-    };
-    window.deleteDoubt = async (doubtId, btn) => {
-      if (btn && btn.dataset.confirmed !== '1') {
-        btn.dataset.confirmed = '1';
-        btn.textContent = 'নিশ্চিত?';
-        btn.style.background = '#dc2626';
-        btn.style.color = '#ffffff';
-        setTimeout(() => {
-          if (btn) {
-            btn.dataset.confirmed = '0';
-            btn.textContent = 'মুছুন';
-            btn.style.background = '';
-            btn.style.color = '';
-          }
-        }, 3000);
+        return true;
+      });
+
+      if (!filtered.length) {
+        box.innerHTML = '<div class="empty-state">এই ফিল্টারে কোনো প্রশ্ন পাওয়া যায়নি।</div>';
         return;
       }
-      if (btn) { btn.disabled = true; btn.textContent = '...'; }
-      try {
-        await deleteDoc(doc(db, 'doubts', doubtId));
-        await loadDoubts();
-      } catch (e) {
-        alert('ডিলিট হয়নি: ' + e.message);
-        if (btn) { btn.disabled = false; btn.textContent = 'মুছুন'; }
-      }
+
+      box.innerHTML = filtered.map(d => {
+        const isAuthor = currentUser?.uid === d.uid;
+        const replies = d.replies || [];
+
+        const repliesHtml = replies.map((rep, rIdx) => {
+          const isBest = d.bestReplyIdx === rIdx;
+          const isVerified = rep.isAdmin || rep.isVerified || Number(rep.senderXp || 0) >= 500;
+          const upvoters = Array.isArray(rep.upvotes) ? rep.upvotes : new Array();
+          const hasUpvoted = currentUser && upvoters.includes(currentUser.uid);
+
+          let cardTheme = 'bg-slate-50 border-slate-200 text-slate-800';
+          if (isBest) cardTheme = 'bg-amber-50/90 border-2 border-amber-400 text-slate-900';
+          else if (isVerified) cardTheme = 'bg-emerald-50/90 border border-emerald-300 text-emerald-950';
+
+          return `
+            <div class="p-3 rounded-xl text-xs space-y-1.5 ${cardTheme}">
+              <div class="flex items-center justify-between flex-wrap gap-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <strong class="text-[11px]">${escapeHTML(rep.userName || 'শিক্ষার্থী')}</strong>
+                  ${rep.isAdmin ? '<span class="px-2 py-0.5 bg-[#123e36] text-[#d8edb8] rounded-full text-[9px] font-extrabold">🛡️ Mentor Verified</span>' : (isVerified ? '<span class="px-2 py-0.5 bg-emerald-600 text-white rounded-full text-[9px] font-extrabold">✓ Top Learner Verified</span>' : '')}
+                  ${isBest ? '<span class="px-2 py-0.5 bg-amber-400 text-slate-950 rounded-full text-[9px] font-extrabold">🏆 Best Answer</span>' : ''}
+                </div>
+                <span class="text-[9px] text-slate-400">${rep.createdAt ? date(rep.createdAt) : ''}</span>
+              </div>
+
+              ${rep.text ? `<p class="leading-relaxed whitespace-pre-line">${escapeHTML(rep.text)}</p>` : ''}
+              ${rep.imageData ? `<img src="${rep.imageData}" alt="Solution Image" onclick="window.open(this.src, '_blank')" class="mt-1.5 w-full max-h-56 object-contain rounded-lg border border-slate-200 bg-white cursor-zoom-in">` : ''}
+
+              <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/60">
+                <span role="button" onclick="toggleReplyUpvote('${d.id}', ${rIdx})" class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 transition ${hasUpvoted ? 'bg-[#167460] text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                  <span>👍 Helpful</span>
+                  <span>(${upvoters.length})</span>
+                </span>
+
+                ${(isAuthor || isAdmin()) ? `
+                  <span role="button" onclick="markBestReply('${d.id}', ${rIdx})" class="cursor-pointer px-2.5 py-1 rounded-lg text-[11px] font-bold ${isBest ? 'bg-amber-200 text-amber-950' : 'bg-white border border-amber-300 text-amber-800 hover:bg-amber-50'}">
+                    ${isBest ? '★ Best নির্বাচিত' : '☆ Best Answer দিন'}
+                  </span>` : ''}
+              </div>
+            </div>`;
+        }).join('');
+
+        return `
+          <article class="bg-white p-4 rounded-2xl border border-[#e0e7dd] shadow-xs space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold bg-purple-50 text-purple-800 px-2.5 py-0.5 rounded-full">${escapeHTML(d.subject)}</span>
+                <span class="text-[11px] font-bold text-slate-700">${escapeHTML(d.userName)}</span>
+                ${replies.length === 0 ? '<span class="text-[9px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">⏳ Unanswered</span>' : `<span class="text-[9px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">✓ ${replies.length}টি সমাধান</span>`}
+              </div>
+              ${(isAdmin() || isAuthor) ? `<span role="button" onclick="deleteDoubt('${d.id}', this)" class="cursor-pointer text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded transition">মুছুন</span>` : ''}
+            </div>
+
+            ${d.text ? `<p class="text-xs font-bold text-slate-900 leading-relaxed whitespace-pre-line">${escapeHTML(d.text)}</p>` : ''}
+            ${d.imageData ? `<img src="${d.imageData}" alt="Doubt Image" onclick="window.open(this.src, '_blank')" class="w-full max-h-64 object-contain rounded-xl border border-slate-200 bg-slate-50 cursor-zoom-in">` : ''}
+
+            <div class="space-y-2 pl-2 border-l-2 border-emerald-200">${repliesHtml}</div>
+
+            <div class="flex items-center gap-1.5 pt-1">
+              <div id="reply-input-${d.id}" contenteditable="true" data-placeholder="সমাধান বা ব্যাখ্যা লিখুন..." class="rich-editor flex-1 min-w-0 px-3 py-2 border border-slate-200 rounded-xl text-xs bg-slate-50 focus:bg-white focus:outline-none"></div>
+              <span role="button" id="reply-btn-${d.id}" onclick="submitDoubtReply('${d.id}')" class="cursor-pointer px-3 py-2 bg-[#167460] text-white font-bold rounded-xl text-xs whitespace-nowrap">উত্তর দিন</span>
+            </div>
+          </article>`;
+      }).join('');
     };
+
+    window.submitDoubtReply = async (doubtId) => {
+      if (!currentUser) { openAuth(); return; }
+      const input = $('reply-input-' + doubtId);
+const btn = $('reply-btn-' + doubtId);
+const text = (input?.innerText || '').trim();
+if (!text) { alert('আগে সমাধান বা উত্তরটি লিখুন।'); return; }
+if (btn) { btn.style.pointerEvents = 'none'; btn.textContent = '...'; }
+try {
+const snap = await getDoc(doc(db, 'doubts', doubtId));
+if (!snap.exists()) return;
+const oldReplies = snap.data().replies || new Array();
+const senderXp = Number(localStorage.getItem('bv_xp') || 0);
+oldReplies.push({
+uid: currentUser.uid,
+userName: currentUser.displayName || currentUser.email.split('@')[0],
+isAdmin: isAdmin(),
+isVerified: isAdmin() || senderXp >= 500,
+senderXp,
+upvotes: new Array(),
+text,
+imageData: '',
+createdAt: new Date().toISOString()
+});
+await updateDoc(doc(db, 'doubts', doubtId), { replies: oldReplies });
+if (typeof addXP === 'function') addXP(15);
+await loadDoubts();
+} catch (e) {
+alert('উত্তর পাঠানো যায়নি: ' + e.message);
+} finally {
+if (btn) { btn.style.pointerEvents = 'auto'; btn.textContent = 'উত্তর দিন'; }
+}
+};
+window.toggleReplyUpvote = async (doubtId, replyIdx) => {
+if (!currentUser) { openAuth(); return; }
+try {
+const dObj = allDoubtsCache.find(x => x.id === doubtId);
+if (!dObj || !dObj.replies?.[replyIdx]) return;
+const replies = JSON.parse(JSON.stringify(dObj.replies));
+const upvoters = Array.isArray(replies[replyIdx].upvotes) ? replies[replyIdx].upvotes : new Array();
+const uIdx = upvoters.indexOf(currentUser.uid);
+if (uIdx === -1) upvoters.push(currentUser.uid);
+else upvoters.splice(uIdx, 1);
+replies[replyIdx].upvotes = upvoters;
+dObj.replies = replies;
+renderFilteredDoubts();
+await updateDoc(doc(db, 'doubts', doubtId), { replies });
+} catch (e) {
+alert('ভোট আপডেট হয়নি: ' + e.message);
+}
+};
+window.markBestReply = async (doubtId, replyIdx) => {
+if (!currentUser) { openAuth(); return; }
+try {
+const dObj = allDoubtsCache.find(x => x.id === doubtId);
+if (!dObj) return;
+const newBest = dObj.bestReplyIdx === replyIdx ? null : replyIdx;
+dObj.bestReplyIdx = newBest;
+renderFilteredDoubts();
+await updateDoc(doc(db, 'doubts', doubtId), { bestReplyIdx: newBest });
+} catch (e) {
+alert('Best Answer সেট হয়নি: ' + e.message);
+}
+};
+window.deleteDoubt = async (doubtId, btn) => {
+if (btn && btn.dataset.confirmed !== '1') {
+btn.dataset.confirmed = '1';
+btn.textContent = 'নিশ্চিত?';
+btn.style.background = '#dc2626';
+btn.style.color = '#ffffff';
+setTimeout(() => {
+if (btn) {
+btn.dataset.confirmed = '0';
+btn.textContent = 'মুছুন';
+btn.style.background = '';
+btn.style.color = '';
+}
+}, 3000);
+return;
+}
+if (btn) { btn.style.pointerEvents = 'none'; btn.textContent = '...'; }
+try {
+await deleteDoc(doc(db, 'doubts', doubtId));
+await loadDoubts();
+} catch (e) {
+alert('ডিলিট হয়নি: ' + e.message);
+if (btn) { btn.style.pointerEvents = 'auto'; btn.textContent = 'মুছুন'; }
+}
+};
 
     // === Universal JSON Import Functions ===
     function parseCleanJson(rawText) {
@@ -6979,22 +7095,38 @@ checkSpacedRepetitionDue();
     </div>
     <div id="job-circulars-list" class="space-y-3 max-h-[65vh] overflow-y-auto text-xs"></div>
   </div>
-</div>
-<!-- Doubt Solver (প্রশ্নোত্তর বোর্ড) মডাল -->
+</div><!-- Doubt Solver Community Learning Hub মডাল -->
 <div id="doubt-solver-modal" class="hidden fixed inset-0 bg-[#f5f7f3] z-[94] overflow-y-auto pb-20">
   <div class="bg-[#123e36] text-white px-4 py-3.5 sticky top-0 z-10 flex items-center justify-between shadow-md">
     <div>
-      <p class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider">BANKVERSE COMMUNITY</p>
-      <h2 class="font-bold text-base">💬 Doubt Solver (প্রশ্নোত্তর বোর্ড)</h2>
+      <p class="text-[10px] text-[#d8edb8] font-bold uppercase tracking-wider">COMMUNITY LEARNING HUB</p>
+      <h2 class="font-bold text-base">💬 Doubt Solver & Q&A</h2>
     </div>
     <button type="button" onclick="$('doubt-solver-modal').classList.add('hidden')" class="px-3 py-1.5 bg-white/15 rounded-xl text-xs font-bold">← ফিরে যান</button>
   </div>
 
-  <div class="max-w-2xl mx-auto p-4 space-y-4">
-    <!-- নতুন প্রশ্ন করার ফর্ম -->
+  <div class="max-w-2xl mx-auto p-4 space-y-3.5">
+    <!-- আগে করা প্রশ্ন খোঁজার সার্চ বার -->
+    <label class="search-wrap shadow-xs">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+      <input id="doubt-search-input" type="search" oninput="renderFilteredDoubts()" placeholder="একই প্রশ্ন আগে করা হয়েছে কি না তা লিখে খুঁজুন...">
+    </label>
+
+    <!-- Subject-wise & Unanswered Filter Bar -->
+    <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+      <button type="button" data-dfilter="All" onclick="setDoubtFilter('All')" class="doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap">সব প্রশ্ন</button>
+      <button type="button" data-dfilter="Unanswered" onclick="setDoubtFilter('Unanswered')" class="doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border border-amber-300 text-amber-800 whitespace-nowrap">⏳ Unanswered</button>
+      <button type="button" data-dfilter="Math" onclick="setDoubtFilter('Math')" class="doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Math</button>
+      <button type="button" data-dfilter="English" onclick="setDoubtFilter('English')" class="doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">English</button>
+      <button type="button" data-dfilter="Bangla" onclick="setDoubtFilter('Bangla')" class="doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Bangla</button>
+      <button type="button" data-dfilter="GK & Banking" onclick="setDoubtFilter('GK & Banking')" class="doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">GK & Banking</button>
+      <button type="button" data-dfilter="Analytical" onclick="setDoubtFilter('Analytical')" class="doubt-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Analytical</button>
+    </div>
+
+    <!-- নতুন প্রশ্ন করার ফর্ম (ডুপ্লিকেট সাজেশনসহ) -->
     <div class="bg-white p-4 rounded-2xl border border-[#e0e7dd] shadow-xs space-y-2.5">
       <div class="flex items-center justify-between">
-        <span class="text-xs font-bold text-[#123e36]">❓ আপনার প্রশ্নটি লিখুন</span>
+        <span class="text-xs font-bold text-[#123e36]">❓ নতুন প্রশ্ন পোস্ট করুন</span>
         <select id="doubt-subject" class="p-1.5 border rounded-lg text-xs font-bold bg-slate-50">
           <option value="Math">Math</option>
           <option value="English">English</option>
@@ -7003,7 +7135,13 @@ checkSpacedRepetitionDue();
           <option value="Analytical">Analytical</option>
         </select>
       </div>
-            <textarea id="doubt-text" rows="2" placeholder="যেমন: শতকরা বা Right form of verbs-এর কোন প্রশ্নটি বুঝতে পারছেন না তা লিখুন..." class="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:border-[#167460] focus:outline-none"></textarea>
+      <textarea id="doubt-text" rows="2" oninput="checkSimilarDoubts(this.value)" placeholder="প্রশ্নটি লিখুন... (একই প্রশ্ন আগে থাকলে নিচে দেখাবে)" class="w-full p-2.5 border border-slate-200 rounded-xl text-xs focus:border-[#167460] focus:outline-none"></textarea>
+      
+      <div id="similar-doubts-box" class="hidden p-2.5 bg-amber-50 border border-amber-200 rounded-xl space-y-1.5 text-xs">
+        <p class="font-bold text-amber-900 text-[11px]">💡 একই ধরনের প্রশ্ন আগে করা হয়েছে (ক্লিক করে সমাধান দেখুন):</p>
+        <div id="similar-doubts-list" class="space-y-1"></div>
+      </div>
+
       <div class="flex items-center justify-between gap-2 p-2 bg-slate-50 border border-dashed border-slate-300 rounded-xl">
         <label class="text-[11px] font-bold text-slate-600 cursor-pointer flex items-center gap-1.5">
           <span>🖼️ প্রশ্নের ছবি দিন (ঐচ্ছিক):</span>
@@ -7011,7 +7149,6 @@ checkSpacedRepetitionDue();
         </label>
       </div>
       <button type="button" id="doubt-post-btn" onclick="postNewDoubt()" class="w-full py-2.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-xl text-xs shadow">প্রশ্ন পোস্ট করুন</button>
-
     </div>
 
     <!-- সব প্রশ্ন ও সমাধানের তালিকা -->
@@ -7020,6 +7157,7 @@ checkSpacedRepetitionDue();
     </div>
   </div>
 </div>
+
 
 <script>
   window.$ = (id) => document.getElementById(id);
