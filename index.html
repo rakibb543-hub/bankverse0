@@ -703,6 +703,9 @@
         </div>
         <input type="text" id="pkg-desc" placeholder="সংক্ষিপ্ত বিবরণ (যেমন: ব্যাখ্যাসহ সমাধান ও মেধাতালিকা)" class="w-full p-2.5 border rounded-xl text-sm">
         <textarea id="pkg-videos" rows="3" placeholder="ভিডিও ক্লাস থাকলে লিংক দিন (প্রতি লাইনে ১টি: ক্লাসের নাম | YouTube Link)" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+        
+                <textarea id="pkg-routine" rows="4" placeholder="পরীক্ষার রুটিন ও সিলেবাস লিখুন (যেমন: Exam 01 - ১০ জানুয়ারি: Bangla + English)" class="w-full p-2.5 border rounded-xl text-xs bg-emerald-50/30"></textarea>
+
 
         <button type="button" onclick="createPackage()" class="w-full py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl text-sm shadow">প্যাকেজ তৈরি করুন</button>
                 <div class="p-3 bg-amber-50/70 border border-amber-200 rounded-xl space-y-2.5 mt-2">
@@ -756,8 +759,12 @@
           </div>
 
           <div id="sheet-content" contenteditable="true" data-placeholder="ChatGPT বা Gemini থেকে সরাসরি কপি করে এখানে পেস্ট করুন অথবা নিজের মতো সাজিয়ে লিখুন..." class="rich-editor min-h-[190px] max-h-[380px] overflow-y-auto p-3.5 text-sm leading-relaxed focus:outline-none"></div>
-        </div>        <select id="sheet-quiz-exam" class="w-full p-2.5 border border-emerald-300 rounded-xl text-xs font-bold bg-emerald-50/40 text-emerald-950">
+                </div>
+        <select id="sheet-quiz-exam" class="w-full p-2.5 border border-emerald-300 rounded-xl text-xs font-bold bg-emerald-50/40 text-emerald-950">
           <option value="">📝 এই শিটের সাথে মিনি কুইজ যুক্ত করুন (ঐচ্ছিক)</option>
+        </select>
+        <select id="sheet-package" class="w-full p-2.5 border border-amber-300 rounded-xl text-xs font-bold bg-amber-50/40 text-amber-950">
+          <option value="free">Free (সব শিক্ষার্থীর জন্য উন্মুক্ত)</option>
         </select>
 
         <button onclick="addNewSheet()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm shadow">শিট পাবলিশ করুন</button>
@@ -1537,7 +1544,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       const term = $('sheet-search').value.toLocaleLowerCase().trim();
       const combined = [...allSheets, ...legacySheets];
       const doneList = JSON.parse(localStorage.getItem('bv_read_sheets') || '[]');
-      const list = combined.filter(s => (activeSheetCategory === 'All' || s.category === activeSheetCategory) && `${s.title} ${s.category}`.toLocaleLowerCase().includes(term));
+            const list = combined.filter(s => (!s.packageId || s.packageId === 'free' || isAdmin()) && (activeSheetCategory === 'All' || s.category === activeSheetCategory) && `${s.title} ${s.category}`.toLocaleLowerCase().includes(term));
+
+
       $('stat-sheets').textContent = combined.length;
       $('sheets-list').innerHTML = list.map(s => {
         const isDone = s.id && doneList.includes(s.id);
@@ -1731,6 +1740,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       }
       const sheet = [...allSheets, ...legacySheets].find(x => x.id === id);
       if (!sheet) return;
+      if (sheet.packageId && sheet.packageId !== 'free' && !isAdmin()) {
+        const ok = myPurchases.some(x => x.packageId === sheet.packageId && x.status === 'approved');
+        if (!ok) { alert('এই লেকচার শিটটি শুধুমাত্র কোর্সে এনরোল করা শিক্ষার্থীদের জন্য সংরক্ষিত।'); return; }
+      }
 
       activeReaderSheetId = id;
       $('reader-cat').textContent = sheet.category;
@@ -1785,6 +1798,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('edit-sheet-title').value = sheet.title || '';
       $('edit-sheet-cat').value = sheet.category || 'Bangla';
       $('edit-sheet-url').value = sheet.url || '';
+      if ($('edit-sheet-package')) $('edit-sheet-package').value = sheet.packageId || 'free';
       const raw = sheet.content || '';
       $('edit-sheet-content').innerHTML = /<[a-z][\s\S]*>/i.test(raw) ? sanitizeNoteHTML(raw) : escapeHTML(raw).replace(/\n/g, '<br>');
       $('edit-sheet-modal').classList.remove('hidden');
@@ -1796,6 +1810,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       const title = $('edit-sheet-title').value.trim();
       const category = $('edit-sheet-cat').value;
       const url = $('edit-sheet-url').value.trim();
+      const packageId = $('edit-sheet-package')?.value || 'free';
       const editorEl = $('edit-sheet-content');
       const plainText = editorEl.innerText.trim();
       const content = plainText ? sanitizeNoteHTML(editorEl.innerHTML) : '';
@@ -1804,7 +1819,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       const btn = $('save-edit-sheet-btn');
       btn.disabled = true; btn.textContent = 'আপডেট হচ্ছে...';
       try {
-        await updateDoc(doc(db, 'sheets', id), { title, category, url, content });
+        await updateDoc(doc(db, 'sheets', id), { title, category, url, content, packageId });
+
+
         $('edit-sheet-modal').classList.add('hidden');
         await loadLegacySheets();
       } catch (e) {
@@ -1912,8 +1929,10 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       const category = $('sheet-category').value;
       if (!title || (!url && !content)) { $('admin-status').textContent = 'শিটের নাম এবং নিচে লেখা (অথবা PDF লিংক) দিন।'; return; }
       try {
-                const quizExamId = $('sheet-quiz-exam')?.value || '';
-        await addDoc(collection(db, 'sheets'), { title, category, url, content, quizExamId, createdAt: new Date().toISOString() });
+                        const quizExamId = $('sheet-quiz-exam')?.value || '';
+        const packageId = $('sheet-package')?.value || 'free';
+        await addDoc(collection(db, 'sheets'), { title, category, url, content, quizExamId, packageId, createdAt: new Date().toISOString() });
+
 
         $('sheet-title').value = ''; $('sheet-url').value = ''; if (editorEl) editorEl.innerHTML = '';
         $('admin-status').textContent = 'লেকচার শিট সফলভাবে পাবলিশ হয়েছে!';
@@ -2796,10 +2815,13 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       try {
         const pSnap = await getDocs(query(collection(db, 'packages'), orderBy('createdAt', 'desc')));
         allPackages = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        if ($('exam-package')) {
-          $('exam-package').innerHTML = '<option value="free">Free (সব শিক্ষার্থীর জন্য ফ্রি)</option>' +
-            allPackages.map(p => `<option value="${p.id}">📦 ${escapeHTML(p.title)} (${p.price}৳)</option>`).join('');
-        }
+                const pkgOptionsHtml = '<option value="free">Free (সব শিক্ষার্থীর জন্য ফ্রি)</option>' +
+          allPackages.map(p => `<option value="${p.id}">📦 ${escapeHTML(p.title)} (${p.price}৳)</option>`).join('');
+        if ($('exam-package')) $('exam-package').innerHTML = pkgOptionsHtml;
+        if ($('sheet-package')) $('sheet-package').innerHTML = pkgOptionsHtml;
+        if ($('edit-sheet-package')) $('edit-sheet-package').innerHTML = pkgOptionsHtml;
+
+
                 if ($('admin-packages-list') && isAdmin()) {
           $('admin-packages-list').innerHTML = allPackages.map(p => `
             <div class="flex justify-between items-center p-2.5 bg-slate-50 rounded-xl border gap-2">
@@ -2883,15 +2905,19 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
           btnStyle = 'background:#fef3c7; color:#92400e;';
         }
 
-        return `
+                return `
           <article class="content-card flex-wrap" style="border:1.5px solid #e0e7dd;">
             <div class="card-copy">
               <p class="card-kicker">${kickerInfo}</p>
               <h4 class="font-bold text-base mt-1 text-[#193c35]">${escapeHTML(pkg.title)}</h4>
               <p class="text-xs text-slate-500 mt-1">${escapeHTML(pkg.desc || 'স্পেশাল প্রস্তুতি কোর্স')}</p>
             </div>
-            <button type="button" onclick="clickSingleCourse('${pkg.id}')" class="card-action" style="${btnStyle}">${btnText}</button>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end mt-2 sm:mt-0">
+              <button type="button" onclick="viewCourseRoutine('${pkg.id}')" class="card-action" style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;">📅 রুটিন ও সিলেবাস</button>
+              <button type="button" onclick="clickSingleCourse('${pkg.id}')" class="card-action" style="${btnStyle}">${btnText}</button>
+            </div>
           </article>`;
+
       }).join('');
     }
 
@@ -2912,11 +2938,29 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
         return;
       }
 
-      const courseExams = catalog.filter(e => e.packageId === pkg.id);
+            const courseExams = catalog.filter(e => e.packageId === pkg.id);
+      const courseSheets = [...allSheets, ...legacySheets].filter(s => s.packageId === pkg.id);
       const videos = pkg.videos || [];
       $('merit-modal-title').textContent = pkg.title;
 
       let html = '<div class="space-y-4">';
+      if (courseSheets.length) {
+        html += `<div>
+          <h4 class="font-bold text-sm text-amber-900 mb-2">📚 কোর্সের লেকচার শিট ও সল্যুশন নোট (${courseSheets.length}টি)</h4>
+          ${courseSheets.map((s, i) => `
+            <div class="flex justify-between items-center p-3 mb-2 rounded-xl border border-amber-200 bg-amber-50/50 gap-2">
+              <div class="min-w-0">
+                <strong class="block text-slate-800 truncate">${i + 1}. ${escapeHTML(s.title)}</strong>
+                <span class="text-[10px] text-amber-800 font-bold">${escapeHTML(s.category)}</span>
+              </div>
+              ${s.content
+                ? `<button type="button" onclick="$('admin-merit-modal').classList.add('hidden'); $('all-courses-modal').classList.add('hidden'); openSheetReader('${s.id}');" class="px-3 py-1.5 bg-[#123e36] text-[#d8edb8] rounded-lg text-xs font-bold whitespace-nowrap">নোট পড়ুন 📖</button>`
+                : `<a href="${safeSheetURL(s.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 bg-[#123e36] text-[#d8edb8] rounded-lg text-xs font-bold whitespace-nowrap">PDF দেখুন ↗</a>`}
+            </div>`).join('')}
+        </div>`;
+      }
+
+
       if (videos.length) {
         html += `<div>
           <h4 class="font-bold text-sm text-emerald-900 mb-2">🎥 ভিডিও ক্লাস (${videos.length}টি)</h4>
@@ -2958,13 +3002,14 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
       $('in-app-video-modal').classList.remove('hidden');
     };
 
-            window.createPackage = async () => {
+                window.createPackage = async () => {
       if (!isAdmin()) return;
       const title = $('pkg-title').value.trim();
       const type = $('pkg-type')?.value || 'video';
       const examCount = Number($('pkg-count').value);
       const price = Number($('pkg-price').value);
       const desc = $('pkg-desc').value.trim();
+      const routine = $('pkg-routine')?.value.trim() || '';
       const videosRaw = $('pkg-videos')?.value.trim() || '';
       const videos = videosRaw ? videosRaw.split('\n').map((line, idx) => {
         const parts = line.split('|').map(s => s.trim());
@@ -2974,13 +3019,65 @@ $('profile-name').textContent = 'আপনার প্রস্তুতির 
 
       if (!title || !price) { alert('কোর্সের নাম ও মূল্য লিখুন।'); return; }
       try {
-        await addDoc(collection(db, 'packages'), { title, type, examCount: examCount || 0, price, desc, videos, createdAt: new Date().toISOString() });
+        await addDoc(collection(db, 'packages'), { title, type, examCount: examCount || 0, price, desc, routine, videos, createdAt: new Date().toISOString() });
         $('pkg-title').value = ''; $('pkg-count').value = ''; $('pkg-price').value = ''; $('pkg-desc').value = '';
+        if ($('pkg-routine')) $('pkg-routine').value = '';
         if ($('pkg-videos')) $('pkg-videos').value = '';
-        alert('নতুন কোর্স তৈরি হয়েছে! এখন শিক্ষার্থীরা আলাদাভাবে এটি এনরোল করতে পারবে।');
+        alert('নতুন কোর্স ও রুটিন সফলভাবে তৈরি হয়েছে!');
         await loadPackagesAndPurchases();
       } catch (e) { alert(e.message); }
     };
+
+    window.viewCourseRoutine = (pkgId) => {
+      const pkg = allPackages.find(p => p.id === pkgId);
+      if (!pkg) return;
+      if ($('merit-modal-badge')) {
+        $('merit-modal-badge').textContent = 'ROUTINE & SYLLABUS';
+        $('merit-modal-badge').className = 'text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full';
+      }
+      $('merit-modal-title').textContent = pkg.title;
+      const courseExams = catalog.filter(e => e.packageId === pkg.id);
+
+      let html = `<div class="space-y-3">`;
+      if (pkg.routine) {
+        html += `<div class="p-3.5 bg-[#f5f7f3] border border-[#e0e7dd] rounded-2xl text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+          <strong class="block text-[#123e36] mb-1.5">📅 পরীক্ষার রুটিন ও সিলেবাস:</strong>
+          ${escapeHTML(pkg.routine)}
+        </div>`;
+      } else {
+        html += `<div class="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900">এই কোর্সের বিস্তারিত রুটিন শীঘ্রই আপডেট করা হবে।</div>`;
+      }
+
+      if (courseExams.length) {
+        html += `<div class="space-y-1.5">
+          <strong class="block text-xs text-slate-700">📝 এই কোর্সে যুক্ত থাকা পরীক্ষাসমূহ (${courseExams.length}টি):</strong>
+          ${courseExams.map((e, i) => `<div class="p-2.5 rounded-xl border bg-slate-50 text-xs font-bold text-slate-800">${i + 1}. ${escapeHTML(e.title)} <span class="font-normal text-slate-500">(${e.total} প্রশ্ন · ${e.duration} মিনিট)</span></div>`).join('')}
+        </div>`;
+      }
+
+      if (isAdmin()) {
+        html += `<button type="button" onclick="editCourseRoutine('${pkg.id}')" class="w-full py-2.5 bg-sky-100 text-sky-900 font-bold rounded-xl text-xs">✏️ রুটিন ও সিলেবাস এডিট করুন</button>`;
+      }
+      html += `</div>`;
+
+      $('admin-merit-list').innerHTML = html;
+      history.pushState({ modal: 'courseroutine' }, '');
+      $('admin-merit-modal').classList.remove('hidden');
+    };
+
+    window.editCourseRoutine = async (pkgId) => {
+      if (!isAdmin()) return;
+      const pkg = allPackages.find(p => p.id === pkgId);
+      if (!pkg) return;
+      const newRoutine = prompt('নতুন রুটিন ও সিলেবাস লিখুন (লাইন ব্রেক দিতে পারেন):', pkg.routine || '');
+      if (newRoutine === null) return;
+      try {
+        await updateDoc(doc(db, 'packages', pkgId), { routine: newRoutine.trim() });
+        await loadPackagesAndPurchases();
+        viewCourseRoutine(pkgId);
+      } catch (e) { alert('আপডেট হয়নি: ' + e.message); }
+    };
+
 
     window.deletePackage = async (id) => {
       if (!confirm('এই প্যাকেজটি মুছে ফেলতে চান?')) return;
@@ -5842,7 +5939,14 @@ checkSpacedRepetitionDue();
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">PDF লিংক (ঐচ্ছিক)</label>
         <input type="url" id="edit-sheet-url" class="w-full p-2.5 border rounded-xl text-sm">
+      </div>      <div>
+        <label class="block text-xs font-bold text-amber-800 mb-1">অ্যাক্সেস ধরন (Free নাকি কোর্স?)</label>
+        <select id="edit-sheet-package" class="w-full p-2.5 border border-amber-300 rounded-xl text-sm bg-amber-50/40 font-bold">
+          <option value="free">Free (সব শিক্ষার্থীর জন্য উন্মুক্ত)</option>
+        </select>
       </div>
+
+
       <div>
         <label class="block text-xs font-bold text-slate-700 mb-1">নোটের লেখা (ফরম্যাটিংসহ এডিট করুন)</label>
         <div class="border border-slate-300 rounded-2xl overflow-hidden bg-white">
