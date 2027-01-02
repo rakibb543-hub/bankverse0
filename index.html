@@ -3432,7 +3432,11 @@ window.toggleQuestionBookmark = (idx, btn) => {
 function saveMistakeQuestions(solutions) {
   let mistakes = JSON.parse(localStorage.getItem('bv_mistakes') || '[]');
   (solutions || []).forEach(q => {
-    if (q.chosen !== null && q.chosen !== undefined && q.chosen !== q.answer) {
+    if (q.chosen !== null && q.chosen !== undefined && q.chosen !== q.answer)    if (q.chosen !== null && q.chosen !== undefined) {
+      recordQbAttemptStatus(q.text, q.chosen === q.answer);
+    }
+
+ {
       if (!mistakes.some(m => m.text === q.text)) {
         mistakes.unshift({ text: q.text, options: q.options, answer: q.answer, explanation: q.explanation || '', ref: q.ref || '' });
       }
@@ -3769,11 +3773,49 @@ loadCatalog();
       activeJobSol = null;
     };
 
-    window.pickJobSolOption = (qIdx, optIdx) => {
-      if ($('js-read-mode')?.checked) return;
+        window.pickJobSolOption = (qIdx, optIdx) => {
+      if ($('js-read-mode')?.checked || jsUserPicks[qIdx] !== undefined) return;
       jsUserPicks[qIdx] = optIdx;
+      const q = activeJobSol?.questions?.[qIdx];
+      if (q) {
+        const isCorrect = Number(optIdx) === Number(q.answer);
+        recordQbAttemptStatus(q.text, isCorrect);
+        if (!isCorrect) {
+          saveMistakeQuestions([{ ...q, chosen: optIdx }]);
+        }
+        if (typeof recordDailyStudyCount === 'function') recordDailyStudyCount(1);
+      }
       renderJobSolutionQuestions();
     };
+
+    window.reportJobSolQuestion = async (qIdx, btn) => {
+      if (!currentUser) { openAuth(); return; }
+      const q = activeJobSol?.questions?.[qIdx];
+      if (!q) return;
+      const note = prompt('প্রশ্ন, উত্তর বা ব্যাখ্যায় কী ভুল আছে তা সংক্ষেপে লিখুন:');
+      if (!note || !note.trim()) return;
+      btn.disabled = true;
+      btn.textContent = 'পাঠানো হচ্ছে...';
+      try {
+        await addDoc(collection(db, 'reports'), {
+          uid: currentUser.uid,
+          userName: currentUser.displayName || currentUser.email.split('@')[0],
+          examId: activeJobSol?.id || '',
+          qIndex: qIdx,
+          questionText: q.text,
+          correctOption: q.options?.[q.answer] || '',
+          note: note.trim(),
+          createdAt: new Date().toISOString()
+        });
+        btn.textContent = '✓ রিপোর্ট পাঠানো হয়েছে';
+        btn.className = 'text-[11px] font-bold text-emerald-700';
+      } catch (e) {
+        alert('রিপোর্ট যায়নি: ' + e.message);
+        btn.disabled = false;
+        btn.textContent = '🚩 ভুল রিপোর্ট করুন';
+      }
+    };
+
 
     window.toggleJobSolBookmark = (qIdx, btn) => {
       const q = activeJobSol?.questions?.[qIdx];
@@ -3851,10 +3893,14 @@ loadCatalog();
               <button type="button" onclick="toggleJobSolBookmark(${i}, this)" class="px-2.5 py-1 rounded-lg border text-xs font-bold flex-shrink-0 ${saved ? 'bg-amber-100 border-amber-400 text-amber-700' : 'bg-slate-50 border-slate-200 text-slate-500'}">${saved ? '★ Saved' : '☆ Save'}</button>
             </div>
             <div class="space-y-1.5">${optsHtml}</div>
-            ${revealed ? `
-              <div class="p-3 rounded-xl bg-[#f5f7f3] border border-[#e5ebe3] text-xs text-slate-700 leading-relaxed">
-                <strong class="text-[#123e36]">ব্যাখ্যা:</strong> ${escapeHTML(q.explanation || 'ব্যাখ্যা যুক্ত করা হয়নি।')}
+                ${revealed ? `
+              <div class="p-3 rounded-xl bg-[#f5f7f3] border border-[#e5ebe3] text-xs text-slate-700 leading-relaxed space-y-2">
+                <div><strong class="text-[#123e36]">ব্যাখ্যা:</strong> ${escapeHTML(q.explanation || 'ব্যাখ্যা যুক্ত করা হয়নি।')}</div>
+                <div class="flex justify-end pt-1 border-t border-slate-200/70">
+                  <button type="button" onclick="reportJobSolQuestion(${i}, this)" class="text-[11px] font-bold text-red-600 hover:underline">🚩 ভুল উত্তর/ব্যাখ্যা রিপোর্ট করুন</button>
+                </div>
               </div>` : ''}
+
           </article>`;
       }).join('');
     };
@@ -3962,7 +4008,41 @@ loadCatalog();
       await loadCatalog();
     };
 
-        window.qbOpenSetup = async (id) => {
+            // প্রতিটি প্রশ্নের Attempted ও Wrong অবস্থা সংরক্ষণের হেল্পার
+    function recordQbAttemptStatus(qText, isCorrect) {
+      if (!qText) return;
+      const map = JSON.parse(localStorage.getItem('bv_qb_status') || '{}');
+      map[qText] = isCorrect ? 'correct' : 'wrong';
+      localStorage.setItem('bv_qb_status', JSON.stringify(map));
+    }
+
+    function getFilteredQbQuestions(item, mode) {
+      const allQs = [...(item?.questions || [])];
+      const statusMap = JSON.parse(localStorage.getItem('bv_qb_status') || '{}');
+      const mistakes = JSON.parse(localStorage.getItem('bv_mistakes') || '[]');
+      const bookmarks = JSON.parse(localStorage.getItem('bv_bookmarks') || '[]');
+
+      if (mode === 'only_wrong') {
+        return allQs.filter(q => statusMap[q.text] === 'wrong' || mistakes.some(m => m.text === q.text));
+      }
+      if (mode === 'unattempted') {
+        return allQs.filter(q => !statusMap[q.text]);
+      }
+      if (mode === 'bookmarked') {
+        return allQs.filter(q => bookmarks.some(b => b.text === q.text));
+      }
+      if (mode.startsWith('random_')) {
+        const limit = Number(mode.split('_')[1]);
+        for (let i = allQs.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [allQs[i], allQs[j]] = [allQs[j], allQs[i]];
+        }
+        return allQs.slice(0, limit);
+      }
+      return allQs;
+    }
+
+    window.qbOpenSetup = async (id) => {
       const item = catalog.find(e => e.id === id);
       if (!item) return;
       $('qb-modal-path').textContent = `${item.category} › ${item.topic || ''}`;
@@ -3978,44 +4058,65 @@ loadCatalog();
       }
       qbState.subtopicObj = item;
       $('qb-modal-total').textContent = `${qs.length} টি`;
+
+      // Only Wrong, Unattempted ও Bookmarked সংখ্যা আপডেট
+      if ($('qbm-wrong-cnt')) $('qbm-wrong-cnt').textContent = `${getFilteredQbQuestions(item, 'only_wrong').length} টি`;
+      if ($('qbm-unatt-cnt')) $('qbm-unatt-cnt').textContent = `${getFilteredQbQuestions(item, 'unattempted').length} টি`;
+      if ($('qbm-bm-cnt')) $('qbm-bm-cnt').textContent = `${getFilteredQbQuestions(item, 'bookmarked').length} টি`;
+
       selectQbMode('serial_all');
     };
 
-        window.selectQbMode = (mode) => {
+    window.selectQbMode = (mode) => {
       qbState.mode = mode;
       document.querySelectorAll('.qb-mode-btn').forEach(b => {
-        b.className = 'qb-mode-btn p-3 rounded-xl border bg-white text-slate-700 text-left';
+        const isSmall = ['qbm-only_wrong', 'qbm-unattempted', 'qbm-bookmarked'].includes(b.id);
+        b.className = isSmall
+          ? 'qb-mode-btn p-2.5 rounded-xl border bg-white text-slate-700 text-center'
+          : 'qb-mode-btn p-3 rounded-xl border bg-white text-slate-700 text-left';
       });
       const active = $('qbm-' + mode);
-      if (active) active.className = 'qb-mode-btn p-3 rounded-xl border-2 border-[#167460] bg-[#edf4e9] text-[#123e36] text-left';
+      if (active) {
+        const isSmall = ['only_wrong', 'unattempted', 'bookmarked'].includes(mode);
+        active.className = isSmall
+          ? 'qb-mode-btn p-2.5 rounded-xl border-2 border-[#167460] bg-[#edf4e9] text-[#123e36] text-center'
+          : 'qb-mode-btn p-3 rounded-xl border-2 border-[#167460] bg-[#edf4e9] text-[#123e36] text-left';
+      }
 
-      // প্রশ্ন সংখ্যা অনুযায়ী অটোমেটিক একটি আদর্শ সময় বসিয়ে দেওয়া (শিক্ষার্থী চাইলে বদলাতে পারবে)
-      const totalAvailable = qbState.subtopicObj?.questions?.length || 10;
-      const count = mode === 'random_10' ? 10 : mode === 'random_20' ? 20 : mode === 'random_50' ? 50 : totalAvailable;
+      const filtered = getFilteredQbQuestions(qbState.subtopicObj, mode);
+      const count = filtered.length || 1;
       if ($('qb-custom-time')) {
-        $('qb-custom-time').value = Math.max(1, Math.ceil(Math.min(count, totalAvailable) * 0.6));
+        $('qb-custom-time').value = Math.max(1, Math.ceil(count * 0.6));
       }
     };
 
     window.launchQbSession = (actionType) => {
       const item = qbState.subtopicObj;
       if (!item) return;
+      const qs = getFilteredQbQuestions(item, qbState.mode);
+
+      if (!qs.length) {
+        const msgMap = {
+          only_wrong: 'এই সাবটপিকে আপনার কোনো ভুল করা প্রশ্ন নেই!',
+          unattempted: 'দারুণ! আপনি এই সাবটপিকের সব প্রশ্নের উত্তর দিয়েছেন।',
+          bookmarked: 'এই সাবটপিকে আপনি এখনো কোনো প্রশ্ন Bookmark (★) করেননি।'
+        };
+        alert(msgMap[qbState.mode] || 'কোনো প্রশ্ন পাওয়া যায়নি।');
+        return;
+      }
+
       const customMinutes = Math.max(1, Number($('qb-custom-time')?.value) || 10);
       $('qb-setup-modal').classList.add('hidden');
 
-      let qs = [...item.questions];
-      if (qbState.mode.startsWith('random_')) {
-        const limit = Number(qbState.mode.split('_')[1]);
-        for (let i = qs.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [qs[i], qs[j]] = [qs[j], qs[i]];
-        }
-        qs = qs.slice(0, limit);
-      }
+      const modeTag = {
+        only_wrong: 'Only Wrong',
+        unattempted: 'Unattempted',
+        bookmarked: 'Bookmarked'
+      }[qbState.mode] || `${qs.length} প্রশ্ন`;
 
       const customPack = {
         ...item,
-        title: `${item.subtopic || item.title} (${qs.length} প্রশ্ন)`,
+        title: `${item.subtopic || item.title} (${modeTag})`,
         questions: qs,
         duration: customMinutes
       };
@@ -4026,8 +4127,8 @@ loadCatalog();
         if (!currentUser) { openAuth(); return; }
         enterExamRoom(customPack);
       }
-
     };
+
 
     // === BankVerse Exam Zone (৭টি বিষয় + Model Tests আর্কাইভ নেভিগেশন) ===
     const examZoneCategories = ['Bangla', 'English', 'Math', 'GK', 'Finance', 'ICT', 'Analytical Ability', 'Model Tests'];
@@ -5821,7 +5922,22 @@ checkSpacedRepetitionDue();
           🎲 ৫০টি (Random)<span class="block text-[10px] font-normal text-slate-500 mt-0.5">এলোমেলো ৫০টি প্রশ্ন</span>
         </button>
       </div>
+    </div>    <!-- স্মার্ট ফিল্টার: Only Wrong, Unattempted, Bookmarked -->
+    <div class="space-y-1.5">
+      <label class="block text-xs font-bold text-slate-700">🎯 স্মার্ট ফিল্টার (আগের পারফরম্যান্স অনুযায়ী):</label>
+      <div class="grid grid-cols-3 gap-2 text-[11px] font-bold">
+        <button type="button" onclick="selectQbMode('only_wrong')" id="qbm-only_wrong" class="qb-mode-btn p-2.5 rounded-xl border bg-white text-rose-700 text-center">
+          ❌ Only Wrong<span class="block text-[10px] font-normal text-slate-500 mt-0.5" id="qbm-wrong-cnt">0 টি</span>
+        </button>
+        <button type="button" onclick="selectQbMode('unattempted')" id="qbm-unattempted" class="qb-mode-btn p-2.5 rounded-xl border bg-white text-amber-800 text-center">
+          ⚪ Unattempted<span class="block text-[10px] font-normal text-slate-500 mt-0.5" id="qbm-unatt-cnt">0 টি</span>
+        </button>
+        <button type="button" onclick="selectQbMode('bookmarked')" id="qbm-bookmarked" class="qb-mode-btn p-2.5 rounded-xl border bg-white text-emerald-800 text-center">
+          ⭐ Bookmarked<span class="block text-[10px] font-normal text-slate-500 mt-0.5" id="qbm-bm-cnt">0 টি</span>
+        </button>
+      </div>
     </div>
+
     <!-- পরীক্ষার্থীর নিজস্ব সময় সেট করার ঘর -->
     <div class="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3">
       <div>
