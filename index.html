@@ -582,8 +582,9 @@
           <option value="GK & Banking">GK & Banking</option>
           <option value="Bangla সাহিত্য ও ব্যাকরণ">Bangla সাহিত্য ও ব্যাকরণ</option>
         </select>
-                <textarea id="fc-bulk-input" rows="3" placeholder="প্রতি লাইনে ১টি করে কার্ড লিখুন (সামনে | পেছনে)" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
+                          <textarea id="fc-bulk-input" rows="4" placeholder="নতুন ফরম্যাট (প্রতি লাইনে ১টি):&#10;Word | Meaning | Synonym | Antonym | Example | বাংলা ব্যাখ্যা&#10;(অথবা সাধারণ Front | Back ফরম্যাটেও লিখতে পারেন)" class="w-full p-2.5 border rounded-xl text-xs"></textarea>
         <button type="button" onclick="addBulkFlashcards()" class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-xs shadow">ফ্ল্যাশকার্ড পাবলিশ করুন</button>
+
                 <div class="p-3 bg-blue-50/70 border border-blue-200 rounded-xl space-y-2.5 mt-2">
           <label class="block text-xs font-bold text-blue-950">⚡ Flashcards JSON File Upload</label>
           <input type="file" id="fc-json-file" accept=".json,application/json,text/plain" class="w-full p-2 border border-blue-200 rounded-xl text-xs bg-white">
@@ -4488,37 +4489,75 @@ function renderSubjectAnalytics(historyList) {
 }
 let allFlashcards = [], filteredFlashcards = [], fcIndex = 0, fcFlipped = false;
 
+function getFcSrsMap() {
+  return JSON.parse(localStorage.getItem('bv_fc_srs') || '{}');
+}
+
+function saveFcSrsMap(map) {
+  localStorage.setItem('bv_fc_srs', JSON.stringify(map));
+}
+
 window.addBulkFlashcards = async () => {
   if (!isAdmin()) return;
   const cat = $('fc-category').value;
   const raw = $('fc-bulk-input').value.trim();
   if (!raw) { alert('কার্ডের লেখা দিন।'); return; }
   const lines = raw.split('\n').map(l => l.trim()).filter(l => l.includes('|'));
-  if (!lines.length) { alert('প্রতি লাইনে সামনে | পেছনে এভাবে লিখুন।'); return; }
+  if (!lines.length) { alert('প্রতি লাইনে অন্তত Word | Meaning এভাবে লিখুন।'); return; }
   try {
     for (const line of lines) {
-      const [front, ...rest] = line.split('|');
-      await addDoc(collection(db, 'flashcards'), {
-        category: cat,
-        front: front.trim(),
-        back: rest.join('|').trim(),
-        createdAt: new Date().toISOString()
-      });
+      const parts = line.split('|').map(s => s.trim());
+      if (parts.length >= 3) {
+        await addDoc(collection(db, 'flashcards'), {
+          category: cat,
+          front: parts[0],
+          meaning: parts[1] || '',
+          synonym: parts[2] || '',
+          antonym: parts[3] || '',
+          example: parts[4] || '',
+          bnExplanation: parts[5] || '',
+          back: parts[1] || '',
+          createdAt: new Date().toISOString()
+        });
+      } else {
+        await addDoc(collection(db, 'flashcards'), {
+          category: cat,
+          front: parts[0],
+          meaning: parts[1] || '',
+          back: parts[1] || '',
+          createdAt: new Date().toISOString()
+        });
+      }
     }
     $('fc-bulk-input').value = '';
-    alert(`সফলভাবে ${lines.length}টি ফ্ল্যাশকার্ড যুক্ত হয়েছে!`);
+    alert(`সফলভাবে ${lines.length}টি স্মার্ট ফ্ল্যাশকার্ড যুক্ত হয়েছে!`);
   } catch (e) { alert('এরর: ' + e.message); }
 };
+
+function updateFcBadges() {
+  const srsMap = getFcSrsMap();
+  const now = Date.now();
+  const dueCount = allFlashcards.filter(c => {
+    const st = srsMap[c.id];
+    return !st || st.nextReview <= now;
+  }).length;
+  const revCount = allFlashcards.filter(c => srsMap[c.id]?.inRevisionBank).length;
+
+  if ($('fc-due-badge')) $('fc-due-badge').textContent = dueCount;
+  if ($('fc-rev-badge')) $('fc-rev-badge').textContent = revCount;
+}
 
 window.openFlashcardsModal = async () => {
   history.pushState({ modal: 'flashcards' }, '');
   $('flashcards-modal').classList.remove('hidden');
-
+  $('fc-front-view').classList.remove('hidden');
+  $('fc-back-view').classList.add('hidden');
   $('fc-card-text').textContent = 'কার্ড লোড হচ্ছে...';
   try {
     const snap = await getDocs(query(collection(db, 'flashcards'), orderBy('createdAt', 'desc')));
     allFlashcards = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-    filterFlashcards('All');
+    updateFcBadges();
+    filterFlashcards('Due');
   } catch (e) {
     $('fc-card-text').textContent = 'লোড হয়নি: ' + e.message;
   }
@@ -4526,39 +4565,82 @@ window.openFlashcardsModal = async () => {
 
 window.filterFlashcards = (cat) => {
   document.querySelectorAll('.fc-filter-btn').forEach(b => {
-    const active = b.textContent.includes(cat === 'All' ? 'সবগুলো' : cat.split(' ')[0]);
+    const active = b.dataset.fccat === cat;
     b.className = active
       ? 'fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap'
       : 'fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap';
   });
-  filteredFlashcards = cat === 'All' ? [...allFlashcards] : allFlashcards.filter(x => x.category === cat);
+
+  const srsMap = getFcSrsMap();
+  const now = Date.now();
+
+  if (cat === 'Due') {
+    filteredFlashcards = allFlashcards.filter(c => !srsMap[c.id] || srsMap[c.id].nextReview <= now);
+  } else if (cat === 'Revision') {
+    filteredFlashcards = allFlashcards.filter(c => srsMap[c.id]?.inRevisionBank);
+  } else if (cat === 'All') {
+    filteredFlashcards = [...allFlashcards];
+  } else {
+    filteredFlashcards = allFlashcards.filter(x => x.category === cat);
+  }
+
   fcIndex = 0;
   fcFlipped = false;
   renderCurrentFlashcard();
 };
 
 function renderCurrentFlashcard() {
+  const frontView = $('fc-front-view');
+  const backView = $('fc-back-view');
+  const evalPrompt = $('fc-eval-prompt');
+  const ratingBtns = $('fc-rating-btns');
+
   if (!filteredFlashcards.length) {
     $('fc-counter').textContent = 'কার্ড: ০ / ০';
     $('fc-cat-badge').textContent = '';
-    $('fc-card-text').textContent = 'এই বিভাগে এখনো কোনো ফ্ল্যাশকার্ড নেই।';
+    frontView.classList.remove('hidden');
+    backView.classList.add('hidden');
+    evalPrompt.classList.add('hidden');
+    ratingBtns.classList.add('hidden');
+    $('fc-card-text').textContent = '🎉 দারুণ! এই বিভাগে এখন আর কোনো কার্ড বাকি নেই।';
     return;
   }
+
   const card = filteredFlashcards[fcIndex];
+  const srsInfo = getFcSrsMap()[card.id];
   $('fc-counter').textContent = `কার্ড: ${fcIndex + 1} / ${filteredFlashcards.length}`;
-  $('fc-cat-badge').textContent = card.category;
+  $('fc-cat-badge').textContent = `${card.category}${srsInfo?.inRevisionBank ? ' · 🎯 Revision' : ''}`;
+
   const box = $('fc-card-box');
   if (fcFlipped) {
-    box.style.background = '#edf4e9';
+    box.style.background = '#ffffff';
     box.style.borderColor = '#167460';
-    $('fc-side-tag').textContent = 'BACK (অর্থ / উত্তর)';
-    $('fc-side-tag').className = 'text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-200 text-emerald-950 mb-3';
-    $('fc-card-text').textContent = card.back;
+    $('fc-side-tag').textContent = `WORD: ${card.front}`;
+    frontView.classList.add('hidden');
+    backView.classList.remove('hidden');
+    evalPrompt.classList.add('hidden');
+    ratingBtns.classList.remove('hidden');
+
+    $('fc-back-meaning').textContent = card.meaning || card.back || 'অর্থ যুক্ত করা হয়নি';
+
+    const hasSynAnt = card.synonym || card.antonym;
+    $('fc-syn-ant-grid').classList.toggle('hidden', !hasSynAnt);
+    $('fc-back-syn').textContent = card.synonym || '—';
+    $('fc-back-ant').textContent = card.antonym || '—';
+
+    $('fc-ex-box').classList.toggle('hidden', !card.example);
+    $('fc-back-example').textContent = card.example || '';
+
+    $('fc-bn-box').classList.toggle('hidden', !card.bnExplanation);
+    $('fc-back-bn').textContent = card.bnExplanation || '';
   } else {
     box.style.background = '#ffffff';
-    box.style.borderColor = '#bfdbfe';
-    $('fc-side-tag').textContent = 'FRONT (প্রশ্ন / শব্দ)';
-    $('fc-side-tag').className = 'text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-blue-50 text-blue-700 mb-3';
+    box.style.borderColor = 'rgba(22, 116, 96, 0.3)';
+    $('fc-side-tag').textContent = 'FRONT (শব্দ / প্রশ্ন)';
+    frontView.classList.remove('hidden');
+    backView.classList.add('hidden');
+    evalPrompt.classList.remove('hidden');
+    ratingBtns.classList.add('hidden');
     $('fc-card-text').textContent = card.front;
   }
 }
@@ -4569,17 +4651,58 @@ window.flipFlashcard = () => {
   renderCurrentFlashcard();
 };
 
-window.nextFlashcard = (mastered) => {
+window.rateFlashcard = (level) => {
   if (!filteredFlashcards.length) return;
-    if (mastered) addXP(2);
+  const card = filteredFlashcards[fcIndex];
+  const srsMap = getFcSrsMap();
+  const prev = srsMap[card.id] || { interval: 1, lapses: 0 };
 
-  if (!mastered) {
-    filteredFlashcards.push(filteredFlashcards[fcIndex]);
+  if (level === 'again') {
+    // কঠিন বা ভুল হলে: Revision Bank-এ যাবে এবং সেশনের শেষেই আবার দেখাবে
+    srsMap[card.id] = {
+      interval: 0,
+      nextReview: Date.now(),
+      inRevisionBank: true,
+      lapses: (prev.lapses || 0) + 1
+    };
+    filteredFlashcards.push(card);
+    fcIndex = (fcIndex + 1) % filteredFlashcards.length;
+  } else if (level === 'good') {
+    // মোটামুটি হলে: ১ দিন পর দেখাবে
+    const nextDays = 1;
+    srsMap[card.id] = {
+      interval: nextDays,
+      nextReview: Date.now() + nextDays * 86400000,
+      inRevisionBank: false,
+      lapses: prev.lapses || 0
+    };
+    if (typeof addXP === 'function') addXP(2);
+    if (typeof recordDailyStudyCount === 'function') recordDailyStudyCount(1);
+    filteredFlashcards.splice(fcIndex, 1);
+    if (fcIndex >= filteredFlashcards.length) fcIndex = 0;
+  } else {
+    // সহজ হলে: আগের ইন্টারভ্যাল অনুযায়ী ৪ দিন বা তার বেশি দিন পর দেখাবে
+    const nextDays = Math.max(4, (prev.interval || 1) * 2);
+    srsMap[card.id] = {
+      interval: nextDays,
+      nextReview: Date.now() + nextDays * 86400000,
+      inRevisionBank: false,
+      lapses: prev.lapses || 0
+    };
+    if (typeof addXP === 'function') addXP(4);
+    if (typeof recordDailyStudyCount === 'function') recordDailyStudyCount(1);
+    filteredFlashcards.splice(fcIndex, 1);
+    if (fcIndex >= filteredFlashcards.length) fcIndex = 0;
   }
-  fcIndex = (fcIndex + 1) % filteredFlashcards.length;
+
+  saveFcSrsMap(srsMap);
+  updateFcBadges();
   fcFlipped = false;
   renderCurrentFlashcard();
 };
+
+
+
 let isSpeakingNote = false;
 window.toggleReadAloud = () => {
   if (!('speechSynthesis' in window)) {
@@ -5290,19 +5413,26 @@ checkSpacedRepetitionDue();
           const list = parseCleanJson(e.target.result);
           if (!Array.isArray(list) || !list.length) throw new Error('JSON ফাইলটি সঠিক নয়।');
           const defaultCat = $('fc-category').value;
-          const validItems = list.filter(item => item.front && item.back);
+          const validItems = list.filter(item => (item.front || item.word) && (item.meaning || item.back));
+
           let count = 0;
 
           for (let i = 0; i < validItems.length; i += 20) {
             const batch = validItems.slice(i, i + 20);
-            await Promise.all(batch.map(item =>
+                        await Promise.all(batch.map(item =>
               addDoc(collection(db, 'flashcards'), {
                 category: item.category || defaultCat,
-                front: String(item.front).trim(),
-                back: String(item.back).trim(),
+                front: String(item.front || item.word || '').trim(),
+                meaning: String(item.meaning || item.back || '').trim(),
+                synonym: String(item.synonym || '').trim(),
+                antonym: String(item.antonym || '').trim(),
+                example: String(item.example || '').trim(),
+                bnExplanation: String(item.bnExplanation || item.explanation || '').trim(),
+                back: String(item.meaning || item.back || '').trim(),
                 createdAt: new Date().toISOString()
               })
             ));
+
             count += batch.length;
             btn.textContent = `আপলোড হচ্ছে... (${count}/${validItems.length})`;
           }
@@ -6250,42 +6380,99 @@ checkSpacedRepetitionDue();
     <button type="button" id="save-edit-sheet-btn" onclick="saveEditedSheet()" class="w-full py-3.5 bg-[#123e36] text-white font-bold rounded-xl text-sm shadow-lg">পরিবর্তন সেভ করুন</button>
   </div>
 </div>
-<!-- ফ্ল্যাশকার্ড ভিউয়ার মডাল -->
+<!-- স্মার্ট ফ্ল্যাশকার্ড + Spaced Revision মডাল -->
 <div id="flashcards-modal" class="hidden fixed inset-0 bg-[#f5f7f3] z-[94] overflow-y-auto p-4 flex flex-col justify-between">
-  <div class="max-w-md w-full mx-auto space-y-4">
+  <div class="max-w-md w-full mx-auto space-y-3.5 pb-6">
     <div class="flex justify-between items-center bg-[#123e36] text-white p-3.5 rounded-2xl shadow">
       <div>
-        <span class="text-[10px] text-emerald-200 font-bold uppercase">SMART FLASHCARDS</span>
-        <h3 class="font-bold text-sm">কার্ডে টাচ করে উল্টে দেখুন</h3>
+        <span class="text-[10px] text-[#d8edb8] font-bold uppercase tracking-wider">FLASHCARDS + SPACED REVISION</span>
+        <h3 class="font-bold text-sm">কার্ডে টাচ করে অর্থ ও ব্যাখ্যা দেখুন</h3>
       </div>
       <button type="button" onclick="$('flashcards-modal').classList.add('hidden')" class="px-3 py-1.5 bg-white/15 rounded-xl text-xs font-bold">বন্ধ ×</button>
     </div>
 
-    <div class="flex gap-2 overflow-x-auto hide-scrollbar">
-      <button type="button" onclick="filterFlashcards('All')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white">সবগুলো</button>
-      <button type="button" onclick="filterFlashcards('English Vocabulary')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600">Vocabulary</button>
-      <button type="button" onclick="filterFlashcards('GK & Banking')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600">GK & Banking</button>
-      <button type="button" onclick="filterFlashcards('Bangla সাহিত্য ও ব্যাকরণ')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600">Bangla</button>
+    <!-- ক্যাটাগরি ও Revision ফিল্টার -->
+    <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
+      <button type="button" data-fccat="Due" onclick="filterFlashcards('Due')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-[#123e36] text-white whitespace-nowrap">🧠 আজকের পড়া (<span id="fc-due-badge">0</span>)</button>
+      <button type="button" data-fccat="Revision" onclick="filterFlashcards('Revision')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-rose-700 whitespace-nowrap">🎯 Revision Bank (<span id="fc-rev-badge">0</span>)</button>
+      <button type="button" data-fccat="All" onclick="filterFlashcards('All')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">সব কার্ড</button>
+      <button type="button" data-fccat="English Vocabulary" onclick="filterFlashcards('English Vocabulary')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Vocabulary</button>
+      <button type="button" data-fccat="GK & Banking" onclick="filterFlashcards('GK & Banking')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">GK & Banking</button>
+      <button type="button" data-fccat="Bangla সাহিত্য ও ব্যাকরণ" onclick="filterFlashcards('Bangla সাহিত্য ও ব্যাকরণ')" class="fc-filter-btn px-3 py-1.5 rounded-full text-xs font-bold bg-white border text-slate-600 whitespace-nowrap">Bangla</button>
     </div>
 
     <div class="flex justify-between text-xs font-bold text-slate-600 px-1">
       <span id="fc-counter">কার্ড: 0 / 0</span>
-      <span id="fc-cat-badge" class="text-blue-700">Category</span>
+      <span id="fc-cat-badge" class="text-[#167460]">Category</span>
     </div>
 
     <!-- ফ্লিপ কার্ড -->
-    <div id="fc-card-box" onclick="flipFlashcard()" class="min-h-[240px] bg-white border-2 border-blue-200 rounded-3xl p-6 flex flex-col items-center justify-center text-center shadow-lg cursor-pointer select-none transition-all">
-      <span id="fc-side-tag" class="text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-blue-50 text-blue-700 mb-3">FRONT (প্রশ্ন / শব্দ)</span>
-      <p id="fc-card-text" class="text-xl font-extrabold text-slate-900 leading-relaxed">লোড হচ্ছে...</p>
-      <span class="text-[11px] text-slate-400 mt-5">👆 উত্তর দেখতে কার্ডে টাচ করুন</span>
+    <div id="fc-card-box" onclick="flipFlashcard()" class="min-h-[270px] bg-white border-2 border-[#167460]/30 rounded-3xl p-5 flex flex-col justify-center shadow-lg cursor-pointer select-none transition-all">
+      <div class="text-center">
+        <span id="fc-side-tag" class="inline-block text-[10px] font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-emerald-50 text-[#123e36] mb-3">FRONT (শব্দ / প্রশ্ন)</span>
+      </div>
+
+      <!-- Front View -->
+      <div id="fc-front-view" class="text-center py-4">
+        <p id="fc-card-text" class="text-2xl font-extrabold text-slate-900 leading-relaxed">লোড হচ্ছে...</p>
+        <p class="text-[11px] text-slate-400 mt-6">👆 আপনি কি এর অর্থ জানেন? যাচাই করতে কার্ডে টাচ করুন</p>
+      </div>
+
+      <!-- Back View (Rich Details) -->
+      <div id="fc-back-view" class="hidden space-y-2.5 text-left text-xs">
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <span class="text-[10px] font-extrabold text-emerald-800 uppercase block">📌 Meaning (অর্থ)</span>
+          <p id="fc-back-meaning" class="text-sm font-bold text-emerald-950 mt-0.5"></p>
+        </div>
+
+        <div id="fc-syn-ant-grid" class="grid grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
+            <span class="text-[10px] font-extrabold text-sky-800 uppercase block">🔄 Synonym</span>
+            <p id="fc-back-syn" class="font-bold text-sky-950 mt-0.5"></p>
+          </div>
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-[10px] font-extrabold text-amber-800 uppercase block">↔️ Antonym</span>
+            <p id="fc-back-ant" class="font-bold text-amber-950 mt-0.5"></p>
+          </div>
+        </div>
+
+        <div id="fc-ex-box" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <span class="text-[10px] font-extrabold text-slate-600 uppercase block">💬 Example Sentence</span>
+          <p id="fc-back-example" class="italic text-slate-800 mt-0.5 leading-relaxed"></p>
+        </div>
+
+        <div id="fc-bn-box" class="p-2.5 rounded-xl bg-purple-50/70 border border-purple-200">
+          <span class="text-[10px] font-extrabold text-purple-800 uppercase block">🇧🇩 বাংলা ব্যাখ্যা</span>
+          <p id="fc-back-bn" class="text-slate-800 mt-0.5 leading-relaxed"></p>
+        </div>
+      </div>
     </div>
 
-    <div class="grid grid-cols-2 gap-3 pt-2">
-      <button type="button" onclick="nextFlashcard(false)" class="py-3.5 bg-amber-100 text-amber-900 font-bold rounded-2xl text-xs shadow-xs">🔄 আবার দেখব</button>
-      <button type="button" onclick="nextFlashcard(true)" class="py-3.5 bg-emerald-700 text-white font-bold rounded-2xl text-xs shadow">✓ মুখস্থ হয়েছে (Next)</button>
+    <!-- Self-Evaluation বাটন (উত্তর দেখার পর আসবে) -->
+    <div id="fc-eval-prompt" class="text-center">
+      <button type="button" onclick="flipFlashcard()" class="w-full py-3.5 bg-[#123e36] text-[#d8edb8] font-bold rounded-2xl text-xs shadow">👁️ উত্তর ও ব্যাখ্যা দেখুন</button>
+    </div>
+
+    <div id="fc-rating-btns" class="hidden space-y-1.5">
+      <p class="text-[11px] font-bold text-center text-slate-600">নিজেকে মূল্যায়ন করুন (পরবর্তী রিভিশনের সময় নির্ধারণ হবে):</p>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="rateFlashcard('again')" class="py-3 bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold rounded-2xl text-xs border border-rose-300">
+          ❌ ভুল / কঠিন
+          <span class="block text-[9px] font-normal mt-0.5">এখনই + Revision Bank</span>
+        </button>
+        <button type="button" onclick="rateFlashcard('good')" class="py-3 bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold rounded-2xl text-xs border border-amber-300">
+          🤔 মোটামুটি
+          <span class="block text-[9px] font-normal mt-0.5">১ দিন পর দেখাবে</span>
+        </button>
+        <button type="button" onclick="rateFlashcard('easy')" class="py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-2xl text-xs shadow">
+          ✅ সহজ (পারি)
+          <span class="block text-[9px] font-normal text-emerald-100 mt-0.5">৪ দিন পর দেখাবে</span>
+        </button>
+      </div>
     </div>
   </div>
 </div>
+
 <!-- Pomodoro Focus Timer মডাল -->
 <div id="pomodoro-modal" onclick="if(event.target===this)this.classList.add('hidden')" class="hidden fixed inset-0 bg-slate-950/85 z-[96] flex items-center justify-center p-4 backdrop-blur-xs">
   <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl">
