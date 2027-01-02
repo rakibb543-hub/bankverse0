@@ -328,6 +328,20 @@
           </div>
         </div>
       </div>
+      <!-- ১.৫. Today's Smart Preparation Plan (ডেইলি প্রস্তুতি তালিকা) -->
+      <div id="todays-prep-card" class="bg-white border border-[#dce6d8] rounded-3xl p-4 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-[#123e36] border border-emerald-200 px-2.5 py-0.5 rounded-full">🎯 TODAY'S PREPARATION</span>
+            <h3 class="font-bold text-sm text-[#193c35] mt-1">আজকের স্মার্ট প্রস্তুতি তালিকা</h3>
+          </div>
+          <span id="tp-progress-pill" class="text-[11px] font-extrabold bg-[#edf4e9] text-[#123e36] px-2.5 py-1 rounded-full">০/৫ সম্পন্ন</span>
+        </div>
+
+        <p id="tp-focus-note" class="text-[11px] text-slate-500 leading-relaxed">আপনার আগের পরীক্ষার ফল ও ভুল প্রশ্ন বিশ্লেষণ করে সাজানো রুটিন:</p>
+
+        <div id="tp-tasks-list" class="space-y-2"></div>
+      </div>
 
       <!-- ২. Spaced Revision অ্যালার্ট (শুধুমাত্র বাকি থাকলেই দেখাবে) -->
       <div id="srs-due-card" onclick="openSpacedRevision()" class="hidden cursor-pointer flex items-center justify-between bg-purple-50 border border-purple-200 rounded-2xl px-4 py-3">
@@ -6439,7 +6453,12 @@ if (btn) { btn.style.pointerEvents = 'auto'; btn.textContent = 'মুছুন'
         await loadCatalog();
       } catch (e) { alert('সেভ হয়নি: ' + e.message); }
       finally { btn.disabled = false; btn.textContent = '💾 সব পরিবর্তন সেভ করুন'; }
-    };
+    };    window.preloadCustomExams = preloadCustomExams;
+    window.enterExamRoom = enterExamRoom;
+    window.openAuth = openAuth;
+    window.bvSubjects = subjects;
+    window.getCurrentUser = () => currentUser;
+
   </script>
 
 
@@ -7407,6 +7426,210 @@ if (btn) { btn.style.pointerEvents = 'auto'; btn.textContent = 'মুছুন'
   };
 </script>
 
+<script>
+  function getTodayPrepKey() {
+    return 'bv_tp_done_' + new Date().toISOString().slice(0, 10);
+  }
+
+  function markTodayPrepDone(taskId) {
+    const key = getTodayPrepKey();
+    const done = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!done.includes(taskId)) {
+      done.push(taskId);
+      localStorage.setItem(key, JSON.stringify(done));
+    }
+    renderTodaysPreparation();
+  }
+
+  function analyzeWeakestSubjectsForPrep() {
+    const mistakes = JSON.parse(localStorage.getItem('bv_mistakes') || '[]');
+    const counts = { Bangla: 0, English: 0, Math: 0, GK: 0, Finance: 0, ICT: 0, 'Analytical Ability': 0 };
+
+    mistakes.forEach(m => {
+      const txt = `${m.text || ''} ${(m.options || []).join(' ')}`;
+      if (/[\d\%\+\-\×\÷\=]/.test(m.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss)/i.test(txt)) {
+        counts.Math++;
+      } else if (/bank|repo|monetary|gdp|inflation|treasury|credit|debit|লোন|ব্যাংক|মুদ্রা/i.test(txt)) {
+        counts.Finance++;
+      } else if (/[\u0980-\u09FF]/.test(m.text || '')) {
+        counts.Bangla++;
+      } else {
+        counts.English++;
+      }
+    });
+
+    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    return {
+      weakest: sorted[0][1] > 0 ? sorted[0][0] : 'Math',
+      secondWeak: sorted[1][1] > 0 ? sorted[1][0] : 'Finance',
+      mistakeCount: mistakes.length
+    };
+  }
+
+  window.renderTodaysPreparation = () => {
+    const listBox = $('tp-tasks-list');
+    if (!listBox) return;
+
+    const doneList = JSON.parse(localStorage.getItem(getTodayPrepKey()) || '[]');
+    const analysis = analyzeWeakestSubjectsForPrep();
+    const srs = JSON.parse(localStorage.getItem('bv_srs_queue') || '[]');
+    const dueSrs = srs.filter(x => x.nextReview <= Date.now());
+    const wrongTotal = dueSrs.length > 0 ? dueSrs.length : analysis.mistakeCount;
+    const wrongTarget = wrongTotal > 0 ? Math.min(15, wrongTotal) : 15;
+
+    const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+
+    if ($('tp-focus-note')) {
+      $('tp-focus-note').textContent = analysis.mistakeCount > 0
+        ? `⚠️ আপনার ভুলের বিশ্লেষণ অনুযায়ী ${analysis.weakest} ও ${analysis.secondWeak}-এ বাড়তি জোর দেওয়া হয়েছে:`
+        : 'আপনার দৈনিক লক্ষ্য পূরণে আজকের ৫টি ধাপ সম্পন্ন করুন:';
+    }
+
+    const tasks = [
+      {
+        id: 'vocab_20',
+        icon: '🎴',
+        title: 'English Vocabulary — ২০টি',
+        sub: 'Flashcards থেকে ২০টি নতুন ও রিভিশন শব্দ',
+        badge: 'Flashcards'
+      },
+      {
+        id: 'math_15',
+        icon: '∑',
+        title: `${analysis.weakest} — ১৫টি`,
+        sub: 'দুর্বল বিষয়ভিত্তিক Question Bank প্র্যাকটিস',
+        badge: 'Weak Focus',
+        subj: analysis.weakest,
+        count: 15
+      },
+      {
+        id: 'banking_10',
+        icon: '🏦',
+        title: 'Banking & Finance — ১০টি',
+        sub: 'গুরুত্বপূর্ণ ব্যাংকিং ও সাধারণ জ্ঞান প্রশ্ন',
+        badge: 'Question Bank',
+        subj: 'Finance',
+        count: 10
+      },
+      {
+        id: 'wrong_15',
+        icon: '🎯',
+        title: `Previous Wrong Questions — ${bn(wrongTarget)}টি`,
+        sub: wrongTotal > 0 ? `মোট ${bn(wrongTotal)}টি ভুল প্রশ্ন জমা আছে` : 'ভুল করা প্রশ্নগুলোর রিভিশন সেশন',
+        badge: 'Mistake Bank'
+      },
+      {
+        id: 'model_1',
+        icon: '📝',
+        title: 'একটি পূর্ণাঙ্গ Model Test',
+        sub: 'সব বিষয় মিলিয়ে ২৫ প্রশ্নের ডেইলি মডেল টেস্ট',
+        badge: 'Exam Mode'
+      }
+    ];
+
+    const completedCount = tasks.filter(t => doneList.includes(t.id)).length;
+    if ($('tp-progress-pill')) {
+      $('tp-progress-pill').textContent = `${bn(completedCount)}/${bn(tasks.length)} সম্পন্ন`;
+    }
+
+    listBox.innerHTML = tasks.map(t => {
+      const isDone = doneList.includes(t.id);
+      return `
+        <div onclick="launchTodayPrepTask('${t.id}', '${t.subj || ''}', ${t.count || 0})" class="cursor-pointer flex items-center justify-between gap-2.5 p-3 rounded-2xl border transition ${isDone ? 'bg-emerald-50/70 border-emerald-300 opacity-80' : 'bg-[#f8faf7] hover:bg-[#edf4e9] border-[#e2eae0]'}">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-9 h-9 rounded-xl ${isDone ? 'bg-emerald-700 text-white' : 'bg-white border border-[#dce6d8] text-[#123e36]'} flex items-center justify-center font-extrabold text-sm flex-shrink-0">
+              ${isDone ? '✓' : t.icon}
+            </span>
+            <div class="min-w-0">
+              <h4 class="font-bold text-xs text-[#193c35] truncate ${isDone ? 'line-through text-emerald-900' : ''}">${t.title}</h4>
+              <p class="text-[10px] text-slate-500 truncate mt-0.5">${t.sub}</p>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-[#123e36] text-[#d8edb8]'}">
+            ${isDone ? 'সম্পন্ন' : 'শুরু →'}
+          </span>
+        </div>`;
+    }).join('');
+  };
+
+  window.launchTodayPrepTask = async (taskId, subj, count) => {
+    markTodayPrepDone(taskId);
+
+    // ১. English Vocabulary (Flashcards)
+    if (taskId === 'vocab_20') {
+      if (typeof openFlashcardsModal === 'function') {
+        await openFlashcardsModal();
+        if (typeof filterFlashcards === 'function') filterFlashcards('English Vocabulary');
+      }
+      return;
+    }
+
+    // ২. Previous Wrong Questions (Spaced Revision বা Mistake Bank)
+    if (taskId === 'wrong_15') {
+      const srs = JSON.parse(localStorage.getItem('bv_srs_queue') || '[]');
+      if (srs.some(x => x.nextReview <= Date.now()) && typeof openSpacedRevision === 'function') {
+        openSpacedRevision();
+      } else if (typeof openSavedBank === 'function') {
+        openSavedBank('mistakes');
+      }
+      return;
+    }
+
+        // ৩. দুর্বল বিষয় (Math / Banking) অথবা পূর্ণাঙ্গ Model Test
+    const activeUser = typeof window.getCurrentUser === 'function' ? window.getCurrentUser() : null;
+    if (!activeUser) { if (typeof window.openAuth === 'function') window.openAuth(); return; }
+
+    const allSubs = window.bvSubjects || ['Bangla', 'English', 'Math', 'GK', 'Finance', 'ICT', 'Analytical Ability'];
+    if (typeof window.preloadCustomExams === 'function') {
+      await window.preloadCustomExams(taskId === 'model_1' ? allSubs : [subj]);
+    }
+
+    const pool = window.customPoolCache || [];
+    let selectedQs = [];
+
+    if (taskId === 'model_1') {
+      const dist = { Bangla: 5, English: 5, Math: 5, GK: 5, Finance: 5 };
+      Object.entries(dist).forEach(([s, n]) => {
+        const subQs = pool.filter(q => (q.subject || '').toLowerCase() === s.toLowerCase()).sort(() => Math.random() - 0.5);
+        selectedQs.push(...subQs.slice(0, n));
+      });
+      if (!selectedQs.length) selectedQs = [...pool].sort(() => Math.random() - 0.5).slice(0, 25);
+
+      window.enterExamRoom({
+        id: 'tp_model_' + Date.now(),
+        title: "Today's Preparation — Daily Model Test",
+        kind: 'custom',
+        duration: 20,
+        negative: 0.25,
+        selectedSubjects: Object.keys(dist),
+        questions: selectedQs
+      });
+    } else {
+      const targetSub = subj || 'Math';
+      selectedQs = pool
+        .filter(q => (q.subject || '').toLowerCase() === targetSub.toLowerCase())
+        .sort(() => Math.random() - 0.5)
+        .slice(0, count || 15);
+
+      if (!selectedQs.length) {
+        switchTab('subject');
+        return;
+      }
+
+      enterExamRoom({
+        id: 'tp_sub_' + Date.now(),
+        title: `Today's Prep: ${targetSub} (${selectedQs.length}টি প্রশ্ন)`,
+        kind: 'custom',
+        duration: Math.max(10, selectedQs.length),
+        negative: 0.25,
+        selectedSubjects: [targetSub],
+        questions: selectedQs
+      });
+    }
+  };
+
+  setTimeout(() => { if (typeof renderTodaysPreparation === 'function') renderTodaysPreparation(); }, 400);
+</script>
 
 
 </body>
