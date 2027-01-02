@@ -5284,7 +5284,140 @@ checkSpacedRepetitionDue();
       }
     };
 
-        window.filterWrittenTopics = (cat) => {
+            let wrTimers = {};
+
+    function getRecommendedMinutes(cat) {
+      if (cat.includes('Focus Writing') || cat.includes('Analytical')) return 20;
+      if (cat.includes('Bangla to English') || cat.includes('Mathematics')) return 15;
+      return 10;
+    }
+
+    function splitSentences(text) {
+      return (text || '')
+        .split(/(?<=[।.!?])\s+|\n+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function buildSentenceWiseTranslation(promptText, sampleText) {
+      const src = splitSentences(promptText);
+      const tgt = splitSentences(sampleText);
+      const maxLen = Math.max(src.length, tgt.length);
+      if (maxLen <= 1) return '';
+
+      let rows = '';
+      for (let i = 0; i < maxLen; i++) {
+        rows += `
+          <div class="p-2.5 rounded-xl bg-white border border-sky-200 space-y-1">
+            <p class="text-[11px] font-bold text-slate-700"><span class="text-sky-700">বাক্য ${i + 1}:</span> ${escapeHTML(src[i] || '—')}</p>
+            <p class="text-[11px] font-bold text-emerald-900 bg-emerald-50/80 px-2 py-1 rounded-lg">➔ ${escapeHTML(tgt[i] || '—')}</p>
+          </div>`;
+      }
+      return `
+        <div class="p-3 bg-sky-50/80 border border-sky-200 rounded-2xl space-y-2">
+          <strong class="block text-xs text-sky-950">🔤 Sentence-wise Model Translation (বাক্যভিত্তিক অনুবাদ):</strong>
+          <div class="space-y-1.5">${rows}</div>
+        </div>`;
+    }
+
+    window.toggleWrTimer = (idx, totalMins) => {
+      const btn = $('wr-tbtn-' + idx);
+      const disp = $('wr-tdisp-' + idx);
+      if (!btn || !disp) return;
+
+      if (wrTimers[idx]?.running) {
+        clearInterval(wrTimers[idx].interval);
+        wrTimers[idx].running = false;
+        btn.textContent = '▶ Resume';
+        btn.className = 'px-2.5 py-1 bg-amber-500 text-white rounded-lg text-[11px] font-bold';
+        return;
+      }
+
+      if (!wrTimers[idx]) {
+        wrTimers[idx] = { remaining: totalMins * 60, running: false, interval: null };
+      }
+
+      wrTimers[idx].running = true;
+      btn.textContent = '⏸ Pause';
+      btn.className = 'px-2.5 py-1 bg-rose-600 text-white rounded-lg text-[11px] font-bold';
+
+      wrTimers[idx].interval = setInterval(() => {
+        wrTimers[idx].remaining--;
+        const rem = Math.max(0, wrTimers[idx].remaining);
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        disp.textContent = `${m}:${s}`;
+
+        if (rem <= 0) {
+          clearInterval(wrTimers[idx].interval);
+          wrTimers[idx].running = false;
+          btn.textContent = '⏰ সময় শেষ';
+          btn.disabled = true;
+          alert('⏰ নির্ধারিত সময় শেষ! এখন আপনার উত্তরটি Save করে Model Answer-এর সাথে মিলিয়ে নিন।');
+        }
+      }, 1000);
+    };
+
+    window.saveWrittenAttempt = (topicId, idx, totalMins) => {
+      const textarea = $('wr-input-' + idx);
+      const answerText = textarea?.value.trim() || '';
+      if (!answerText) {
+        alert('আগে বক্সে আপনার উত্তর লিখুন!');
+        return;
+      }
+
+      if (wrTimers[idx]?.running) {
+        clearInterval(wrTimers[idx].interval);
+        wrTimers[idx].running = false;
+      }
+
+      const words = answerText.split(/\s+/).filter(Boolean).length;
+      const spentSec = wrTimers[idx] ? (totalMins * 60 - wrTimers[idx].remaining) : 0;
+      const spentMins = Math.max(1, Math.round(spentSec / 60));
+
+      const store = JSON.parse(localStorage.getItem('bv_written_attempts') || '{}');
+      if (!store[topicId]) store[topicId] = [];
+      store[topicId].unshift({
+        id: Date.now(),
+        text: answerText,
+        words,
+        timeTaken: spentSec > 0 ? `${spentMins} মিনিট` : 'আনটাইমড',
+        date: new Date().toLocaleString('bn-BD', { dateStyle: 'medium', timeStyle: 'short' })
+      });
+      localStorage.setItem('bv_written_attempts', JSON.stringify(store));
+
+      $('wr-user-compare-' + idx).textContent = answerText;
+      $('wr-compare-box-' + idx).classList.remove('hidden');
+      renderWrHistory(topicId, idx);
+      if (typeof addXP === 'function') addXP(25);
+      alert('✅ আপনার উত্তর সেভ হয়েছে! নিচে Model Answer-এর সাথে পাশাপাশি মিলিয়ে দেখুন (+২৫ XP)।');
+    };
+
+    window.renderWrHistory = (topicId, idx) => {
+      const box = $('wr-hist-list-' + idx);
+      if (!box) return;
+      const store = JSON.parse(localStorage.getItem('bv_written_attempts') || '{}');
+      const attempts = store[topicId] || [];
+
+      if (!attempts.length) {
+        box.innerHTML = '<p class="text-[11px] text-slate-400">এখনো কোনো উত্তর সেভ করা হয়নি।</p>';
+        return;
+      }
+
+      box.innerHTML = attempts.map((att, i) => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <div class="flex justify-between items-center text-[10px] font-bold text-slate-500">
+            <span>Attempt #${attempts.length - i} · ${escapeHTML(att.date)}</span>
+            <span class="text-emerald-700">${att.words} শব্দ · ⏱️ ${escapeHTML(att.timeTaken)}</span>
+          </div>
+          <p class="text-xs text-slate-800 whitespace-pre-line leading-relaxed">${escapeHTML(att.text)}</p>
+        </div>`).join('');
+    };
+
+    window.filterWrittenTopics = (cat) => {
+      Object.values(wrTimers).forEach(t => clearInterval(t.interval));
+      wrTimers = {};
+
       activeWrittenCat = cat;
       document.querySelectorAll('.wr-filter-btn').forEach(b => {
         const isMatch = b.dataset.cat === cat;
@@ -5300,8 +5433,17 @@ checkSpacedRepetitionDue();
         return;
       }
 
-      box.innerHTML = list.map((item, idx) => `
-        <article class="bg-white p-5 rounded-3xl border border-[#e0e7dd] shadow-sm space-y-3">
+      const store = JSON.parse(localStorage.getItem('bv_written_attempts') || '{}');
+
+      box.innerHTML = list.map((item, idx) => {
+        const recMins = getRecommendedMinutes(item.category || '');
+        const isTranslation = (item.category || '').toLowerCase().includes('translation') || (item.category || '').includes('Bangla to English');
+        const sentenceHtml = isTranslation ? buildSentenceWiseTranslation(item.prompt, item.sample) : '';
+        const prevAttempts = store[item.id] || [];
+        const latestDraft = prevAttempts[0]?.text || '';
+
+        return `
+        <article class="bg-white p-5 rounded-3xl border border-[#e0e7dd] shadow-sm space-y-3.5">
           <div class="flex justify-between items-start gap-2">
             <div>
               <span class="text-[10px] font-extrabold uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-0.5 rounded-full">${escapeHTML(item.category)}</span>
@@ -5315,32 +5457,62 @@ checkSpacedRepetitionDue();
             ${escapeHTML(item.prompt)}
           </div>
 
-          <div class="space-y-1.5">
-            <div class="flex justify-between items-center">
-              <label class="text-xs font-bold text-slate-700">✍️ নিজের উত্তর লিখে প্র্যাকটিস করুন:</label>
-              <span id="wr-wc-${idx}" class="text-[11px] font-bold text-emerald-700">০ শব্দ</span>
+          <!-- টাইমার ও লাইভ Word Counter বার -->
+          <div class="flex items-center justify-between gap-2 p-2.5 bg-slate-50 border border-slate-200 rounded-2xl">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono font-extrabold text-[#123e36] bg-white px-2.5 py-1 rounded-lg border">⏱️ <span id="wr-tdisp-${idx}">${String(recMins).padStart(2, '0')}:00</span></span>
+              <button type="button" id="wr-tbtn-${idx}" onclick="toggleWrTimer(${idx}, ${recMins})" class="px-2.5 py-1 bg-[#123e36] text-[#d8edb8] rounded-lg text-[11px] font-bold">▶ Start Timer</button>
             </div>
-            <textarea rows="4" oninput="const w=this.value.trim().split(/\\s+/).filter(Boolean).length; document.getElementById('wr-wc-${idx}').textContent=w+' শব্দ';" placeholder="এখানে আপনার নিজের লেখা বা অনুবাদটি লিখুন..." class="w-full p-3 border border-slate-200 rounded-2xl text-xs leading-relaxed focus:border-[#167460] focus:outline-none"></textarea>
+            <span id="wr-wc-${idx}" class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">০ শব্দ</span>
           </div>
 
-          <button type="button" onclick="document.getElementById('wr-ans-${idx}').classList.toggle('hidden')" class="w-full py-2.5 bg-[#edf4e9] hover:bg-[#d8edb8] text-[#123e36] font-bold rounded-xl text-xs transition">
-            👁️ নমুনা উত্তর (Sample Answer) ও ভোকেবুলারি দেখুন / লুকান
-          </button>
+          <!-- উত্তর লেখার বক্স -->
+          <div class="space-y-2">
+            <textarea id="wr-input-${idx}" rows="5" oninput="const w=this.value.trim().split(/\\s+/).filter(Boolean).length; document.getElementById('wr-wc-${idx}').textContent=w+' শব্দ'; document.getElementById('wr-user-compare-${idx}').textContent=this.value || 'আপনি এখনো কিছু লেখেননি।';" placeholder="টাইমার চালু করে এখানে আপনার উত্তর লিখুন..." class="w-full p-3.5 border border-slate-300 rounded-2xl text-xs leading-relaxed focus:border-[#167460] focus:outline-none"></textarea>
 
-          <div id="wr-ans-${idx}" class="hidden space-y-2.5 pt-1">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="saveWrittenAttempt('${item.id}', ${idx}, ${recMins})" class="py-2.5 bg-[#167460] hover:bg-[#123e36] text-white font-bold rounded-xl text-xs shadow-xs">💾 উত্তর Save ও তুলনা করুন</button>
+              <button type="button" onclick="document.getElementById('wr-compare-box-${idx}').classList.toggle('hidden')" class="py-2.5 bg-[#edf4e9] hover:bg-[#d8edb8] text-[#123e36] font-bold rounded-xl text-xs">👁️ Model Answer দেখুন</button>
+            </div>
+          </div>
+
+                    <!-- Side-by-Side তুলনা ও সমাধান বক্স -->
+          <div id="wr-compare-box-${idx}" class="hidden space-y-3 pt-2 border-t border-slate-200">
             ${item.vocab ? `
               <div class="p-3 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-950">
                 <strong class="block mb-1">💡 গুরুত্বপূর্ণ শব্দার্থ (Key Vocabulary):</strong>
                 ${escapeHTML(item.vocab)}
               </div>` : ''}
-            <div class="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-xs text-slate-800 leading-relaxed whitespace-pre-line">
-              <strong class="block text-emerald-900 mb-1">✅ আদর্শ নমুনা উত্তর (Sample Answer):</strong>
-              ${escapeHTML(item.sample)}
+
+            ${sentenceHtml}
+
+            <!-- পাশাপাশি তুলনা (Side-by-Side Comparison) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div class="p-3.5 bg-slate-50 border border-slate-300 rounded-2xl text-xs text-slate-800 leading-relaxed">
+                <strong class="block text-slate-900 mb-1.5 border-b pb-1">✍️ আপনার লেখা (Your Answer):</strong>
+                <div id="wr-user-compare-${idx}" class="whitespace-pre-line">${escapeHTML(latestDraft || 'উপরের বক্সে লিখলে এখানে পাশাপাশি দেখতে পাবেন।')}</div>
+              </div>
+              <div class="p-3.5 bg-emerald-50/70 border border-emerald-300 rounded-2xl text-xs text-slate-800 leading-relaxed">
+                <strong class="block text-emerald-900 mb-1.5 border-b border-emerald-200 pb-1">✅ আদর্শ উত্তর (Model Answer):</strong>
+                <div class="whitespace-pre-line">${escapeHTML(item.sample)}</div>
+              </div>
+            </div>
+
+            <!-- Previous Attempt History -->
+            <div class="pt-2 border-t border-slate-200 space-y-2">
+              <button type="button" onclick="renderWrHistory('${item.id}', ${idx}); document.getElementById('wr-hist-wrap-${idx}').classList.toggle('hidden')" class="text-xs font-bold text-[#123e36] underline">
+                📜 পূর্বের প্র্যাকটিস ইতিহাস দেখুন (${prevAttempts.length}টি Attempt) ⌄
+              </button>
+              <div id="wr-hist-wrap-${idx}" class="hidden space-y-2">
+                <div id="wr-hist-list-${idx}" class="space-y-2 max-h-52 overflow-y-auto"></div>
+              </div>
             </div>
           </div>
         </article>
-      `).join('');
+      `;
+      }).join('');
     };
+
 
     window.deleteWrittenTopic = async (id) => {
       if (!isAdmin() || !confirm('এই রিটেন টপিকটি ডিলিট করতে চান?')) return;
