@@ -3432,19 +3432,19 @@ window.toggleQuestionBookmark = (idx, btn) => {
 function saveMistakeQuestions(solutions) {
   let mistakes = JSON.parse(localStorage.getItem('bv_mistakes') || '[]');
   (solutions || []).forEach(q => {
-    if (q.chosen !== null && q.chosen !== undefined && q.chosen !== q.answer)    if (q.chosen !== null && q.chosen !== undefined) {
+    if (q.chosen !== null && q.chosen !== undefined) {
       recordQbAttemptStatus(q.text, q.chosen === q.answer);
     }
-
- {
+    if (q.chosen !== null && q.chosen !== undefined && q.chosen !== q.answer) {
       if (!mistakes.some(m => m.text === q.text)) {
         mistakes.unshift({ text: q.text, options: q.options, answer: q.answer, explanation: q.explanation || '', ref: q.ref || '' });
       }
     }
   });
-    localStorage.setItem('bv_mistakes', JSON.stringify(mistakes.slice(0, 200)));
+  localStorage.setItem('bv_mistakes', JSON.stringify(mistakes.slice(0, 200)));
   scheduleSpacedRepetition(solutions);
 }
+
 
 window.openSavedBank = (type) => {
   const isBm = type === 'bookmarks';
