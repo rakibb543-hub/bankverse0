@@ -5122,7 +5122,60 @@ checkSpacedRepetitionDue();
     };
 
 
-    // === ১. Custom Model Test Generator ===
+      // === ১. Custom Model Test Generator (Super Fast) ===
+    window.customPoolCache = window.customPoolCache || [];
+    window.loadedCustomExamIds = window.loadedCustomExamIds || new Set();
+
+    const detectQSubj = (q, ex) => {
+      let s = (q.subject || '').trim();
+      if (s && subjects.some(sub => sub.toLowerCase() === s.toLowerCase())) return s;
+      if (subjects.some(sub => sub.toLowerCase() === (ex.category || '').toLowerCase())) return ex.category;
+      if (subjects.some(sub => sub.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) return ex.archiveCategory;
+      const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
+      const hasBangla = /[\u0980-\u09FF]/.test(txt);
+      const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
+      return hasMath ? 'Math' : (hasBangla ? 'Bangla' : 'English');
+    };
+
+    const addExamQsToPool = (ex, qs) => {
+      window.loadedCustomExamIds.add(ex.id);
+      const seenTexts = new Set(window.customPoolCache.map(q => (q.text || '').trim()));
+      (qs || []).forEach(q => {
+        const key = (q.text || '').trim();
+        if (!key || seenTexts.has(key)) return;
+        seenTexts.add(key);
+        window.customPoolCache.push({ ...q, subject: detectQSubj(q, ex) });
+      });
+    };
+
+    async function preloadCustomExams(targetSubs = subjects) {
+      if (!catalog.length) await loadCatalog();
+      catalog.forEach(ex => {
+        if (!window.loadedCustomExamIds.has(ex.id) && Array.isArray(ex.questions) && ex.questions.length) {
+          addExamQsToPool(ex, ex.questions);
+        }
+      });
+
+      const unloaded = catalog.filter(ex => !window.loadedCustomExamIds.has(ex.id));
+      unloaded.sort((a, b) => {
+        const aMatch = targetSubs.includes(a.category) || targetSubs.includes(a.archiveCategory) || (a.selectedSubjects || []).some(s => targetSubs.includes(s));
+        const bMatch = targetSubs.includes(b.category) || targetSubs.includes(b.archiveCategory) || (b.selectedSubjects || []).some(s => targetSubs.includes(s));
+        return (bMatch ? 1 : 0) - (aMatch ? 1 : 0) + (Math.random() - 0.5) * 0.2;
+      });
+
+      for (let i = 0; i < unloaded.length; i += 15) {
+        const batch = unloaded.slice(i, i + 15);
+        await Promise.all(batch.map(async ex => {
+          try {
+            const qDoc = await getDoc(doc(db, 'exam_questions', ex.id));
+            const qs = qDoc.exists() ? (qDoc.data().questions || []) : [];
+            ex.questions = qs;
+            addExamQsToPool(ex, qs);
+          } catch { window.loadedCustomExamIds.add(ex.id); }
+        }));
+      }
+    }
+
     window.openCustomTestModal = () => {
       if (!currentUser) { openAuth(); return; }
       const defaults = { Bangla: 5, English: 5, Math: 5, GK: 5, Finance: 0, ICT: 0, 'Analytical Ability': 0 };
@@ -5133,12 +5186,13 @@ checkSpacedRepetitionDue();
         </div>`).join('');
       history.pushState({ modal: 'customtest' }, '');
       $('custom-test-modal').classList.remove('hidden');
+      preloadCustomExams();
     };
+
     window.generateAndStartCustomExam = async () => {
       const btn = $('start-custom-btn');
-      btn.disabled = true; btn.textContent = 'সব প্রশ্ন খোঁজা হচ্ছে...';
+      btn.disabled = true; btn.textContent = 'প্রশ্ন প্রস্তুত হচ্ছে...';
       try {
-        if (!catalog.length) await loadCatalog();
         const reqMap = {};
         let totalNeeded = 0;
         document.querySelectorAll('.custom-q-count').forEach(inp => {
@@ -5147,58 +5201,15 @@ checkSpacedRepetitionDue();
         });
         if (!totalNeeded) { alert('অন্তত ১টি বিষয় থেকে প্রশ্ন সংখ্যা দিন।'); return; }
 
-                                         window.customPoolCache = window.customPoolCache || [];
-        window.loadedCustomExamIds = window.loadedCustomExamIds || new Set();
-        const seenTexts = new Set(window.customPoolCache.map(q => (q.text || '').trim()));
-
-        const detectQSubj = (q, ex) => {
-          let s = (q.subject || '').trim();
-          if (s && subjects.some(sub => sub.toLowerCase() === s.toLowerCase())) return s;
-          if (subjects.some(sub => sub.toLowerCase() === (ex.category || '').toLowerCase())) return ex.category;
-          if (subjects.some(sub => sub.toLowerCase() === (ex.archiveCategory || '').toLowerCase())) return ex.archiveCategory;
-          const txt = `${q.text || ''} ${(q.options || []).join(' ')}`;
-          const hasBangla = /[\u0980-\u09FF]/.test(txt);
-          const hasMath = /[\d\%\+\-\×\÷\=]/.test(q.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss|equation)/i.test(txt);
-          return hasMath ? 'Math' : (hasBangla ? 'Bangla' : 'English');
-        };
-
-        const addExamQsToPool = (ex, qs) => {
-          window.loadedCustomExamIds.add(ex.id);
-          (qs || []).forEach(q => {
-            const key = (q.text || '').trim();
-            if (!key || seenTexts.has(key)) return;
-            seenTexts.add(key);
-            window.customPoolCache.push({ ...q, subject: detectQSubj(q, ex) });
-          });
-        };
-
-        // ১. মেমোরিতে আগে থেকে লোড থাকা প্রশ্নগুলো সাথে সাথে যোগ করা
-        catalog.forEach(ex => {
-          if (!window.loadedCustomExamIds.has(ex.id) && Array.isArray(ex.questions) && ex.questions.length) {
-            addExamQsToPool(ex, ex.questions);
-          }
-        });
-
-        const hasEnoughQuestions = () => Object.entries(reqMap).every(([sub, count]) =>
-          window.customPoolCache.filter(q => q.subject.toLowerCase() === sub.toLowerCase()).length >= count
+        const neededSubs = Object.keys(reqMap);
+        const hasEnough = () => neededSubs.every(sub =>
+          window.customPoolCache.filter(q => q.subject.toLowerCase() === sub.toLowerCase()).length >= reqMap[sub]
         );
 
-        // ২. যদি আরও প্রশ্ন লাগে, তবে সব পরীক্ষা একসাথে লোড না করে ছোট ব্যাচে (৮টি করে) লোড করা
-        if (!hasEnoughQuestions()) {
-          const unloaded = catalog.filter(ex => !window.loadedCustomExamIds.has(ex.id)).sort(() => Math.random() - 0.5);
-          for (let i = 0; i < unloaded.length; i += 8) {
-            if (hasEnoughQuestions()) break;
-            const batch = unloaded.slice(i, i + 8);
-            await Promise.all(batch.map(async ex => {
-              try {
-                const qDoc = await getDoc(doc(db, 'exam_questions', ex.id));
-                const qs = qDoc.exists() ? (qDoc.data().questions || []) : [];
-                ex.questions = qs;
-                addExamQsToPool(ex, qs);
-              } catch { window.loadedCustomExamIds.add(ex.id); }
-            }));
-          }
+        if (!hasEnough()) {
+          await preloadCustomExams(neededSubs);
         }
+
 
         let finalQuestions = [];
         for (const [sub, count] of Object.entries(reqMap)) {
