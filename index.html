@@ -328,20 +328,7 @@
           </div>
         </div>
       </div>
-      <!-- ১.৫. Today's Smart Preparation Plan (ডেইলি প্রস্তুতি তালিকা) -->
-      <div id="todays-prep-card" class="bg-white border border-[#dce6d8] rounded-3xl p-4 shadow-xs space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-50 text-[#123e36] border border-emerald-200 px-2.5 py-0.5 rounded-full">🎯 TODAY'S PREPARATION</span>
-            <h3 class="font-bold text-sm text-[#193c35] mt-1">আজকের স্মার্ট প্রস্তুতি তালিকা</h3>
-          </div>
-          <span id="tp-progress-pill" class="text-[11px] font-extrabold bg-[#edf4e9] text-[#123e36] px-2.5 py-1 rounded-full">০/৫ সম্পন্ন</span>
-        </div>
-
-        <p id="tp-focus-note" class="text-[11px] text-slate-500 leading-relaxed">আপনার আগের পরীক্ষার ফল ও ভুল প্রশ্ন বিশ্লেষণ করে সাজানো রুটিন:</p>
-
-        <div id="tp-tasks-list" class="space-y-2"></div>
-      </div>
+      
 
       <!-- ২. Spaced Revision অ্যালার্ট (শুধুমাত্র বাকি থাকলেই দেখাবে) -->
       <div id="srs-due-card" onclick="openSpacedRevision()" class="hidden cursor-pointer flex items-center justify-between bg-purple-50 border border-purple-200 rounded-2xl px-4 py-3">
@@ -1281,8 +1268,12 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
         applySheetFilters();
                 if(pendingExam){const id=pendingExam;pendingExam=null;startExam(id);}
         if(pendingSheet){const sid=pendingSheet;pendingSheet=null;openSheetReader(sid);}
-        try {
-          const savedRaw = sessionStorage.getItem('bv_active_exam');
+                try {
+                    flushOfflineAttempts();
+          pullCloudLearningData(user.uid);
+          const savedRaw = localStorage.getItem('bv_active_exam');
+
+
           if (savedRaw) {
             const saved = JSON.parse(savedRaw);
             if (saved.uid === user.uid && saved.deadline > Date.now() && saved.exam?.questions?.length) {
@@ -2430,22 +2421,50 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
 
 
-
-            function saveExamSession(examObj, answers, deadline) {
+    // === Exam Reliability: Auto-Save, Offline Queue & Double-Submit Lock ===
+    function saveExamSession(examObj, answers, deadline) {
       if (!currentUser || !examObj) return;
       try {
-        sessionStorage.setItem('bv_active_exam', JSON.stringify({
+        localStorage.setItem('bv_active_exam', JSON.stringify({
           uid: currentUser.uid,
           exam: examObj,
           answers,
-          deadline
+          deadline,
+          savedAt: Date.now()
         }));
       } catch {}
     }
 
     function clearExamSession() {
-      try { sessionStorage.removeItem('bv_active_exam'); } catch {}
+      try { localStorage.removeItem('bv_active_exam'); } catch {}
     }
+
+    async function flushOfflineAttempts() {
+      if (!navigator.onLine || !currentUser) return;
+      const queue = JSON.parse(localStorage.getItem('bv_offline_attempts') || '[]');
+      if (!queue.length) return;
+
+      const remaining = [];
+      for (const item of queue) {
+        try {
+          if (item.docId) {
+            await setDoc(doc(db, 'attempts', item.docId), item.data);
+          } else {
+            await addDoc(collection(db, 'attempts'), item.data);
+          }
+        } catch {
+          remaining.push(item);
+        }
+      }
+      localStorage.setItem('bv_offline_attempts', JSON.stringify(remaining));
+      if (remaining.length < queue.length && typeof showNotice === 'function') {
+        const prevMsg = $('notice-message')?.textContent || '';
+        showNotice('✅ অফলাইনে জমা রাখা পরীক্ষার উত্তরপত্র সফলভাবে সার্ভারে সিঙ্ক হয়েছে!');
+        setTimeout(() => showNotice(prevMsg), 5000);
+      }
+    }
+
+    window.addEventListener('online', flushOfflineAttempts);
 
     function enterExamRoom(e, savedState = null) {
       currentExam = e;
@@ -2455,6 +2474,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       saveExamSession(e, userAnswers, deadline);
             window._lastQTime = Date.now();
       window._subjTimeSpent = {};
+      window._qTimeMap = {};
+
 
       saveContinueLearning({ type: 'exam', id: e.id, title: e.title, sub: e.category || 'Exam' });
 
@@ -2496,11 +2517,12 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           b.onclick = () => {
             if (submitting) return;
             userAnswers[i] = j;
-                        const nowTs = Date.now();
+            const nowTs = Date.now();
             const spentSec = Math.min(180, Math.max(1, Math.round((nowTs - (window._lastQTime || nowTs)) / 1000)));
             window._lastQTime = nowTs;
             const qSub = q.subject || e.category || 'General';
-            window._subjTimeSpent[qSub] = (window._subjTimeSpent[qSub] || 0) + spentSec;
+            window._subjTimeSpent[qSub] = (window._subjTimeSpent[qSub] || 0) + spentSec;            window._qTimeMap[i] = (window._qTimeMap[i] || 0) + spentSec;
+
 
             saveExamSession(e, userAnswers, deadline);
             card.querySelectorAll('button').forEach(x => { x.style.background = ''; x.setAttribute('aria-pressed', 'false'); });
@@ -2518,7 +2540,7 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       const tick = () => {
         const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
         $('exam-timer').textContent = String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
-        if (!seconds) submitExam();
+        if (!seconds) submitExam(true);
       };
       timerInterval = setInterval(tick, 1000); tick();
     }
@@ -2551,32 +2573,83 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       $('exam-room').classList.add('hidden');
     };
 
-    window.submitExam = async () => {
+    window.submitExam = async (isAuto = false) => {
       if (submitting || !currentExam || !currentUser) return;
-      submitting = true; clearInterval(timerInterval);
+      if (!isAuto && !confirm('আপনি কি নিশ্চিত উত্তরপত্র সাবমিট করতে চান?')) return;
+
+      submitting = true;
+      clearInterval(timerInterval);
+      const submitBtn = document.querySelector('#exam-room button[onclick*="submitExam"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'সাবমিট হচ্ছে...'; }
+
       const sitting = currentExam, owner = currentUser;
+      let correct = 0, wrong = 0, skip = 0;
+            const solutions = sitting.questions.map((q, i) => {
+        const chosen = userAnswers[i] ?? null;
+        if (chosen === null) skip++; else if (chosen === q.answer) correct++; else wrong++;
+        return { ...q, chosen, timeSpent: window._qTimeMap?.[i] || 0 };
+      });
+
+      const score = Number((correct - (wrong * (sitting.negative || 0))).toFixed(2));
+      const attemptData = {
+        uid: owner.uid,
+        userName: owner.displayName || owner.email.split('@').at(0),
+        userEmail: owner.email,
+        examId: sitting.id,
+        examTitle: sitting.title,
+        examCategory: sitting.category || '',
+        examTopic: sitting.topic || sitting.subtopic || '',
+        subjectTime: window._subjTimeSpent || {},
+        score,
+        total: sitting.questions.length,
+        correct,
+        wrong,
+        skip,
+        solutions,
+        submitted: true,
+        createdAt: new Date().toISOString()
+      };
+
+      const isStrictLive = sitting.kind === 'live' || (sitting.kind === 'faculty' && sitting.isFacultyLive);
+      const uniqueDocId = isStrictLive ? `${owner.uid}_${sitting.id}` : null;
+
       try {
-        let correct = 0, wrong = 0, skip = 0;
-        const solutions = sitting.questions.map((q, i) => {
-          const chosen = userAnswers[i] ?? null;
-          if (chosen === null) skip++; else if (chosen === q.answer) correct++; else wrong++;
-          return { ...q, chosen };
-        });
-        const score = Number((correct - (wrong * (sitting.negative || 0))).toFixed(2));
-                const attemptData = { uid: owner.uid, userName: owner.displayName || owner.email.split('@').at(0), userEmail: owner.email, examId: sitting.id, examTitle: sitting.title, examCategory: sitting.category || '', examTopic: sitting.topic || sitting.subtopic || '', subjectTime: window._subjTimeSpent || {}, score, total: sitting.questions.length, correct, wrong, skip, solutions, submitted: true, createdAt: new Date().toISOString() };
+        let savedId = uniqueDocId;
+        if (uniqueDocId) {
+          await setDoc(doc(db, 'attempts', uniqueDocId), attemptData);
+        } else {
+          const ref = await addDoc(collection(db, 'attempts'), attemptData);
+          savedId = ref.id;
+        }
 
-
-        const ref = await addDoc(collection(db, 'attempts'), attemptData);
         if (owner !== currentUser) return;
-                clearExamSession();
+        clearExamSession();
         saveMistakeQuestions(solutions);
         recordDailyStudyCount(sitting.questions.length);
         addXP(50);
 
+        $('exam-room').classList.add('hidden');
+        updateStudyStreak(true);
+        renderResult({ id: savedId, ...attemptData }, sitting);
+        currentExam = null;
+      } catch (e) {
+        // নেটওয়ার্ক না থাকলে অফলাইন কিউতে সেভ করে রাখা
+        const queue = JSON.parse(localStorage.getItem('bv_offline_attempts') || '[]');
+        queue.push({ docId: uniqueDocId, data: attemptData });
+        localStorage.setItem('bv_offline_attempts', JSON.stringify(queue));
 
-        $('exam-room').classList.add('hidden'); updateStudyStreak(true); renderResult({ id: ref.id, ...attemptData }, sitting); currentExam = null;
-      } catch (e) { if (owner === currentUser) { submitting = false; alert('সাবমিট হয়নি: ' + e.message); } }
-    };
+        clearExamSession();
+        saveMistakeQuestions(solutions);
+        recordDailyStudyCount(sitting.questions.length);
+        $('exam-room').classList.add('hidden');
+        renderResult({ id: 'offline_' + Date.now(), ...attemptData }, sitting);
+        $('history-save-status').textContent = '⚠️ ইন্টারনেট সংযোগ না থাকায় আপনার উত্তরপত্র ফোনে নিরাপদে সেভ রাখা হয়েছে। নেট ফিরলেই অটোমেটিক সার্ভারে জমা হয়ে যাবে!';
+        currentExam = null;
+      } finally {
+        submitting = false;
+if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = 'উত্তরপত্র সাবমিট করুন'; }
+}
+};
 
          window.switchResultTab = (tab) => {
       const isMark = tab === 'marksheet';
@@ -2649,7 +2722,24 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             <td class="p-3 text-center">${Number(totM.toFixed(2))}</td>
           </tr>`;
 
-          $('ms-my-score').textContent = r.score;
+          $('ms-my-score').textContent = r.score;          // Negative Mark Simulator & Time-Trap Summary
+          const negLostNow = Number((totW * neg).toFixed(2));
+          const noGuessScore = Number(totC.toFixed(2));
+          const trapCount = (r.solutions || []).filter(q => Number(q.timeSpent || 0) >= 90).length;
+
+          let simBox = $('ms-simulator-box');
+          if (!simBox) {
+            simBox = document.createElement('div');
+            simBox.id = 'ms-simulator-box';
+            $('ms-table-foot').closest('.space-y-2').appendChild(simBox);
+          }
+          simBox.className = 'p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs space-y-1.5 text-amber-950';
+          simBox.innerHTML = `
+            <strong class="block text-[#123e36]">💡 Performance Insight & Simulator:</strong>
+            <p>• নেগেটিভ মার্কে কাটা গেছে: <strong class="text-rose-700">-${negLostNow} নম্বর</strong> (ভুলগুলো স্কিপ করলে আপনার স্কোর হতো <strong class="text-emerald-800">${noGuessScore}</strong>)।</p>
+            ${trapCount > 0 ? `<p>• 🐢 <strong>${trapCount}টি প্রশ্নে</strong> ১.৫ মিনিটের বেশি সময় লেগেছে (Answer Sheet-এ লাল/হলুদ ব্যাজ দেখুন)।</p>` : '<p>• ⚡ চমৎকার গতি! কোনো প্রশ্নেই অতিরিক্ত সময় নষ্ট হয়নি।</p>'}
+          `;
+
         }
 
         // ২. আলাদা Answer Sheet লোড করা ও ডিফল্টভাবে ফলাফল ট্যাব দেখানো
@@ -2672,7 +2762,11 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
 
         const myIdx = rows.findIndex(r => r.uid === currentUser?.uid);
         if ($('ms-total-users')) $('ms-total-users').textContent = rows.length;
-        if ($('ms-my-rank')) $('ms-my-rank').textContent = myIdx !== -1 ? `#${myIdx + 1}` : 'n/a';
+        if ($('ms-my-rank')) $('ms-my-rank').textContent = myIdx !== -1 ? `#${myIdx + 1}` : 'n/a';        if ($('ms-my-rank') && myIdx !== -1 && rows.length > 1) {
+          const topPct = Math.max(1, Math.round(((myIdx + 1) / rows.length) * 100));
+          $('ms-my-rank').textContent = `#${myIdx + 1} (Top ${topPct}%)`;
+        }
+
 
         if (!lbBox) return;
         if (!rows.length) {
@@ -2808,13 +2902,18 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
             ? '<span class="inline-block mb-1.5 text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">✓ সঠিক উত্তর দিয়েছেন</span>'
             : '<span class="inline-block mb-1.5 text-[10px] font-bold bg-red-100 text-red-700 px-2.5 py-0.5 rounded-full">✗ ভুল উত্তর দিয়েছেন</span>';
 
+                const timeTrapTag = (Number(q.timeSpent || 0) >= 90)
+          ? `<span class="inline-block mb-1.5 ml-1 text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full">🐢 Time-Trap (${Math.round(q.timeSpent / 60 * 10) / 10} মিনিট)</span>`
+          : '';
+
         return `
           <div class="ans-card p-4 rounded-2xl border border-[#e0e7dd] bg-white space-y-3 shadow-sm transition" data-subject="${escapeHTML(subj)}" data-status="${status}">
             <div class="flex items-start justify-between gap-2">
               <div>
-                ${statusTag}
+                ${statusTag}${timeTrapTag}
                 <p class="font-bold text-sm text-[#193c35] leading-relaxed">${toBn(i + 1)}) ${escapeHTML(q.text)}</p>
               </div>
+
                        <div class="flex items-center gap-2 flex-shrink-0">
                 <button type="button" onclick="toggleQuestionBookmark(${i}, this)" class="px-2 py-1 rounded-lg border text-xs font-bold ${isQuestionBookmarked(q.text) ? 'bg-amber-100 border-amber-400 text-amber-700' : 'bg-slate-50 border-slate-200 text-slate-500'}">${isQuestionBookmarked(q.text) ? '★ Saved' : '☆ Save'}</button>
                 <input type="checkbox" onchange="this.closest('.ans-card').classList.toggle('opacity-75', this.checked); updateReadBadge();" title="Mark as read" class="q-read-chk w-4 h-4 accent-[#167460] cursor-pointer">
@@ -3503,6 +3602,84 @@ function updateStudyStreak(markToday = false) {
   if ($('streak-title')) $('streak-title').textContent = data.count > 0 ? `টানা ${bn(data.count)} দিন প্রস্তুতি চলছে!` : 'আজকের প্রস্তুতি শুরু করুন!';
 }
 updateStudyStreak(false);
+    // === ২য় ধাপ: Learning Intelligence (Cross-Device Cloud Sync) ===
+    let cloudSyncTimer = null;
+
+    function triggerCloudLearningSync() {
+      if (!currentUser) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(async () => {
+        try {
+          await setDoc(doc(db, 'user_learning', currentUser.uid), {
+            bookmarks: JSON.parse(localStorage.getItem('bv_bookmarks') || '[]').slice(0, 200),
+            mistakes: JSON.parse(localStorage.getItem('bv_mistakes') || '[]').slice(0, 200),
+            srsQueue: JSON.parse(localStorage.getItem('bv_srs_queue') || '[]').slice(0, 200),
+            fcSrs: JSON.parse(localStorage.getItem('bv_fc_srs') || '{}'),
+            qbStatus: JSON.parse(localStorage.getItem('bv_qb_status') || '{}'),
+            xp: Number(localStorage.getItem('bv_xp') || 0),
+            streak: JSON.parse(localStorage.getItem('bv_streak') || '{"count":0,"lastDate":""}'),
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+        } catch (e) { console.log('Cloud sync skipped:', e.message); }
+      }, 1500);
+    }
+
+    async function pullCloudLearningData(uid) {
+      if (!uid) return;
+      try {
+        const snap = await getDoc(doc(db, 'user_learning', uid));
+        if (!snap.exists()) {
+          triggerCloudLearningSync();
+          return;
+        }
+        const d = snap.data();
+
+        // Bookmarks মার্জ করা
+        const localBm = JSON.parse(localStorage.getItem('bv_bookmarks') || '[]');
+        const mergedBm = [...localBm];
+        (d.bookmarks || []).forEach(item => {
+          if (!mergedBm.some(x => x.text === item.text)) mergedBm.push(item);
+        });
+        localStorage.setItem('bv_bookmarks', JSON.stringify(mergedBm.slice(0, 200)));
+
+        // Mistakes মার্জ করা
+        const localMs = JSON.parse(localStorage.getItem('bv_mistakes') || '[]');
+        const mergedMs = [...localMs];
+        (d.mistakes || []).forEach(item => {
+          if (!mergedMs.some(x => x.text === item.text)) mergedMs.push(item);
+        });
+        localStorage.setItem('bv_mistakes', JSON.stringify(mergedMs.slice(0, 200)));
+
+        // SRS Queue মার্জ করা
+        const localSrs = JSON.parse(localStorage.getItem('bv_srs_queue') || '[]');
+        const mergedSrs = [...localSrs];
+        (d.srsQueue || []).forEach(item => {
+          if (!mergedSrs.some(x => x.text === item.text)) mergedSrs.push(item);
+        });
+        localStorage.setItem('bv_srs_queue', JSON.stringify(mergedSrs.slice(0, 200)));
+
+        // Flashcards SRS & QB Status মার্জ করা
+        const localFc = JSON.parse(localStorage.getItem('bv_fc_srs') || '{}');
+        localStorage.setItem('bv_fc_srs', JSON.stringify({ ...(d.fcSrs || {}), ...localFc }));
+
+        const localQb = JSON.parse(localStorage.getItem('bv_qb_status') || '{}');
+        localStorage.setItem('bv_qb_status', JSON.stringify({ ...(d.qbStatus || {}), ...localQb }));
+
+        // XP ও Streak সর্বোচ্চ মান রাখা
+        const maxXp = Math.max(Number(localStorage.getItem('bv_xp') || 0), Number(d.xp || 0));
+        localStorage.setItem('bv_xp', maxXp);
+
+        const localSt = JSON.parse(localStorage.getItem('bv_streak') || '{"count":0,"lastDate":""}');
+        if ((d.streak?.count || 0) > (localSt.count || 0)) {
+          localStorage.setItem('bv_streak', JSON.stringify(d.streak));
+        }
+
+        if (typeof updateXPBadgeUI === 'function') updateXPBadgeUI();
+        if (typeof updateStudyStreak === 'function') updateStudyStreak(false);
+        if (typeof checkSpacedRepetitionDue === 'function') checkSpacedRepetitionDue();
+      } catch (e) { console.log('Cloud pull error:', e.message); }
+    }
+
 function isQuestionBookmarked(qText) {
   const list = JSON.parse(localStorage.getItem('bv_bookmarks') || '[]');
   return list.some(x => x.text === qText);
@@ -3522,7 +3699,8 @@ window.toggleQuestionBookmark = (idx, btn) => {
     btn.textContent = '★ Saved';
     btn.className = 'px-2 py-1 rounded-lg border text-xs font-bold bg-amber-100 border-amber-400 text-amber-700';
   }
-  localStorage.setItem('bv_bookmarks', JSON.stringify(list.slice(0, 200)));
+  localStorage.setItem('bv_bookmarks', JSON.stringify(list.slice(0, 200)));triggerCloudLearningSync();
+
 };
 
 function saveMistakeQuestions(solutions) {
@@ -3538,7 +3716,8 @@ function saveMistakeQuestions(solutions) {
     }
   });
   localStorage.setItem('bv_mistakes', JSON.stringify(mistakes.slice(0, 200)));
-  scheduleSpacedRepetition(solutions);
+  scheduleSpacedRepetition(solutions);triggerCloudLearningSync();
+
 }
 
 
@@ -4109,7 +4288,8 @@ loadCatalog();
       if (!qText) return;
       const map = JSON.parse(localStorage.getItem('bv_qb_status') || '{}');
       map[qText] = isCorrect ? 'correct' : 'wrong';
-      localStorage.setItem('bv_qb_status', JSON.stringify(map));
+      localStorage.setItem('bv_qb_status', JSON.stringify(map));triggerCloudLearningSync();
+
     }
 
     function getFilteredQbQuestions(item, mode) {
@@ -7426,210 +7606,7 @@ if (btn) { btn.style.pointerEvents = 'auto'; btn.textContent = 'মুছুন'
   };
 </script>
 
-<script>
-  function getTodayPrepKey() {
-    return 'bv_tp_done_' + new Date().toISOString().slice(0, 10);
-  }
 
-  function markTodayPrepDone(taskId) {
-    const key = getTodayPrepKey();
-    const done = JSON.parse(localStorage.getItem(key) || '[]');
-    if (!done.includes(taskId)) {
-      done.push(taskId);
-      localStorage.setItem(key, JSON.stringify(done));
-    }
-    renderTodaysPreparation();
-  }
-
-  function analyzeWeakestSubjectsForPrep() {
-    const mistakes = JSON.parse(localStorage.getItem('bv_mistakes') || '[]');
-    const counts = { Bangla: 0, English: 0, Math: 0, GK: 0, Finance: 0, ICT: 0, 'Analytical Ability': 0 };
-
-    mistakes.forEach(m => {
-      const txt = `${m.text || ''} ${(m.options || []).join(' ')}`;
-      if (/[\d\%\+\-\×\÷\=]/.test(m.text || '') && /(শতকরা|টাকা|অনুপাত|সুদ|গড়|লাভ|ক্ষতি|percent|ratio|interest|average|profit|loss)/i.test(txt)) {
-        counts.Math++;
-      } else if (/bank|repo|monetary|gdp|inflation|treasury|credit|debit|লোন|ব্যাংক|মুদ্রা/i.test(txt)) {
-        counts.Finance++;
-      } else if (/[\u0980-\u09FF]/.test(m.text || '')) {
-        counts.Bangla++;
-      } else {
-        counts.English++;
-      }
-    });
-
-    const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    return {
-      weakest: sorted[0][1] > 0 ? sorted[0][0] : 'Math',
-      secondWeak: sorted[1][1] > 0 ? sorted[1][0] : 'Finance',
-      mistakeCount: mistakes.length
-    };
-  }
-
-  window.renderTodaysPreparation = () => {
-    const listBox = $('tp-tasks-list');
-    if (!listBox) return;
-
-    const doneList = JSON.parse(localStorage.getItem(getTodayPrepKey()) || '[]');
-    const analysis = analyzeWeakestSubjectsForPrep();
-    const srs = JSON.parse(localStorage.getItem('bv_srs_queue') || '[]');
-    const dueSrs = srs.filter(x => x.nextReview <= Date.now());
-    const wrongTotal = dueSrs.length > 0 ? dueSrs.length : analysis.mistakeCount;
-    const wrongTarget = wrongTotal > 0 ? Math.min(15, wrongTotal) : 15;
-
-    const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
-
-    if ($('tp-focus-note')) {
-      $('tp-focus-note').textContent = analysis.mistakeCount > 0
-        ? `⚠️ আপনার ভুলের বিশ্লেষণ অনুযায়ী ${analysis.weakest} ও ${analysis.secondWeak}-এ বাড়তি জোর দেওয়া হয়েছে:`
-        : 'আপনার দৈনিক লক্ষ্য পূরণে আজকের ৫টি ধাপ সম্পন্ন করুন:';
-    }
-
-    const tasks = [
-      {
-        id: 'vocab_20',
-        icon: '🎴',
-        title: 'English Vocabulary — ২০টি',
-        sub: 'Flashcards থেকে ২০টি নতুন ও রিভিশন শব্দ',
-        badge: 'Flashcards'
-      },
-      {
-        id: 'math_15',
-        icon: '∑',
-        title: `${analysis.weakest} — ১৫টি`,
-        sub: 'দুর্বল বিষয়ভিত্তিক Question Bank প্র্যাকটিস',
-        badge: 'Weak Focus',
-        subj: analysis.weakest,
-        count: 15
-      },
-      {
-        id: 'banking_10',
-        icon: '🏦',
-        title: 'Banking & Finance — ১০টি',
-        sub: 'গুরুত্বপূর্ণ ব্যাংকিং ও সাধারণ জ্ঞান প্রশ্ন',
-        badge: 'Question Bank',
-        subj: 'Finance',
-        count: 10
-      },
-      {
-        id: 'wrong_15',
-        icon: '🎯',
-        title: `Previous Wrong Questions — ${bn(wrongTarget)}টি`,
-        sub: wrongTotal > 0 ? `মোট ${bn(wrongTotal)}টি ভুল প্রশ্ন জমা আছে` : 'ভুল করা প্রশ্নগুলোর রিভিশন সেশন',
-        badge: 'Mistake Bank'
-      },
-      {
-        id: 'model_1',
-        icon: '📝',
-        title: 'একটি পূর্ণাঙ্গ Model Test',
-        sub: 'সব বিষয় মিলিয়ে ২৫ প্রশ্নের ডেইলি মডেল টেস্ট',
-        badge: 'Exam Mode'
-      }
-    ];
-
-    const completedCount = tasks.filter(t => doneList.includes(t.id)).length;
-    if ($('tp-progress-pill')) {
-      $('tp-progress-pill').textContent = `${bn(completedCount)}/${bn(tasks.length)} সম্পন্ন`;
-    }
-
-    listBox.innerHTML = tasks.map(t => {
-      const isDone = doneList.includes(t.id);
-      return `
-        <div onclick="launchTodayPrepTask('${t.id}', '${t.subj || ''}', ${t.count || 0})" class="cursor-pointer flex items-center justify-between gap-2.5 p-3 rounded-2xl border transition ${isDone ? 'bg-emerald-50/70 border-emerald-300 opacity-80' : 'bg-[#f8faf7] hover:bg-[#edf4e9] border-[#e2eae0]'}">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="w-9 h-9 rounded-xl ${isDone ? 'bg-emerald-700 text-white' : 'bg-white border border-[#dce6d8] text-[#123e36]'} flex items-center justify-center font-extrabold text-sm flex-shrink-0">
-              ${isDone ? '✓' : t.icon}
-            </span>
-            <div class="min-w-0">
-              <h4 class="font-bold text-xs text-[#193c35] truncate ${isDone ? 'line-through text-emerald-900' : ''}">${t.title}</h4>
-              <p class="text-[10px] text-slate-500 truncate mt-0.5">${t.sub}</p>
-            </div>
-          </div>
-          <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold whitespace-nowrap ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-[#123e36] text-[#d8edb8]'}">
-            ${isDone ? 'সম্পন্ন' : 'শুরু →'}
-          </span>
-        </div>`;
-    }).join('');
-  };
-
-  window.launchTodayPrepTask = async (taskId, subj, count) => {
-    markTodayPrepDone(taskId);
-
-    // ১. English Vocabulary (Flashcards)
-    if (taskId === 'vocab_20') {
-      if (typeof openFlashcardsModal === 'function') {
-        await openFlashcardsModal();
-        if (typeof filterFlashcards === 'function') filterFlashcards('English Vocabulary');
-      }
-      return;
-    }
-
-    // ২. Previous Wrong Questions (Spaced Revision বা Mistake Bank)
-    if (taskId === 'wrong_15') {
-      const srs = JSON.parse(localStorage.getItem('bv_srs_queue') || '[]');
-      if (srs.some(x => x.nextReview <= Date.now()) && typeof openSpacedRevision === 'function') {
-        openSpacedRevision();
-      } else if (typeof openSavedBank === 'function') {
-        openSavedBank('mistakes');
-      }
-      return;
-    }
-
-        // ৩. দুর্বল বিষয় (Math / Banking) অথবা পূর্ণাঙ্গ Model Test
-    const activeUser = typeof window.getCurrentUser === 'function' ? window.getCurrentUser() : null;
-    if (!activeUser) { if (typeof window.openAuth === 'function') window.openAuth(); return; }
-
-    const allSubs = window.bvSubjects || ['Bangla', 'English', 'Math', 'GK', 'Finance', 'ICT', 'Analytical Ability'];
-    if (typeof window.preloadCustomExams === 'function') {
-      await window.preloadCustomExams(taskId === 'model_1' ? allSubs : [subj]);
-    }
-
-    const pool = window.customPoolCache || [];
-    let selectedQs = [];
-
-    if (taskId === 'model_1') {
-      const dist = { Bangla: 5, English: 5, Math: 5, GK: 5, Finance: 5 };
-      Object.entries(dist).forEach(([s, n]) => {
-        const subQs = pool.filter(q => (q.subject || '').toLowerCase() === s.toLowerCase()).sort(() => Math.random() - 0.5);
-        selectedQs.push(...subQs.slice(0, n));
-      });
-      if (!selectedQs.length) selectedQs = [...pool].sort(() => Math.random() - 0.5).slice(0, 25);
-
-      window.enterExamRoom({
-        id: 'tp_model_' + Date.now(),
-        title: "Today's Preparation — Daily Model Test",
-        kind: 'custom',
-        duration: 20,
-        negative: 0.25,
-        selectedSubjects: Object.keys(dist),
-        questions: selectedQs
-      });
-    } else {
-      const targetSub = subj || 'Math';
-      selectedQs = pool
-        .filter(q => (q.subject || '').toLowerCase() === targetSub.toLowerCase())
-        .sort(() => Math.random() - 0.5)
-        .slice(0, count || 15);
-
-      if (!selectedQs.length) {
-        switchTab('subject');
-        return;
-      }
-
-      enterExamRoom({
-        id: 'tp_sub_' + Date.now(),
-        title: `Today's Prep: ${targetSub} (${selectedQs.length}টি প্রশ্ন)`,
-        kind: 'custom',
-        duration: Math.max(10, selectedQs.length),
-        negative: 0.25,
-        selectedSubjects: [targetSub],
-        questions: selectedQs
-      });
-    }
-  };
-
-  setTimeout(() => { if (typeof renderTodaysPreparation === 'function') renderTodaysPreparation(); }, 400);
-</script>
 
 
 </body>
