@@ -491,15 +491,86 @@
           <p id="mistake-count-lbl" class="text-[11px] text-red-800">ভুল প্রশ্নগুলো রিভিশন দিন</p>
         </button>
       </div>
-      <div id="subject-analytics-box" class="bg-white border border-[#e0e7dd] rounded-2xl p-4 space-y-3 shadow-xs">
-        <div class="flex items-center justify-between">
-          <h4 class="font-bold text-sm text-[#123e36]">📊 বিষয়ভিত্তিক দক্ষতা (Performance)</h4>
-          <span id="weakest-subject-badge" class="text-[10px] font-bold bg-red-50 text-red-700 px-2.5 py-0.5 rounded-full">বিশ্লেষণ চলছে...</span>
+            <!-- গভীর পারফরম্যান্স অ্যানালিটিক্স (Deep Performance Analytics) -->
+      <div id="subject-analytics-box" class="space-y-4">
+        
+        <!-- ১. স্মার্ট ডায়াগনসিস: কেন নম্বর কমছে ও কোথায় উন্নতি প্রয়োজন -->
+        <div id="score-diagnosis-card" class="bg-gradient-to-br from-[#123e36] to-[#1a5248] text-white rounded-3xl p-4 shadow-md space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider bg-white/15 text-[#d8edb8] px-2.5 py-1 rounded-full">🩺 SMART SCORE DIAGNOSIS</span>
+            <span id="exam-trend-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-amber-300">তুলনা চলছে...</span>
+          </div>
+          <h4 id="diagnosis-headline" class="font-bold text-sm text-white leading-snug">আপনার পরীক্ষার তথ্য বিশ্লেষণ করা হচ্ছে...</h4>
+          <ul id="diagnosis-reasons-list" class="text-xs text-emerald-100/90 space-y-1.5 leading-relaxed list-disc pl-4">
+            <li>অন্তত ২টি পরীক্ষা দিলে নম্বর কমার কারণ ও করণীয় এখানে দেখাবে।</li>
+          </ul>
         </div>
-        <div id="subject-bars-list" class="space-y-2.5 text-xs">
-          <p class="text-slate-400">পরীক্ষা দিলে বিষয়ভিত্তিক ফলাফল এখানে দেখাবে।</p>
+
+        <!-- ২. Accuracy বনাম Attempted Questions -->
+        <div class="bg-white border border-[#e0e7dd] rounded-2xl p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sm text-[#123e36]">🎯 Accuracy বনাম Attempted</h4>
+            <span id="acc-ratio-badge" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-50 px-2.5 py-0.5 rounded-full">0% Accuracy</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <span class="text-[10px] text-slate-500 block">মোট প্রশ্ন</span>
+              <strong id="an-total-qs" class="text-base font-extrabold text-slate-800">0</strong>
+            </div>
+            <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
+              <span class="text-[10px] text-sky-700 block">Attempted</span>
+              <strong id="an-attempted-qs" class="text-base font-extrabold text-sky-900">0</strong>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <span class="text-[10px] text-emerald-700 block">সঠিক (Accuracy)</span>
+              <strong id="an-correct-qs" class="text-base font-extrabold text-emerald-900">0</strong>
+            </div>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden flex">
+            <div id="bar-acc-correct" class="bg-emerald-600 h-full transition-all" style="width: 0%" title="সঠিক"></div>
+            <div id="bar-acc-wrong" class="bg-rose-500 h-full transition-all" style="width: 0%" title="ভুল"></div>
+          </div>
+          <p id="acc-insight-text" class="text-[11px] text-slate-600"></p>
         </div>
+
+        <!-- ৩. গত ৩০ দিনের উন্নতির গ্রাফ (30-Day Progress Graph) -->
+        <div class="bg-white border border-[#e0e7dd] rounded-2xl p-4 shadow-xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sm text-[#123e36]">📈 গত ৩০ দিনের উন্নতির গ্রাফ</h4>
+            <span id="thirty-day-avg-lbl" class="text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full">৩০ দিনের গড়: —</span>
+          </div>
+          <div id="thirty-day-chart" class="flex items-end gap-1 h-28 pt-4 border-b border-slate-200 overflow-x-auto hide-scrollbar">
+            <p class="text-xs text-slate-400 w-full text-center py-6">গত ৩০ দিনের পরীক্ষার গ্রাফ এখানে দেখাবে।</p>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-400 font-bold">
+            <span>৩০ দিন আগে</span>
+            <span>আজ</span>
+          </div>
+        </div>
+
+        <!-- ৪. বিষয়ভিত্তিক ভুল ও ব্যয়কৃত সময় (Subject Errors & Time Spent) -->
+        <div class="bg-white border border-[#e0e7dd] rounded-2xl p-4 space-y-3 shadow-xs">
+          <div class="flex items-center justify-between flex-wrap gap-1">
+            <h4 class="font-bold text-sm text-[#123e36]">📊 বিষয়ভিত্তিক দক্ষতা, ভুল ও সময় ব্যয়</h4>
+            <span id="weakest-subject-badge" class="text-[10px] font-bold bg-red-50 text-red-700 px-2.5 py-0.5 rounded-full">বিশ্লেষণ চলছে...</span>
+          </div>
+          <div id="subject-bars-list" class="space-y-3 text-xs">
+            <p class="text-slate-400">পরীক্ষা দিলে বিষয়ভিত্তিক ফলাফল এখানে দেখাবে।</p>
+          </div>
+        </div>
+
+        <!-- ৫. Topic-wise ভুলের হার (Top Weak Topics) -->
+        <div class="bg-white border border-[#e0e7dd] rounded-2xl p-4 space-y-2.5 shadow-xs">
+          <div class="flex items-center justify-between">
+            <h4 class="font-bold text-sm text-rose-900">🎯 Topic-wise ভুলের হার (যেসব টপিকে বেশি ভুল হচ্ছে)</h4>
+          </div>
+          <div id="topic-error-list" class="space-y-2 text-xs">
+            <p class="text-slate-400">টপিকভিত্তিক পরীক্ষা দিলে দুর্বল টপিকগুলো এখানে দেখাবে।</p>
+          </div>
+        </div>
+
       </div>
+
 
       <div id="verify-admin" class="hidden notice"><p>অ্যাডমিন পরিচয় নিশ্চিত করতে ইমেইল যাচাই করুন।</p><button onclick="verifyAdminEmail()" class="card-action">যাচাই লিংক</button><button onclick="refreshIdentity()" class="card-action">যাচাই করেছি</button></div><div class="section-heading"><h3>পরীক্ষার ইতিহাস</h3><button onclick="loadProfile()" class="text-xs text-emerald-700 px-2 py-2">রিফ্রেশ</button></div>
       <p class="text-xs text-slate-400 leading-relaxed">লাইভ পরীক্ষার নম্বর ফল প্রকাশের পর গড়ের সঙ্গে যুক্ত হবে। অসমাপ্ত পরীক্ষায় মূল সময়সীমার মধ্যে আবার প্রবেশ করতে পারবেন।</p>
@@ -2368,6 +2439,9 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
       submitting = false;
       const deadline = savedState?.deadline || (Date.now() + (e.duration || 10) * 60000);
       saveExamSession(e, userAnswers, deadline);
+            window._lastQTime = Date.now();
+      window._subjTimeSpent = {};
+
       saveContinueLearning({ type: 'exam', id: e.id, title: e.title, sub: e.category || 'Exam' });
 
       $('active-exam-title').textContent = e.title;
@@ -2408,6 +2482,12 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           b.onclick = () => {
             if (submitting) return;
             userAnswers[i] = j;
+                        const nowTs = Date.now();
+            const spentSec = Math.min(180, Math.max(1, Math.round((nowTs - (window._lastQTime || nowTs)) / 1000)));
+            window._lastQTime = nowTs;
+            const qSub = q.subject || e.category || 'General';
+            window._subjTimeSpent[qSub] = (window._subjTimeSpent[qSub] || 0) + spentSec;
+
             saveExamSession(e, userAnswers, deadline);
             card.querySelectorAll('button').forEach(x => { x.style.background = ''; x.setAttribute('aria-pressed', 'false'); });
             b.style.background = '#d8edb8'; b.setAttribute('aria-pressed', 'true');
@@ -2469,7 +2549,8 @@ currentUser=user;clearInterval(timerInterval);currentExam=null;submitting=false;
           return { ...q, chosen };
         });
         const score = Number((correct - (wrong * (sitting.negative || 0))).toFixed(2));
-        const attemptData = { uid: owner.uid, userName: owner.displayName || owner.email.split('@').at(0), userEmail: owner.email, examId: sitting.id, examTitle: sitting.title, score, total: sitting.questions.length, correct, wrong, skip, solutions, submitted: true, createdAt: new Date().toISOString() };
+                const attemptData = { uid: owner.uid, userName: owner.displayName || owner.email.split('@').at(0), userEmail: owner.email, examId: sitting.id, examTitle: sitting.title, examCategory: sitting.category || '', examTopic: sitting.topic || sitting.subtopic || '', subjectTime: window._subjTimeSpent || {}, score, total: sitting.questions.length, correct, wrong, skip, solutions, submitted: true, createdAt: new Date().toISOString() };
+
 
         const ref = await addDoc(collection(db, 'attempts'), attemptData);
         if (owner !== currentUser) return;
@@ -4448,45 +4529,207 @@ function renderSubjectAnalytics(historyList) {
   const weakBadge = $('weakest-subject-badge');
   if (!box || !weakBadge) return;
 
-  const stats = {};
-  (historyList || []).forEach(att => {
-    const examObj = catalog.find(x => x.id === att.examId);
-    (att.solutions || []).forEach(q => {
-      const sub = q.subject || examObj?.category || 'General';
-      if (!stats[sub]) stats[sub] = { total: 0, correct: 0 };
-      stats[sub].total++;
-      if (q.chosen === q.answer) stats[sub].correct++;
-    });
-  });
+  const list = [...(historyList || [])].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 
-  const entries = Object.entries(stats).filter(([, v]) => v.total > 0).map(([sub, v]) => ({
-    sub,
-    pct: Math.round((v.correct / v.total) * 100),
-    correct: v.correct,
-    total: v.total
-  })).sort((a, b) => a.pct - b.pct);
-
-  if (!entries.length) {
+  if (!list.length) {
     weakBadge.textContent = 'তথ্য নেই';
     box.innerHTML = '<p class="text-slate-400">অন্তত ১টি পরীক্ষা দিলে বিষয়ভিত্তিক দক্ষতা দেখাবে।</p>';
     return;
   }
 
-  weakBadge.textContent = `⚠️ দুর্বল বিষয়: ${entries[0].sub} (${entries[0].pct}%)`;
-  box.innerHTML = entries.map(item => {
+  let totalQsAll = 0, totalAttemptedAll = 0, totalCorrectAll = 0, totalWrongAll = 0;
+  const subStats = {};
+  const topicStats = {};
+  const subTimeTotal = {};
+
+  list.forEach(att => {
+    const examObj = catalog.find(x => x.id === att.examId);
+    const defaultTopic = att.examTopic || examObj?.subtopic || examObj?.topic || att.examTitle || 'General';
+
+    if (att.subjectTime) {
+      Object.entries(att.subjectTime).forEach(([s, sec]) => {
+        subTimeTotal[s] = (subTimeTotal[s] || 0) + Number(sec || 0);
+      });
+    }
+
+    (att.solutions || []).forEach(q => {
+      const sub = q.subject || att.examCategory || examObj?.category || 'General';
+      const topic = q.topic || defaultTopic;
+
+      if (!subStats[sub]) subStats[sub] = { total: 0, attempted: 0, correct: 0, wrong: 0 };
+      if (!topicStats[topic]) topicStats[topic] = { sub, total: 0, wrong: 0, attempted: 0 };
+
+      totalQsAll++;
+      subStats[sub].total++;
+      topicStats[topic].total++;
+
+      if (q.chosen !== null && q.chosen !== undefined) {
+        totalAttemptedAll++;
+        subStats[sub].attempted++;
+        topicStats[topic].attempted++;
+
+        if (q.chosen === q.answer) {
+          totalCorrectAll++;
+          subStats[sub].correct++;
+        } else {
+          totalWrongAll++;
+          subStats[sub].wrong++;
+          topicStats[topic].wrong++;
+        }
+      }
+    });
+  });
+
+  // ১. Accuracy বনাম Attempted Questions আপডেট
+  const accPct = totalAttemptedAll > 0 ? Math.round((totalCorrectAll / totalAttemptedAll) * 100) : 0;
+  const attPct = totalQsAll > 0 ? Math.round((totalAttemptedAll / totalQsAll) * 100) : 0;
+  const wrongPctOfTotal = totalQsAll > 0 ? Math.round((totalWrongAll / totalQsAll) * 100) : 0;
+  const corrPctOfTotal = totalQsAll > 0 ? Math.round((totalCorrectAll / totalQsAll) * 100) : 0;
+
+  if ($('an-total-qs')) $('an-total-qs').textContent = totalQsAll;
+  if ($('an-attempted-qs')) $('an-attempted-qs').textContent = `${totalAttemptedAll} (${attPct}%)`;
+  if ($('an-correct-qs')) $('an-correct-qs').textContent = totalCorrectAll;
+  if ($('acc-ratio-badge')) $('acc-ratio-badge').textContent = `${accPct}% Accuracy`;
+  if ($('bar-acc-correct')) $('bar-acc-correct').style.width = `${corrPctOfTotal}%`;
+  if ($('bar-acc-wrong')) $('bar-acc-wrong').style.width = `${wrongPctOfTotal}%`;
+  if ($('acc-insight-text')) {
+    $('acc-insight-text').textContent = accPct < 70
+      ? `আপনি ${attPct}% প্রশ্ন দাগিয়েছেন, কিন্তু ভুলের হার বেশি হওয়ায় নেগেটিভ মার্কে নম্বর কাটা যাচ্ছে। অনুমান করে দাগানো কমান।`
+      : `আপনার সঠিকতার হার (${accPct}%) বেশ ভালো! এখন ধাপে ধাপে Attempted সংখ্যা বাড়ানোর চেষ্টা করুন।`;
+  }
+
+  // ২. বিষয়ভিত্তিক দক্ষতা, ভুলের হার ও ব্যয়কৃত সময়
+  const subEntries = Object.entries(subStats)
+    .filter(([, v]) => v.total > 0)
+    .map(([sub, v]) => {
+      const pct = Math.round((v.correct / v.total) * 100);
+      const errRate = v.attempted > 0 ? Math.round((v.wrong / v.attempted) * 100) : 0;
+      const secs = subTimeTotal[sub] || (v.attempted * 35);
+      const mins = (secs / 60).toFixed(1);
+      return { sub, pct, errRate, correct: v.correct, wrong: v.wrong, total: v.total, secs, mins };
+    })
+    .sort((a, b) => a.pct - b.pct);
+
+  const mostTimeSub = [...subEntries].sort((a, b) => b.secs - a.secs)[0];
+  const mostWrongSub = [...subEntries].sort((a, b) => b.wrong - a.wrong)[0];
+
+  weakBadge.textContent = `⚠️ সবচেয়ে বেশি ভুল: ${mostWrongSub.sub} (${mostWrongSub.wrong}টি ভুল)`;
+
+  box.innerHTML = subEntries.map(item => {
     const barColor = item.pct < 50 ? 'bg-red-500' : item.pct < 75 ? 'bg-amber-500' : 'bg-emerald-600';
     return `
-      <div class="space-y-1">
-        <div class="flex justify-between font-bold text-slate-700">
+      <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1.5">
+        <div class="flex justify-between items-center font-bold text-slate-800">
           <span>${escapeHTML(item.sub)}</span>
-          <span>${item.pct}% (${item.correct}/${item.total})</span>
+          <span class="text-emerald-800">${item.pct}% সঠিক (${item.correct}/${item.total})</span>
         </div>
-        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
           <div class="h-full ${barColor} rounded-full transition-all" style="width: ${item.pct}%"></div>
+        </div>
+        <div class="flex justify-between text-[11px] text-slate-500 font-medium">
+          <span>❌ ভুলের হার: <strong class="text-rose-700">${item.errRate}%</strong> (${item.wrong}টি)</span>
+          <span>⏱️ সময় ব্যয়: <strong class="text-slate-700">~${item.mins} মিনিট</strong></span>
         </div>
       </div>`;
   }).join('');
+
+  // ৩. Topic-wise ভুলের হার (সর্বোচ্চ ভুল হওয়া ৬টি টপিক)
+  const topicEntries = Object.entries(topicStats)
+    .filter(([, v]) => v.wrong > 0)
+    .map(([topic, v]) => ({
+      topic,
+      sub: v.sub,
+      wrong: v.wrong,
+      errPct: Math.round((v.wrong / Math.max(1, v.attempted)) * 100)
+    }))
+    .sort((a, b) => b.wrong - a.wrong || b.errPct - a.errPct)
+    .slice(0, 6);
+
+  if ($('topic-error-list')) {
+    $('topic-error-list').innerHTML = topicEntries.length
+      ? topicEntries.map(t => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50/60 border border-rose-200/70">
+            <div class="min-w-0 pr-2">
+              <strong class="block text-slate-900 truncate">${escapeHTML(t.topic)}</strong>
+              <span class="text-[10px] text-slate-500">${escapeHTML(t.sub)}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 font-extrabold text-[11px] whitespace-nowrap">${t.errPct}% ভুল (${t.wrong}টি)</span>
+          </div>`).join('')
+      : '<p class="text-slate-400">এখনো কোনো নির্দিষ্ট টপিকে ভুলের রেকর্ড নেই।</p>';
+  }
+
+  // ৪. গত ৩০ দিনের উন্নতির গ্রাফ (30-Day Progress Graph)
+  const thirtyDaysAgo = Date.now() - 30 * 86400000;
+  const last30Exams = list.filter(a => new Date(a.createdAt).getTime() >= thirtyDaysAgo);
+  if ($('thirty-day-chart')) {
+    if (!last30Exams.length) {
+      $('thirty-day-chart').innerHTML = '<p class="text-xs text-slate-400 w-full text-center py-6">গত ৩০ দিনে কোনো পরীক্ষা দেওয়া হয়নি।</p>';
+    } else {
+      const avg30 = (last30Exams.reduce((s, a) => s + Number(a.score || 0), 0) / last30Exams.length).toFixed(1);
+      if ($('thirty-day-avg-lbl')) $('thirty-day-avg-lbl').textContent = `৩০ দিনের গড়: ${avg30}`;
+
+      $('thirty-day-chart').innerHTML = last30Exams.map(a => {
+        const pctScore = Math.min(100, Math.max(12, Math.round((Math.max(0, Number(a.score || 0)) / Math.max(1, Number(a.total || 1))) * 100)));
+        const dStr = new Date(a.createdAt).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
+        const barCol = pctScore >= 70 ? 'bg-emerald-600' : pctScore >= 45 ? 'bg-amber-500' : 'bg-rose-500';
+        return `
+          <div class="flex-1 min-w-[26px] flex flex-col items-center justify-end h-full" title="${escapeHTML(a.examTitle)}: ${a.score}/${a.total}">
+            <span class="text-[9px] font-bold text-slate-600 mb-1">${a.score}</span>
+            <div class="w-full max-w-[22px] ${barCol} rounded-t-md transition-all" style="height: ${pctScore}%"></div>
+            <span class="text-[8px] text-slate-400 mt-1 truncate max-w-[32px]">${dStr}</span>
+          </div>`;
+      }).join('');
+    }
+  }
+
+  // ৫. আগের পরীক্ষার তুলনায় বর্তমান অবস্থান ও কেন নম্বর কমছে (Smart Diagnosis)
+  const latest = list[list.length - 1];
+  const prev = list.length >= 2 ? list[list.length - 2] : null;
+  const latestPct = Math.round((Math.max(0, Number(latest.score || 0)) / Math.max(1, Number(latest.total || 1))) * 100);
+  const prevPct = prev ? Math.round((Math.max(0, Number(prev.score || 0)) / Math.max(1, Number(prev.total || 1))) * 100) : latestPct;
+  const diff = latestPct - prevPct;
+
+  if ($('exam-trend-badge')) {
+    if (!prev) {
+      $('exam-trend-badge').textContent = 'প্রথম পরীক্ষা';
+      $('exam-trend-badge').className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/15 text-[#d8edb8]';
+    } else if (diff > 0) {
+      $('exam-trend-badge').textContent = `▲ +${diff}% উন্নতি হয়েছে`;
+      $('exam-trend-badge').className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200';
+    } else if (diff < 0) {
+      $('exam-trend-badge').textContent = `▼ ${Math.abs(diff)}% কমেছে`;
+      $('exam-trend-badge').className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-500/30 text-rose-200';
+    } else {
+      $('exam-trend-badge').textContent = '● আগের মতোই স্থির';
+    }
+  }
+
+  const reasons = [];
+  const negLost = (totalWrongAll * 0.25).toFixed(2);
+  if (totalWrongAll > 0) {
+    reasons.push(`নেগেটিভ মার্কিংয়ে আপনার মোট <strong>${negLost} নম্বর</strong> কাটা গেছে (${totalWrongAll}টি ভুল উত্তরের জন্য)।`);
+  }
+  if (mostWrongSub && mostWrongSub.wrong > 0) {
+    reasons.push(`সবচেয়ে বেশি ভুল হচ্ছে <strong>${escapeHTML(mostWrongSub.sub)}</strong> বিষয়ে (${mostWrongSub.errRate}% ভুলের হার)।`);
+  }
+  if (mostTimeSub) {
+    reasons.push(`আপনি সবচেয়ে বেশি সময় ব্যয় করছেন <strong>${escapeHTML(mostTimeSub.sub)}</strong> বিষয়ে (~${mostTimeSub.mins} মিনিট)। এখানে শর্টকাট প্র্যাকটিস বাড়ান।`);
+  }
+  if (attPct < 60) {
+    reasons.push(`আপনি গড়ে মাত্র <strong>${attPct}%</strong> প্রশ্ন উত্তর দিচ্ছেন—সময় ব্যবস্থাপনা উন্নত করে আরও প্রশ্ন টাচ করুন।`);
+  }
+
+  if ($('diagnosis-headline')) {
+    $('diagnosis-headline').textContent = diff < 0
+      ? `আগের পরীক্ষার তুলনায় আপনার স্কোর ${Math.abs(diff)}% কমেছে — নিচের কারণগুলো দেখুন:`
+      : `আপনার বর্তমান গড় সঠিকতা ${accPct}% — আরও ভালো করতে নিচের পরামর্শ অনুসরণ করুন:`;
+  }
+
+    if ($('diagnosis-reasons-list')) {
+    $('diagnosis-reasons-list').innerHTML = reasons.map(r => `<li>${r}</li>`).join('');
+  }
 }
+
 let allFlashcards = [], filteredFlashcards = [], fcIndex = 0, fcFlipped = false;
 
 function getFcSrsMap() {
